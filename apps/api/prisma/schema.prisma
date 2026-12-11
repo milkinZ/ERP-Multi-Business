@@ -674,17 +674,18 @@ model InventoryPurchasePriceVariance {
 }
 
 model Recipe {
-  id         String       @id @default(cuid())
-  tenantId   String
-  productId  String       @unique
-  revision   Int          @default(1)
-  isActive   Boolean      @default(true)
-  archivedAt DateTime?
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  Product    Product      @relation(fields: [productId], references: [id])
-  Tenant     Tenant       @relation(fields: [tenantId], references: [id])
-  RecipeItem RecipeItem[]
+  id                String                 @id @default(cuid())
+  tenantId          String
+  productId         String                 @unique
+  revision          Int                    @default(1)
+  publicationStatus RecipePublicationStatus @default(DRAFT)
+  isActive          Boolean                @default(true)
+  archivedAt        DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  Product           Product                @relation(fields: [productId], references: [id])
+  Tenant            Tenant                 @relation(fields: [tenantId], references: [id])
+  RecipeItem        RecipeItem[]
 }
 
 model RecipeItem {
@@ -1245,15 +1246,15 @@ model JobExecution {
 }
 
 model PlatformSchedulerExecution {
-  id           String                     @id @default(cuid())
-  schedulerName String                    @db.VarChar(100)
-  status       PlatformSchedulerRunStatus @default(RUNNING)
-  startedAt    DateTime                   @default(now())
-  finishedAt   DateTime?
-  durationMs   Int?
-  errorCode    String?                    @db.VarChar(80)
-  createdAt    DateTime                   @default(now())
-  updatedAt    DateTime                   @updatedAt
+  id            String                     @id @default(cuid())
+  schedulerName String                     @db.VarChar(100)
+  status        PlatformSchedulerRunStatus @default(RUNNING)
+  startedAt     DateTime                   @default(now())
+  finishedAt    DateTime?
+  durationMs    Int?
+  errorCode     String?                    @db.VarChar(80)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
 
   @@index([schedulerName, startedAt])
   @@index([status, startedAt])
@@ -1281,6 +1282,20 @@ model DeadLetterJob {
   @@index([queueName])
   @@index([status])
   @@index([failedAt])
+}
+
+model ManualJobRetry {
+  id                      String   @id @default(uuid())
+  queueName               String   @db.VarChar(64)
+  bullmqJobId             String   @db.VarChar(200)
+  actorPlatformIdentityId String   @db.VarChar(200)
+  reason                  String   @db.VarChar(500)
+  idempotencyKey          String   @db.VarChar(128)
+  createdAt               DateTime @default(now())
+
+  @@unique([queueName, bullmqJobId])
+  @@unique([actorPlatformIdentityId, idempotencyKey])
+  @@index([createdAt])
 }
 
 model Session {
@@ -1817,6 +1832,11 @@ enum InventoryReorderAction {
 enum MovingAverageScope {
   PER_WAREHOUSE
   PER_ITEM
+}
+
+enum RecipePublicationStatus {
+  DRAFT
+  PUBLISHED
 }
 
 enum WarehouseTransferStatus {

@@ -11,7 +11,7 @@ export default function WarehouseTransfersPage() {
       <PageHeader
         eyebrow="Tenant application / stock"
         title="Warehouse transfers"
-        description="Create a transfer, ship it once source stock is available, then record one or more destination receipts."
+        description="Review tenant-scoped warehouse transfers, ship available stock, and record destination receipts."
         actions={<StatusBadge tone="info">Two-phase</StatusBadge>}
       />
       <WarehouseTransferWorkspace />

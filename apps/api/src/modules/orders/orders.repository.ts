@@ -186,11 +186,15 @@ export class OrdersRepository extends BaseRepository {
   async findProductsByIds(
     ids: string[],
     tenantId: string,
+    outletId?: string | null,
   ): Promise<import('@prisma/client').Product[]> {
     return this.prisma.product.findMany({
       where: {
         id: { in: ids },
         tenantId,
+        ...(outletId
+          ? { OR: [{ outletId: null }, { outletId }] }
+          : { outletId: null }),
       },
     });
   }

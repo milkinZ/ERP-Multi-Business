@@ -88,6 +88,7 @@ describe('Product stock policy PostgreSQL integration', () => {
         id: recipeId,
         tenantId,
         productId: recipeProductId,
+        publicationStatus: 'PUBLISHED',
         RecipeItem: {
           create: {
             id: recipeItemId,
@@ -209,7 +210,7 @@ describe('Product stock policy PostgreSQL integration', () => {
     await createOrder(missingRecipeProductId);
 
     await expect(reservations.reserveStock(orderId, tenantId)).rejects.toThrow(
-      'Product Menu Without Recipe requires an active recipe before it can be confirmed',
+      'Product Menu Without Recipe requires an active, published recipe before it can be confirmed',
     );
     await expect(
       prisma.inventoryMovement.findMany({ where: { referenceId: orderId } }),

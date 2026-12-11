@@ -167,8 +167,8 @@ export function BillingWorkspace() {
   if (invoiceQuery.isPending) {
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-[24px] bg-[var(--muted)]" />
-        <div className="h-64 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+        <div className="h-20 animate-pulse rounded-xl bg-[var(--muted)]" />
+        <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />
       </div>
     );
   }
@@ -204,7 +204,7 @@ export function BillingWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader
           eyebrow="Tenant billing"
           title="Backend-authoritative billing"
@@ -234,7 +234,7 @@ export function BillingWorkspace() {
               type="button"
               disabled={billingMutation.isPending}
               onClick={() => runBilling("execute")}
-              className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               Create invoice
             </button>
@@ -308,7 +308,7 @@ export function BillingWorkspace() {
       </section>
 
       {canExecute ? (
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Recurring payments"
             title="Autopay payment method"
@@ -453,7 +453,7 @@ export function BillingWorkspace() {
           description="No invoice records are currently returned for this tenant."
         />
       ) : (
-        <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--panel)]">
+        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">

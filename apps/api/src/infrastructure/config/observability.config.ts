@@ -1,6 +1,7 @@
 import { registerAs } from '@nestjs/config';
 
 export type ObservabilityConfig = {
+  environment: string;
   metrics: {
     enabled: boolean;
     path: string;
@@ -22,17 +23,13 @@ export type ObservabilityConfig = {
   alerting: {
     enabled: boolean;
     webhookUrl?: string;
+    webhookAllowedHosts: string[];
+    webhookSecret?: string;
+    environment: string;
     highErrorRateThreshold: number;
     highResponseTimeMs: number;
     queueBacklogThreshold: number;
     outboxStuckThreshold: number;
-  };
-  logging: {
-    level: string;
-    retentionDurationDays: number;
-    rotationPeriod: string;
-    compression: string;
-    logPath?: string;
   };
 };
 
@@ -55,6 +52,7 @@ export const observabilityConfig = registerAs(
     })();
 
     return {
+      environment: process.env.OBSERVABILITY_ENV ?? nodeEnv,
       metrics: {
         enabled: process.env.METRICS_ENABLED !== 'false',
         path: process.env.METRICS_PATH ?? '/metrics',
@@ -78,6 +76,12 @@ export const observabilityConfig = registerAs(
       alerting: {
         enabled: process.env.ALERTING_ENABLED === 'true',
         webhookUrl: process.env.ALERT_WEBHOOK_URL || undefined,
+        webhookAllowedHosts: (process.env.ALERT_WEBHOOK_ALLOWED_HOSTS ?? '')
+          .split(',')
+          .map((host) => host.trim().toLowerCase())
+          .filter(Boolean),
+        webhookSecret: process.env.ALERT_WEBHOOK_HMAC_SECRET || undefined,
+        environment: process.env.OBSERVABILITY_ENV ?? nodeEnv,
         highErrorRateThreshold: Number(
           process.env.ALERT_HIGH_ERROR_RATE_THRESHOLD ?? 0.05,
         ),
@@ -90,15 +94,6 @@ export const observabilityConfig = registerAs(
         outboxStuckThreshold: Number(
           process.env.ALERT_OUTBOX_STUCK_THRESHOLD ?? 100,
         ),
-      },
-      logging: {
-        level: process.env.LOG_LEVEL ?? 'info',
-        retentionDurationDays: Number(
-          process.env.LOG_RETENTION_DURATION_DAYS ?? 30,
-        ),
-        rotationPeriod: process.env.LOG_ROTATION_PERIOD ?? 'daily',
-        compression: process.env.LOG_COMPRESSION ?? 'gzip',
-        logPath: process.env.LOG_PATH || undefined,
       },
     };
   },

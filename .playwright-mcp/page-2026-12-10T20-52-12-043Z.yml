@@ -1,0 +1,17 @@
+- generic [active] [ref=f4e1]:
+  - generic [ref=f4e6]:
+    - heading "Masuk ke NuraERP" [level=2] [ref=f4e7]
+    - paragraph [ref=f4e8]: Masuk menggunakan akun bisnis Anda. Akses workspace mengikuti peran dan izin yang diberikan.
+    - generic [ref=f4e9]:
+      - generic [ref=f4e10]:
+        - text: Email
+        - textbox "Email" [ref=f4e11]
+      - generic [ref=f4e12]:
+        - text: Kata sandi
+        - textbox "Kata sandi" [ref=f4e13]
+      - button "Masuk" [ref=f4e14]
+    - paragraph [ref=f4e15]:
+      - text: Bisnis baru?
+      - link "Buat workspace" [ref=f4e16] [cursor=pointer]:
+        - /url: /register
+  - button "Open Next.js Dev Tools" [ref=f4e22] [cursor=pointer]

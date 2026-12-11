@@ -115,7 +115,7 @@ function StationEditor({
         }
         className="self-end rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50"
       >
-        {mutation.isPending ? "Saving..." : "Save"}
+        {mutation.isPending ? "Saving…" : "Save"}
       </button>
       <button
         type="button"
@@ -200,7 +200,7 @@ export function KitchenStationManager({
   });
 
   return (
-    <section className="rounded-3xl border border-border bg-card p-5">
+    <section className="rounded-xl border border-border bg-card p-5">
       <h2 className="text-base font-semibold text-foreground">
         Stations and category routing
       </h2>
@@ -264,7 +264,7 @@ export function KitchenStationManager({
             }
             className="self-end rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"
           >
-            {createMutation.isPending ? "Creating..." : "Add station"}
+            {createMutation.isPending ? "Creating…" : "Add station"}
           </button>
           {error ? (
             <p role="alert" className="text-xs text-destructive md:col-span-4">

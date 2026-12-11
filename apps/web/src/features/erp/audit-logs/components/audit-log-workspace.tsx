@@ -89,7 +89,7 @@ export function AuditLogWorkspace() {
   }
   if (listQuery.isPending) {
     return (
-      <div className="h-64 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+      <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />
     )
   }
   if (listQuery.isError) {
@@ -126,7 +126,7 @@ export function AuditLogWorkspace() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader
           eyebrow="Tenant governance"
           title="Audit logs"
@@ -200,7 +200,7 @@ export function AuditLogWorkspace() {
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button
               type="submit"
-              className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+              className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               Apply filters
             </button>
@@ -221,7 +221,7 @@ export function AuditLogWorkspace() {
           description="No tenant audit records match the current filters."
         />
       ) : (
-        <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--panel)]">
+        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
@@ -290,7 +290,7 @@ export function AuditLogWorkspace() {
             description={describeApiError(detailQuery.error)}
           />
         ) : detailQuery.isPending ? (
-          <div className="h-36 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+          <div className="h-36 animate-pulse rounded-xl bg-[var(--muted)]" />
         ) : (
           <AuditLogDetails record={detailQuery.data.data} />
         )
@@ -346,7 +346,7 @@ function AuditLogRow({
 
 function AuditLogDetails({ record }: { record: AuditLogRecord }) {
   return (
-    <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <SectionHeader
         eyebrow="Audit record"
         title={`${record.action} · ${record.entity}`}

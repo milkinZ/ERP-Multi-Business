@@ -8,6 +8,8 @@ describe('WarehouseController', () => {
   const update = jest.fn();
   const remove = jest.fn();
   const listStocks = jest.fn();
+  const getAnalytics = jest.fn();
+  const getValuation = jest.fn();
   const service = {
     create,
     findAll,
@@ -15,6 +17,8 @@ describe('WarehouseController', () => {
     update,
     remove,
     listStocks,
+    getAnalytics,
+    getValuation,
   } as unknown as WarehouseService;
   const user = { tenantId: 'tenant-a' } as never;
   let controller: WarehouseController;
@@ -67,5 +71,13 @@ describe('WarehouseController', () => {
     await controller.listStocks('warehouse-a', query, user);
 
     expect(listStocks).toHaveBeenCalledWith('warehouse-a', 'tenant-a', query);
+  });
+
+  it('uses the authenticated tenant for warehouse analytics and valuation', async () => {
+    await controller.getAnalytics('warehouse-a', user);
+    await controller.getValuation('warehouse-a', user);
+
+    expect(getAnalytics).toHaveBeenCalledWith('warehouse-a', 'tenant-a');
+    expect(getValuation).toHaveBeenCalledWith('warehouse-a', 'tenant-a');
   });
 });

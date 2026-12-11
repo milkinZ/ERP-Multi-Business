@@ -1,0 +1,28 @@
+- generic [active] [ref=f1e1]:
+  - button "Open Next.js Dev Tools" [ref=f1e8] [cursor=pointer]
+  - alert [ref=f1e20]: Kelola aktivitas bisnis dari satu workspace.
+  - generic [ref=f1e23]:
+    - generic [ref=f1e24]:
+      - heading "Kelola aktivitas bisnis dari satu workspace." [level=1] [ref=f1e26]
+      - generic [ref=f1e27]:
+        - generic [ref=f1e28]:
+          - term [ref=f1e29]: Workspace operasional terhubung
+          - definition [ref=f1e30]: Hubungkan pekerjaan penjualan, persediaan, dan keuangan dalam alur kerja yang lebih jelas.
+        - generic [ref=f1e31]:
+          - term [ref=f1e32]: Konteks bisnis terjaga
+          - definition [ref=f1e33]: Gunakan outlet aktif, peran, dan izin agar tim bekerja sesuai tanggung jawabnya.
+    - generic [ref=f1e35]:
+      - heading "Masuk ke NuraERP" [level=2] [ref=f1e36]
+      - paragraph [ref=f1e37]: Masuk menggunakan akun bisnis Anda. Akses workspace mengikuti peran dan izin yang diberikan.
+      - generic [ref=f1e38]:
+        - generic [ref=f1e39]:
+          - text: Email
+          - textbox "Email" [ref=f1e40]
+        - generic [ref=f1e41]:
+          - text: Kata sandi
+          - textbox "Kata sandi" [ref=f1e42]
+        - button "Masuk" [ref=f1e43]
+      - paragraph [ref=f1e44]:
+        - text: Bisnis baru?
+        - link "Buat workspace" [ref=f1e45] [cursor=pointer]:
+          - /url: /register

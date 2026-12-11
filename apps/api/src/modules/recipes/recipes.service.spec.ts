@@ -6,17 +6,27 @@ describe('RecipesService', () => {
   const findByProduct = jest.fn();
   const findAll = jest.fn();
   const findByInventoryItem = jest.fn();
+  const duplicateRecipe = jest.fn();
+  const setPublicationStatus = jest.fn();
+  const estimateCost = jest.fn();
+  const publishEvent = jest.fn();
   const repository = {
     createRecipe,
     findByProduct,
     findAll,
     findByInventoryItem,
+    duplicateRecipe,
+    setPublicationStatus,
+    estimateCost,
   } as unknown as RecipesRepository;
   let service: RecipesService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new RecipesService(repository);
+    publishEvent.mockResolvedValue(undefined);
+    service = new RecipesService(repository, {
+      publish: publishEvent,
+    } as never);
   });
 
   it('creates a recipe with tenant, product, and inventory item quantities', async () => {
@@ -94,5 +104,44 @@ describe('RecipesService', () => {
       'tenant-a',
       query,
     );
+  });
+
+  it('duplicates a recipe only through the tenant-scoped repository and emits invalidation', async () => {
+    duplicateRecipe.mockResolvedValue({
+      productId: 'target-product',
+      revision: 1,
+    });
+
+    await service.duplicate(
+      'tenant-a',
+      'user-a',
+      'source-product',
+      'target-product',
+    );
+
+    expect(duplicateRecipe).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+      productId: 'source-product',
+      targetProductId: 'target-product',
+    });
+    expect(publishEvent).toHaveBeenCalledWith({
+      type: 'recipe.changed',
+      payload: {
+        tenantId: 'tenant-a',
+        productId: 'target-product',
+        revision: 1,
+        action: 'duplicated',
+      },
+    });
+  });
+
+  it('requests a cost estimate using configured inventory valuation', async () => {
+    estimateCost.mockResolvedValue({ status: 'INCOMPLETE' });
+
+    await expect(
+      service.estimateCost('tenant-a', 'product-a'),
+    ).resolves.toEqual({ status: 'INCOMPLETE' });
+    expect(estimateCost).toHaveBeenCalledWith('tenant-a', 'product-a');
   });
 });

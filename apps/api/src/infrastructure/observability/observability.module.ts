@@ -8,7 +8,6 @@ import { DomainEventObservabilityModule } from './domain-event-observability/dom
 import { WorkerObservabilityModule } from './worker-observability/worker-observability.module';
 import { QueueMonitorModule } from './queue-monitor/queue-monitor.module';
 import { OpenTelemetryModule } from './opentelemetry/opentelemetry.module';
-import { BullBoardModule } from './bull-board/bull-board.module';
 import { AdminModule } from './admin/admin.module';
 import { PerformanceMonitorInterceptor } from './performance/performance-monitor.interceptor';
 import { TelemetryModule } from './telemetry/telemetry.module';
@@ -23,7 +22,6 @@ import { TelemetryModule } from './telemetry/telemetry.module';
     WorkerObservabilityModule,
     QueueMonitorModule,
     OpenTelemetryModule,
-    BullBoardModule,
     AdminModule,
     TelemetryModule,
   ],

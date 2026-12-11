@@ -70,7 +70,7 @@ export default function PlatformInvoiceDetailPage() {
 
   if (!canRead) return <UnavailableState title="Billing access is restricted" description="Your platform session does not include the super-admin read permission." />
   if (!token) return <UnavailableState title="Platform authentication is required" description="Sign in with an authorized platform operator session to view invoice details." />
-  if (query.isPending) return <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" />
+  if (query.isPending) return <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.status === 404) return <EmptyState title="Invoice not found" description="The platform API did not return this invoice record." />
     return <UnavailableState title="Unable to load invoice" description="The platform invoice API could not be reached or rejected this request." />
@@ -86,7 +86,7 @@ export default function PlatformInvoiceDetailPage() {
   return (
     <>
       <PageHeader eyebrow="Platform console / invoice detail" title={invoice.invoiceNumber} description="Invoice fields returned by the platform billing read contract." actions={<StatusBadge tone={statusTone(invoice.status)}>{invoice.status}</StatusBadge>} />
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[['Invoice ID', invoice.id], ['Tenant', `${invoice.tenant.name} (${invoice.tenantId})`], ['Amount', `${invoice.currency} ${invoice.amountCents.toLocaleString('en-US')}`], ['Refunded amount', `${invoice.currency} ${invoice.refundedAmountCents.toLocaleString('en-US')}`], ['Subscription ID', invoice.subscriptionId ?? 'Not associated'], ['Due', formatDate(invoice.dueAt)], ['Paid', formatDate(invoice.paidAt)], ['Created', formatDate(invoice.createdAt)]].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">{label}</dt><dd className="mt-2 break-all text-sm text-[var(--foreground)]">{value}</dd></div>)}
         </dl>

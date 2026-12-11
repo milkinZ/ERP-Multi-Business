@@ -73,6 +73,19 @@ export class WarehouseController {
     return this.warehouseService.listStocks(id, user.tenantId, query);
   }
 
+  @Get(':id/analytics')
+  @Permissions(PERMISSIONS.ANALYTICS_READ)
+  @RequireFeatureModule('ANALYTICS')
+  getAnalytics(@Param('id') id: string, @CurrentUser() user: JwtUser) {
+    return this.warehouseService.getAnalytics(id, user.tenantId);
+  }
+
+  @Get(':id/valuation')
+  @Permissions(PERMISSIONS.INVENTORY_READ)
+  getValuation(@Param('id') id: string, @CurrentUser() user: JwtUser) {
+    return this.warehouseService.getValuation(id, user.tenantId);
+  }
+
   @Patch(':id')
   @Permissions(PERMISSIONS.WAREHOUSE_UPDATE)
   update(

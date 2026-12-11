@@ -125,7 +125,7 @@ export function NotificationWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SectionHeader eyebrow="User stream" title="Notifications" />
           <StatusBadge tone={unreadCount > 0 ? "warning" : "neutral"}>{unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}</StatusBadge>
@@ -143,7 +143,7 @@ export function NotificationWorkspace() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Delivery settings" title="Notification preferences" />
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">
           Choose which notification categories you receive in-app and by email.
@@ -197,9 +197,9 @@ export function NotificationWorkspace() {
               type="button"
               disabled={!preferenceDraft || preferencesMutation.isPending}
               onClick={() => preferenceDraft && preferencesMutation.mutate(preferenceDraft)}
-              className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
-              {preferencesMutation.isPending ? "Saving..." : "Save preferences"}
+              {preferencesMutation.isPending ? "Saving…" : "Save preferences"}
             </button>
           </>
         )}
@@ -238,11 +238,11 @@ function NotificationCard({
   const isUnread = !notification.readAt
 
   return (
-    <article className={`rounded-[24px] border p-5 ${isUnread ? "border-[var(--primary)]/30 bg-[var(--panel)]" : "border-[var(--border)] bg-[var(--panel)]/80"}`}>
+    <article className={`rounded-xl border p-5 ${isUnread ? "border-[var(--primary)]/30 bg-[var(--panel)]" : "border-[var(--border)] bg-[var(--panel)]/80"}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--primary)]">{notification.type}</span>
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--primary)]">{notification.type}</span>
             {isUnread ? <StatusBadge tone="warning">Unread</StatusBadge> : <StatusBadge tone="neutral">Read</StatusBadge>}
           </div>
 

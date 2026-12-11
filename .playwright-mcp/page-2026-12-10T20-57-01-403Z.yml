@@ -1,0 +1,44 @@
+- generic [active] [ref=f6e1]:
+  - main [ref=f6e3]:
+    - navigation "Navigasi utama" [ref=f6e5]:
+      - link "N NuraERP" [ref=f6e6] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f6e7]: "N"
+        - generic [ref=f6e8]: NuraERP
+      - generic [ref=f6e9]:
+        - link "Produk" [ref=f6e10] [cursor=pointer]:
+          - /url: /products
+        - link "Harga" [ref=f6e11] [cursor=pointer]:
+          - /url: /pricing
+        - link "Dokumentasi" [ref=f6e12] [cursor=pointer]:
+          - /url: /docs
+      - generic [ref=f6e13]:
+        - link "Masuk" [ref=f6e14] [cursor=pointer]:
+          - /url: /login
+        - link "Mulai" [ref=f6e15] [cursor=pointer]:
+          - /url: /register
+    - generic [ref=f6e18]:
+      - generic [ref=f6e19]:
+        - generic [ref=f6e20]:
+          - paragraph [ref=f6e21]: Paket yang mengikuti kebutuhan bisnis
+          - heading "Harga dan modul, tanpa tebakan." [level=1] [ref=f6e22]
+          - paragraph [ref=f6e23]: Bandingkan harga, batas penggunaan, dan modul dari paket yang tersedia saat ini. Informasi ditampilkan langsung dari konfigurasi pendaftaran.
+        - status [ref=f6e24]:
+          - generic [ref=f6e25]: Memuat paket yang tersedia
+        - generic [ref=f6e34]:
+          - heading "Bagaimana pendaftaran bekerja?" [level=2] [ref=f6e35]
+          - paragraph [ref=f6e36]: Pilih paket yang tersedia, isi informasi bisnis dan email pemilik, lalu konfirmasi melalui tautan verifikasi yang dikirim ke email. Anda dapat meninjau modul dan batas paket sebelum melanjutkan.
+          - link "Baca panduan memulai" [ref=f6e37] [cursor=pointer]:
+            - /url: /docs
+      - generic [ref=f6e41]:
+        - generic [ref=f6e42]:
+          - paragraph [ref=f6e43]: NuraERP
+          - paragraph [ref=f6e44]: Operasional bisnis dalam satu workspace.
+        - navigation "Navigasi footer" [ref=f6e45]:
+          - link "Produk" [ref=f6e46] [cursor=pointer]:
+            - /url: /products
+          - link "Harga" [ref=f6e47] [cursor=pointer]:
+            - /url: /pricing
+          - link "Dokumentasi" [ref=f6e48] [cursor=pointer]:
+            - /url: /docs
+  - button "Open Next.js Dev Tools" [ref=f6e54] [cursor=pointer]

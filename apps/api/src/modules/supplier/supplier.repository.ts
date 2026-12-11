@@ -103,6 +103,294 @@ export class SupplierRepository extends BaseRepository {
     });
   }
 
+  async findWorkspace(id: string, tenantId: string) {
+    const supplier = await this.prisma.supplier.findFirst({
+      where: { id, tenantId },
+    });
+    if (!supplier) return null;
+
+    const now = new Date();
+    const [
+      purchaseOrders,
+      purchaseOrderCount,
+      purchaseOrderSpend,
+      invoices,
+      postedCredits,
+      paymentAllocations,
+      offers,
+      purchaseItems,
+    ] = await Promise.all([
+      this.prisma.purchaseOrder.findMany({
+        where: { supplierId: id, tenantId },
+        include: {
+          PurchaseOrderItem: {
+            include: {
+              InventoryItem: {
+                select: { id: true, code: true, name: true, unit: true },
+              },
+            },
+          },
+          Warehouse: { select: { id: true, name: true, code: true } },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 10,
+      }),
+      this.prisma.purchaseOrder.count({ where: { supplierId: id, tenantId } }),
+      this.prisma.purchaseOrder.aggregate({
+        where: {
+          supplierId: id,
+          tenantId,
+          status: { notIn: ['CANCELLED', 'REJECTED'] },
+        },
+        _sum: { totalAmount: true },
+      }),
+      this.prisma.supplierInvoice.findMany({
+        where: { supplierId: id, tenantId, status: { not: 'VOID' } },
+        include: {
+          PaymentAllocations: { select: { allocatedAmount: true } },
+        },
+      }),
+      this.prisma.supplierCreditNote.aggregate({
+        where: { supplierId: id, tenantId, status: 'POSTED' },
+        _sum: { grossAmount: true },
+      }),
+      this.prisma.supplierPaymentAllocation.aggregate({
+        where: {
+          tenantId,
+          Invoice: { supplierId: id, status: { not: 'VOID' } },
+        },
+        _sum: { allocatedAmount: true },
+      }),
+      this.prisma.supplierItemOffer.findMany({
+        where: { supplierId: id, tenantId },
+        include: {
+          InventoryItem: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              unit: true,
+              isActive: true,
+            },
+          },
+        },
+        orderBy: [{ effectiveFrom: 'desc' }, { id: 'desc' }],
+        take: 100,
+      }),
+      this.prisma.purchaseOrderItem.findMany({
+        where: {
+          PurchaseOrder: { supplierId: id, tenantId },
+        },
+        include: {
+          InventoryItem: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              unit: true,
+              isActive: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const completedStatuses = new Set(['RECEIVED', 'COMPLETED']);
+    const openStatuses = new Set([
+      'DRAFT',
+      'PENDING',
+      'APPROVED',
+      'PARTIALLY_RECEIVED',
+    ]);
+    const allOrders = await this.prisma.purchaseOrder.findMany({
+      where: { supplierId: id, tenantId },
+      select: {
+        status: true,
+        expectedDeliveryDate: true,
+        completedAt: true,
+        receivedAt: true,
+        totalAmount: true,
+      },
+    });
+    const completedOrders = allOrders.filter((order) =>
+      completedStatuses.has(order.status),
+    );
+    const openOrders = allOrders.filter((order) =>
+      openStatuses.has(order.status),
+    );
+    const cancelledOrders = allOrders.filter((order) =>
+      ['CANCELLED', 'REJECTED'].includes(order.status),
+    );
+    const deliverySamples = allOrders.filter(
+      (order) =>
+        (order.completedAt || order.receivedAt) && order.expectedDeliveryDate,
+    );
+    const onTimeDeliveries = deliverySamples.filter((order) => {
+      const deliveredAt = order.completedAt || order.receivedAt;
+      return deliveredAt && deliveredAt <= order.expectedDeliveryDate!;
+    }).length;
+
+    let orderedQuantity = 0;
+    let receivedQuantity = 0;
+    for (const item of purchaseItems) {
+      orderedQuantity += item.quantity;
+      receivedQuantity += item.receivedQuantity;
+    }
+
+    let invoiceGross = new Prisma.Decimal(0);
+    let invoicePaidAllocations = new Prisma.Decimal(0);
+    let openInvoices = 0;
+    let overdueInvoices = 0;
+    for (const invoice of invoices) {
+      if (!['PAID', 'VOID'].includes(invoice.status)) openInvoices += 1;
+      if (
+        invoice.dueDate &&
+        invoice.dueDate < now &&
+        !['PAID', 'VOID'].includes(invoice.status)
+      )
+        overdueInvoices += 1;
+      invoiceGross = invoiceGross.add(invoice.grossAmount);
+      for (const allocation of invoice.PaymentAllocations) {
+        invoicePaidAllocations = invoicePaidAllocations.add(
+          allocation.allocatedAmount,
+        );
+      }
+    }
+    const paidAmount =
+      paymentAllocations._sum.allocatedAmount ?? invoicePaidAllocations;
+    const creditAmount =
+      postedCredits._sum.grossAmount ?? new Prisma.Decimal(0);
+    const outstanding = invoiceGross.sub(paidAmount).sub(creditAmount);
+
+    const itemIds = new Set([
+      ...purchaseItems.map((item) => item.inventoryItemId),
+      ...offers.map((offer) => offer.inventoryItemId),
+    ]);
+    const itemMap = new Map<
+      string,
+      {
+        id: string;
+        code: string;
+        name: string;
+        unit: string | null;
+        isActive: boolean;
+      }
+    >();
+    for (const item of purchaseItems)
+      itemMap.set(item.inventoryItemId, item.InventoryItem);
+    for (const offer of offers)
+      itemMap.set(offer.inventoryItemId, offer.InventoryItem);
+    const stockRows = itemIds.size
+      ? await this.prisma.inventoryStock.findMany({
+          where: {
+            inventoryItemId: { in: [...itemIds] },
+            InventoryItem: { tenantId },
+          },
+          select: { inventoryItemId: true, quantity: true },
+        })
+      : [];
+    const stockByItem = new Map<string, number>();
+    for (const stock of stockRows) {
+      stockByItem.set(
+        stock.inventoryItemId,
+        (stockByItem.get(stock.inventoryItemId) ?? 0) + stock.quantity,
+      );
+    }
+    const inventory = [...itemIds].map((inventoryItemId) => {
+      const item = itemMap.get(inventoryItemId);
+      const matchingItems = purchaseItems.filter(
+        (purchaseItem) => purchaseItem.inventoryItemId === inventoryItemId,
+      );
+      const matchingOffer = offers.find(
+        (offer) => offer.inventoryItemId === inventoryItemId,
+      );
+      return {
+        inventoryItemId,
+        code: item?.code ?? null,
+        name: item?.name ?? null,
+        unit: item?.unit ?? null,
+        isActive: item?.isActive ?? false,
+        orderedQuantity: matchingItems.reduce(
+          (sum, purchaseItem) => sum + purchaseItem.quantity,
+          0,
+        ),
+        receivedQuantity: matchingItems.reduce(
+          (sum, purchaseItem) => sum + purchaseItem.receivedQuantity,
+          0,
+        ),
+        stockQuantity: stockByItem.get(inventoryItemId) ?? 0,
+        currentOffer: matchingOffer
+          ? {
+              id: matchingOffer.id,
+              unitPrice: matchingOffer.unitPrice,
+              currencyCode: matchingOffer.currencyCode,
+              supplierSku: matchingOffer.supplierSku,
+              effectiveFrom: matchingOffer.effectiveFrom,
+              effectiveTo: matchingOffer.effectiveTo,
+            }
+          : null,
+      };
+    });
+
+    const currencyCode =
+      invoices[0]?.currencyCode ??
+      purchaseOrders[0]?.currencyCode ??
+      (
+        await this.prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { currencyCode: true },
+        })
+      )?.currencyCode ??
+      null;
+
+    return {
+      supplier: {
+        id: supplier.id,
+        name: supplier.name,
+        isActive: supplier.isActive,
+        tenantId: supplier.tenantId,
+      },
+      purchaseOrderHistory: {
+        data: purchaseOrders,
+        pagination: {
+          total: purchaseOrderCount,
+          take: 10,
+          hasMore: purchaseOrderCount > 10,
+        },
+      },
+      spend: {
+        currencyCode,
+        purchaseOrderTotal: new Prisma.Decimal(
+          purchaseOrderSpend._sum.totalAmount ?? 0,
+        ),
+        invoiceGross,
+        paidAmount,
+        creditAmount,
+      },
+      balances: {
+        currencyCode,
+        openInvoices,
+        overdueInvoices,
+        outstandingBalance: outstanding.isNegative()
+          ? new Prisma.Decimal(0)
+          : outstanding,
+      },
+      performance: {
+        totalOrders: allOrders.length,
+        completedOrders: completedOrders.length,
+        openOrders: openOrders.length,
+        cancelledOrders: cancelledOrders.length,
+        onTimeDeliveryRate:
+          deliverySamples.length === 0
+            ? null
+            : onTimeDeliveries / deliverySamples.length,
+        receiptCompletionRate:
+          orderedQuantity === 0 ? null : receivedQuantity / orderedQuantity,
+      },
+      inventory,
+    };
+  }
+
   async findOffers(
     supplierId: string,
     tenantId: string,

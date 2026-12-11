@@ -6,10 +6,11 @@ import {
   InventoryMovementType,
   ProductStockMode,
   Prisma,
+  RecipePublicationStatus,
 } from '@prisma/client';
 
 import { PrismaService } from '../../core/database/prisma.service';
-import { resolveUnitConversionFactor } from '../ingredients/unit-conversion';
+import { resolveUnitConversionFactor } from './unit-conversion';
 import { InventoryCostingService } from './inventory-costing.service';
 
 const ACTIVE_RESERVATION_REF = 'ORDER_RESERVATION';
@@ -53,6 +54,7 @@ type OrderWithRelations = {
         tenantId: string;
         revision: number;
         isActive: boolean;
+        publicationStatus: RecipePublicationStatus;
         RecipeItem: {
           quantity: number;
           InventoryItem: {
@@ -173,7 +175,12 @@ export class InventoryReservationService {
                       },
                     },
                     Recipe: {
-                      include: {
+                      select: {
+                        id: true,
+                        tenantId: true,
+                        revision: true,
+                        isActive: true,
+                        publicationStatus: true,
                         RecipeItem: {
                           include: {
                             InventoryItem: {
@@ -520,26 +527,28 @@ export class InventoryReservationService {
       if (
         !recipe ||
         recipe.tenantId !== tenantId ||
+        recipe.publicationStatus !== 'PUBLISHED' ||
         recipe.RecipeItem.length === 0
       ) {
         throw new BadRequestException(
-          `Product ${orderItem.Product.name} requires an active recipe before it can be confirmed`,
+          `Product ${orderItem.Product.name} requires an active, published recipe before it can be confirmed`,
         );
       }
       for (const recipeItem of recipe.RecipeItem) {
         if (
           recipeItem.InventoryItem.tenantId !== tenantId ||
-          recipeItem.InventoryItem.type !== InventoryItemType.INGREDIENT ||
+          (recipeItem.InventoryItem.type !== InventoryItemType.INGREDIENT &&
+            recipeItem.InventoryItem.type !== InventoryItemType.SUPPLY) ||
           !recipeItem.InventoryItem.isActive ||
           !recipeItem.InventoryItem.unit?.trim()
         ) {
           throw new BadRequestException(
-            `Recipe for ${orderItem.Product.name} contains an inactive, invalid, or cross-tenant ingredient`,
+            `Recipe for ${orderItem.Product.name} contains an inactive, invalid, or cross-tenant item`,
           );
         }
         if (!recipeItem.unit?.trim()) {
           throw new BadRequestException(
-            `Recipe for ${orderItem.Product.name} contains an ingredient without a recipe unit`,
+            `Recipe for ${orderItem.Product.name} contains an item without a recipe unit`,
           );
         }
       }

@@ -52,8 +52,8 @@ export function PaymentWorkspace() {
   if (query.isPending) {
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-[24px] bg-[var(--muted)]" />
-        <div className="h-64 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+        <div className="h-20 animate-pulse rounded-xl bg-[var(--muted)]" />
+        <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />
       </div>
     )
   }
@@ -74,18 +74,18 @@ export function PaymentWorkspace() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Payments returned</p>
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Payments returned</p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">{payments.length}</p>
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">Tenant-scoped API result</p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Paid</p>
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Paid</p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">{paidCount}</p>
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">Confirmed successful payments</p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Pending</p>
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Pending</p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">{pendingCount}</p>
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">Current backend status</p>
         </div>
@@ -94,7 +94,7 @@ export function PaymentWorkspace() {
       {!payments.length ? (
         <EmptyState title="No payments yet" description="This tenant has no payment records exposed by the current backend contract." />
       ) : (
-        <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--panel)]">
+        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
@@ -133,7 +133,7 @@ export function PaymentWorkspace() {
         </section>
       )}
 
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Contract note" title="Supported payment capability" />
         <p className="text-sm text-[var(--muted-foreground)]">
           This module follows the backend contract: payment creation is order-driven via the payment endpoint, and payment reads are tenant-scoped. Refunds are not exposed by the current backend and remain intentionally unavailable in the UI.

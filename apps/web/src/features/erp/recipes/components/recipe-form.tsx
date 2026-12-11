@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
-import type { Ingredient } from "@/features/erp/ingredients/api/queries";
+import type { InventoryItem } from "@/features/erp/inventory/api/queries";
 import {
   createRecipe,
   recipeKeys,
@@ -15,6 +15,7 @@ import {
   type Recipe,
 } from "@/features/erp/recipes/api/queries";
 import { RecipeItemsEditor } from "@/features/erp/recipes/components/recipe-items-editor";
+import { SearchableCombobox } from "@/features/erp/recipes/components/searchable-combobox";
 import {
   recipeSchema,
   type RecipeFormInput,
@@ -25,12 +26,12 @@ import { useAuthStore } from "@/stores/auth.store";
 
 export function RecipeForm({
   products,
-  ingredients,
+  inventoryItems,
   recipe,
   onCreated,
 }: {
   products: Product[];
-  ingredients: Ingredient[];
+  inventoryItems: InventoryItem[];
   recipe?: Recipe;
   onCreated: (productId: string) => void;
 }) {
@@ -38,6 +39,13 @@ export function RecipeForm({
   const tenantId = useAuthStore((state) => state.session?.tenantId);
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
+  const recipeItems = useMemo(
+    () =>
+      inventoryItems.filter(
+        (item) => item.type === "INGREDIENT" || item.type === "SUPPLY",
+      ),
+    [inventoryItems],
+  );
   const {
     register,
     control,
@@ -126,43 +134,49 @@ export function RecipeForm({
       className="space-y-5"
       noValidate
     >
-      <label className="block text-sm font-medium text-foreground">
-        Product
-        <select
-          {...register("productId")}
-          disabled={Boolean(recipe)}
-          aria-invalid={Boolean(errors.productId)}
-          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring disabled:opacity-70"
-        >
-          <option value="">Select product</option>
-          {products.map((product) => (
-            <option key={product.id} value={product.id}>
-              {product.name}
-              {product.sku ? ` (${product.sku})` : ""}
-            </option>
-          ))}
-        </select>
+      <div>
+        <p className="text-sm font-medium text-foreground">Product</p>
+        <div className="mt-2">
+          <Controller
+            control={control}
+            name="productId"
+            render={({ field }) => (
+              <SearchableCombobox
+                label="Product"
+                placeholder="Select product"
+                items={products.map((product) => ({
+                  id: product.id,
+                  label: product.name,
+                  description: product.sku,
+                }))}
+                value={field.value}
+                onChange={field.onChange}
+                disabled={Boolean(recipe)}
+                ariaInvalid={Boolean(errors.productId)}
+              />
+            )}
+          />
+        </div>
         {errors.productId ? (
           <span className="mt-1 block text-xs text-destructive">
             {errors.productId.message}
           </span>
         ) : null}
-      </label>
+      </div>
       <div>
-        <p className="text-sm font-medium text-foreground">
-          Recipe ingredients
-        </p>
+        <p className="text-sm font-medium text-foreground">Recipe items</p>
         <p className="mt-1 text-xs text-muted-foreground">
           Enter positive quantities with up to six decimal places. Recipe units
-          may differ from stock units when a valid tenant or ingredient
-          conversion is configured; leave the unit blank to use the stock unit.
+          may differ from stock units when a valid tenant or item conversion is
+          configured; leave the unit blank to use the stock unit. Active
+          ingredients and supplies are available as recipe items.
         </p>
         <div className="mt-3">
           <RecipeItemsEditor
             control={control}
             register={register}
             errors={errors}
-            ingredients={ingredients}
+            inventoryItems={recipeItems}
           />
         </div>
       </div>
@@ -171,13 +185,20 @@ export function RecipeForm({
           {serverError}
         </p>
       ) : null}
+      {recipe?.publicationStatus === "PUBLISHED" ? (
+        <p className="text-sm text-[var(--warning)]">
+          Saving composition changes returns this recipe to draft. New orders
+          that require this recipe will be blocked until it is published again;
+          existing order snapshots are unchanged.
+        </p>
+      ) : null}
       <Button
         type="submit"
         disabled={
           mutation.isPending ||
           !token ||
           !products.length ||
-          !ingredients.length
+          !recipeItems.length
         }
         className="w-full"
       >

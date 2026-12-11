@@ -6,11 +6,17 @@ describe('RecipesController', () => {
   const findByProduct = jest.fn();
   const findAll = jest.fn();
   const findByInventoryItem = jest.fn();
+  const duplicate = jest.fn();
+  const setPublicationStatus = jest.fn();
+  const estimateCost = jest.fn();
   const service = {
     create,
     findByProduct,
     findAll,
     findByInventoryItem,
+    duplicate,
+    setPublicationStatus,
+    estimateCost,
   } as unknown as RecipesService;
   let controller: RecipesController;
 
@@ -26,9 +32,12 @@ describe('RecipesController', () => {
       items: [{ inventoryItemId: 'inventory-a', quantity: 2 }],
     } as never;
 
-    await controller.create(dto, { tenantId: 'tenant-a' } as never);
+    await controller.create(dto, {
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+    } as never);
 
-    expect(create).toHaveBeenCalledWith('tenant-a', dto);
+    expect(create).toHaveBeenCalledWith('tenant-a', 'user-a', dto);
   });
 
   it('keeps product recipe lookup tenant-scoped', async () => {
@@ -61,6 +70,22 @@ describe('RecipesController', () => {
       'inventory-a',
       'tenant-a',
       query,
+    );
+  });
+
+  it('uses only the authenticated tenant and actor when duplicating a recipe', async () => {
+    const dto = { targetProductId: 'target-product' };
+
+    await controller.duplicate('source-product', dto, {
+      tenantId: 'tenant-a',
+      userId: 'user-a',
+    } as never);
+
+    expect(duplicate).toHaveBeenCalledWith(
+      'tenant-a',
+      'user-a',
+      'source-product',
+      'target-product',
     );
   });
 });

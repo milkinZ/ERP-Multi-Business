@@ -17,7 +17,7 @@ Verified against the current `apps/api` Supplier, Purchase Order, Warehouse, Inv
 
 ## Backend Contract Gaps
 
-- Supplier detail now displays a permission-gated, paginated Purchase Order history through the existing `GET /purchase-orders?supplierId=&skip=&take=` contract; the Supplier API does not duplicate PO relations or counts.
+- Supplier detail displays a permission-gated, paginated Purchase Order history through `GET /purchase-orders?supplierId=&skip=&take=`. It also loads `GET /suppliers/:id/workspace` for tenant-scoped spend, balances, performance, and inventory summaries.
 - Supplier-product, supplier-ingredient, supplier-inventory, or supplier-warehouse relations are not exposed.
 - Supplier pricing, performance, spend, balances, payment/accounting, analytics, bulk import/export, and realtime events are not exposed.
 - Inactive suppliers cannot be selected for new Purchase Orders. Historical Purchase Orders remain readable.
@@ -27,7 +27,7 @@ Verified against the current `apps/api` Supplier, Purchase Order, Warehouse, Inv
 
 ## Frontend Gaps
 
-- Supplier detail consumes the existing tenant-scoped Purchase Order list to show Purchase Order history. Receiving metrics, spend, balances, and performance remain unavailable.
+- Supplier detail consumes tenant-scoped Purchase Order history plus the supplier workspace summary. It displays Purchase Order spend, supplier invoice/balance totals, receipt and delivery performance, and inventory ordered/received/stock quantities.
 - Supplier detail includes a paginated offer workspace; Purchase Order entry can apply the price of an offer valid at the current time. Offer history is retained when validity is closed.
 - The supplier list provides server-side search, active-status filtering, name/date sorting, and bounded pagination. Purchase Order and supplier-option selectors continue to load all options through sequential, bounded API pages to preserve access to the complete tenant catalog.
 - Supplier removal confirmation explains that referenced suppliers are deactivated, while unused suppliers are deleted. The UI reports which action was applied and shows active status.

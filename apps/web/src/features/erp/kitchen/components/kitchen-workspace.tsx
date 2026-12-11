@@ -504,8 +504,8 @@ export function KitchenWorkspace() {
   if (query.isPending)
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-3xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
       </div>
     );
   if (query.isError && !query.data)
@@ -552,7 +552,7 @@ export function KitchenWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SectionHeader eyebrow="Operational queue" title="Kitchen tickets" />
           <StatusBadge tone={canUpdate ? "success" : "neutral"}>
@@ -710,7 +710,7 @@ export function KitchenWorkspace() {
             .map((status) => (
               <section
                 key={status}
-                className="rounded-3xl border border-border bg-muted/30 p-3"
+                className="rounded-xl border border-border bg-muted/30 p-3"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-foreground">
@@ -746,7 +746,7 @@ export function KitchenWorkspace() {
       {tickets.some(
         (ticket) => ticket.status === "SERVED" || ticket.status === "CANCELLED",
       ) ? (
-        <section className="rounded-3xl border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <SectionHeader
             eyebrow="Terminal tickets"
             title="Served and cancelled"

@@ -1,36 +1,414 @@
-"use client"
+"use client";
 
-import React from "react"
-import Link from "next/link"
-import { useParams } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
+import React from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 
-import { PageHeader, StatusBadge, UnavailableState } from "@/components/data-display/states"
-import { ApiError } from "@/lib/api/client"
-import { hasPermission } from "@/lib/permissions"
-import { getProduct, productKeys } from "@/features/erp/products/api/queries"
-import { ProductKitchenSettingsForm } from "@/features/erp/products/components/product-kitchen-settings-form"
-import { useAuthStore } from "@/stores/auth.store"
+import {
+  EmptyState,
+  MetricCard,
+  PageHeader,
+  SectionHeader,
+  StatusBadge,
+  UnavailableState,
+} from "@/components/data-display/states";
+import { ApiError } from "@/lib/api/client";
+import { hasPermission } from "@/lib/permissions";
+import { getProduct, productKeys } from "@/features/erp/products/api/queries";
+import { useAuthStore } from "@/stores/auth.store";
+
+function formatPrice(price: number, currencyCode?: string | null) {
+  const amount = new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 0,
+  }).format(price);
+  return currencyCode ? `${currencyCode.trim()} ${amount}` : amount;
+}
+
+function formatDate(value?: string) {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not recorded";
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function formatQuantity(quantity: number) {
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 4 }).format(
+    quantity,
+  );
+}
 
 export default function ProductDetailPage() {
-  const params = useParams<{ productId: string }>()
-  const token = useAuthStore((state) => state.accessToken)
-  const session = useAuthStore((state) => state.session)
-  const tenantId = session?.tenantId
-  const canRead = hasPermission(session, "product.read")
-  const canUpdate = hasPermission(session, "product.update")
+  const params = useParams<{ productId: string }>();
+  const token = useAuthStore((state) => state.accessToken);
+  const session = useAuthStore((state) => state.session);
+  const tenantId = session?.tenantId;
+  const outletId = session?.outletId;
+  const canRead = hasPermission(session, "product.read");
+  const canUpdate = hasPermission(session, "product.update");
   const query = useQuery({
-    queryKey: tenantId ? productKeys.detail(tenantId, params.productId) : ["products", "unauthenticated", params.productId],
+    queryKey: tenantId
+      ? productKeys.detail(tenantId, params.productId, outletId)
+      : ["products", "unauthenticated", params.productId],
     queryFn: () => getProduct(token as string, params.productId),
     enabled: Boolean(token && tenantId && canRead && params.productId),
     staleTime: 60_000,
-  })
+  });
 
-  if (!canRead) return <UnavailableState title="Product access is restricted" description="Your current tenant session does not include the product.read permission." />
-  if (query.isPending) return <div className="h-48 animate-pulse rounded-3xl border border-border bg-[var(--panel)]" />
-  if (query.isError) return <UnavailableState title="Unable to load product" description={query.error instanceof ApiError && query.error.status === 404 ? "This product was not found in the current tenant." : "The product detail API could not be reached."} />
-  if (!query.data) return <UnavailableState title="Product not found" description="The API returned no product record for this route." />
+  if (!canRead) {
+    return (
+      <UnavailableState
+        title="Product access is restricted"
+        description="Your current tenant session does not include the product.read permission."
+      />
+    );
+  }
+  if (query.isPending) {
+    return (
+      <div className="space-y-4">
+        <div className="h-28 animate-pulse rounded-xl border border-border bg-[var(--panel)]" />
+        <div className="h-48 animate-pulse rounded-xl border border-border bg-[var(--panel)]" />
+      </div>
+    );
+  }
+  if (query.isError) {
+    return (
+      <UnavailableState
+        title="Unable to load product"
+        description={
+          query.error instanceof ApiError && query.error.status === 404
+            ? "This product was not found in the current tenant."
+            : "The product detail API could not be reached."
+        }
+      />
+    );
+  }
+  if (!query.data) {
+    return (
+      <UnavailableState
+        title="Product not found"
+        description="The API returned no product record for this route."
+      />
+    );
+  }
 
-  const product = query.data
-  return <><PageHeader eyebrow="Tenant application / catalog" title={product.name} description="Product detail returned by the tenant-scoped backend API." actions={<StatusBadge tone={product.isActive === false ? "neutral" : "success"}>{product.isActive === false ? "Inactive" : "Active"}</StatusBadge>} /><section className="grid gap-4 md:grid-cols-2"><div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"><p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Product ID</p><p className="mt-2 break-all font-medium">{product.id}</p></div><div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"><p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Price</p><p className="mt-2 text-2xl font-semibold">{product.price}</p></div><div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"><p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">SKU</p><p className="mt-2 font-medium">{product.sku ?? "-"}</p></div><div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"><p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Inventory item</p><p className="mt-2 font-medium">{product.inventoryItemId ?? "Not linked"}</p></div></section><section className="mt-6 rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"><p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Description</p><p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)]">{product.description || "No description was returned."}</p></section><section className="mt-6 rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"><p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Kitchen routing and timer</p><p className="mb-4 mt-2 text-sm text-[var(--muted-foreground)]">Categories are routed to an outlet station when a new ticket is released.</p>{canUpdate ? <ProductKitchenSettingsForm product={product} /> : <p className="text-sm text-muted-foreground">Product update permission is required to change these settings.</p>}</section><Link href="/app/products" className="mt-6 inline-flex text-sm font-semibold text-[var(--primary)] hover:underline">Back to products</Link></>
+  const product = query.data;
+  const recipe = product.Recipe;
+  const recipeReady = Boolean(recipe?.isActive && recipe._count.RecipeItem > 0);
+  const inventoryReady = Boolean(
+    product.InventoryItem?.isActive && product.InventoryItem.unit?.trim(),
+  );
+  const readiness =
+    product.stockMode === "UNTRACKED"
+      ? {
+          value: "Ready",
+          detail: "No stock link is required for this product.",
+          tone: "success" as const,
+        }
+      : product.stockMode === "RECIPE"
+        ? {
+            value: recipeReady ? "Recipe ready" : "Recipe needed",
+            detail: recipeReady
+              ? `${recipe?._count.RecipeItem} ingredients are configured.`
+              : "Add an active recipe with at least one ingredient.",
+            tone: recipeReady ? ("success" as const) : ("warning" as const),
+          }
+        : {
+            value: inventoryReady ? "Inventory ready" : "Inventory needed",
+            detail: inventoryReady
+              ? `Tracked in ${product.InventoryItem?.unit}.`
+              : "Link an active inventory item with a unit.",
+            tone: inventoryReady ? ("success" as const) : ("warning" as const),
+          };
+  const stockPolicy =
+    product.stockMode === "RECIPE"
+      ? "Recipe-based"
+      : product.stockMode === "INVENTORY_ITEM"
+        ? "Finished goods"
+        : "Untracked";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Tenant application / product catalog"
+        title={product.name}
+        description="Product identity, pricing, inventory or recipe setup, and Kitchen routing."
+        actions={
+          <>
+            <StatusBadge
+              tone={product.isActive === false ? "neutral" : "success"}
+            >
+              {product.isActive === false ? "Archived" : "Active"}
+            </StatusBadge>
+            {canUpdate && (!outletId || product.outletId === outletId) ? (
+              <Link
+                href={`/app/products/${product.id}/edit`}
+                className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                Edit product
+              </Link>
+            ) : null}
+            <Link
+              href="/app/products"
+              className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+            >
+              Back to products
+            </Link>
+          </>
+        }
+      />
+
+      <section className="grid gap-4 md:grid-cols-3">
+        <MetricCard
+          title="Unit price"
+          value={formatPrice(product.price, product.Tenant?.currencyCode)}
+          detail={
+            product.Tenant?.currencyCode
+              ? "Tenant base currency"
+              : "Tenant base currency has not been configured"
+          }
+          tone="info"
+        />
+        <MetricCard
+          title="Stock policy"
+          value={stockPolicy}
+          detail="Determines how this product becomes ready to sell."
+          tone="neutral"
+        />
+        <MetricCard
+          title="Operational readiness"
+          value={readiness.value}
+          detail={readiness.detail}
+          tone={readiness.tone}
+        />
+      </section>
+
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <SectionHeader eyebrow="Catalog record" title="Product information" />
+        <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt className="text-xs font-medium text-[var(--muted-foreground)]">
+              SKU
+            </dt>
+            <dd className="mt-1 break-words text-sm font-semibold text-[var(--foreground)]">
+              {product.sku || "Not assigned"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--muted-foreground)]">
+              Product ID
+            </dt>
+            <dd className="mt-1 break-all text-sm font-medium text-[var(--foreground)]">
+              {product.id}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--muted-foreground)]">
+              Created
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
+              {formatDate(product.createdAt)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--muted-foreground)]">
+              Outlet scope
+            </dt>
+            <dd className="mt-1 break-all text-sm font-medium text-[var(--foreground)]">
+              {product.outletId || "All outlets (tenant-wide)"}
+            </dd>
+          </div>
+        </dl>
+        <div className="mt-6 border-t border-[var(--border)] pt-5">
+          <h3 className="text-xs font-medium text-[var(--muted-foreground)]">
+            Description
+          </h3>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--foreground)]">
+            {product.description?.trim() || "No description has been added."}
+          </p>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+          <SectionHeader eyebrow="Stock link" title="Inventory" />
+          {product.stockMode !== "INVENTORY_ITEM" ? (
+            <p className="text-sm leading-6 text-[var(--muted-foreground)]">
+              This product uses {stockPolicy.toLowerCase()} tracking and does
+              not require a finished-goods inventory item.
+            </p>
+          ) : product.InventoryItem ? (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-[var(--muted-foreground)]">
+                  Inventory item
+                </dt>
+                <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+                  {product.InventoryItem.name || "Unnamed item"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--muted-foreground)]">
+                  Inventory code
+                </dt>
+                <dd className="mt-1 break-all text-sm font-medium text-[var(--foreground)]">
+                  {product.InventoryItem.code || "Not assigned"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--muted-foreground)]">Unit</dt>
+                <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
+                  {product.InventoryItem.unit || "Not configured"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--muted-foreground)]">
+                  Inventory status
+                </dt>
+                <dd className="mt-1">
+                  <StatusBadge
+                    tone={
+                      product.InventoryItem.isActive ? "success" : "warning"
+                    }
+                  >
+                    {product.InventoryItem.isActive ? "Active" : "Inactive"}
+                  </StatusBadge>
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-[var(--muted-foreground)]">
+                  Inventory item ID
+                </dt>
+                <dd className="mt-1 break-all text-xs text-[var(--foreground)]">
+                  {product.InventoryItem.id}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <EmptyState
+              title="Inventory item is not linked"
+              description="This product is configured to track finished goods, but no inventory item is connected."
+            />
+          )}
+        </section>
+
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+          <SectionHeader eyebrow="Recipe setup" title="Ingredients" />
+          {product.stockMode !== "RECIPE" ? (
+            <p className="text-sm leading-6 text-[var(--muted-foreground)]">
+              A recipe is not required for this stock policy.
+            </p>
+          ) : !recipe ? (
+            <EmptyState
+              title="Recipe not configured"
+              description="Add a recipe and its ingredients to calculate ingredient consumption when this product is sold."
+            />
+          ) : (
+            <>
+              <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                <StatusBadge tone={recipe.isActive ? "success" : "warning"}>
+                  {recipe.isActive ? "Active recipe" : "Archived recipe"}
+                </StatusBadge>
+                <span className="text-[var(--muted-foreground)]">
+                  Revision {recipe.revision} · {recipe._count.RecipeItem}{" "}
+                  ingredients
+                </span>
+              </div>
+              {recipe.RecipeItem?.length ? (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-left text-sm">
+                    <thead className="text-xs text-[var(--muted-foreground)]">
+                      <tr>
+                        <th className="pb-2 pr-4 font-medium">Ingredient</th>
+                        <th className="pb-2 pr-4 font-medium">Quantity</th>
+                        <th className="pb-2 font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recipe.RecipeItem.map((item) => (
+                        <tr
+                          key={item.id}
+                          className="border-t border-[var(--border)]"
+                        >
+                          <td className="py-3 pr-4">
+                            <span className="font-medium text-[var(--foreground)]">
+                              {item.InventoryItem.name}
+                            </span>
+                            <span className="mt-1 block text-xs text-[var(--muted-foreground)]">
+                              {item.InventoryItem.code}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4 text-[var(--foreground)]">
+                            {formatQuantity(item.quantity)}{" "}
+                            {item.unit || item.InventoryItem.unit || ""}
+                          </td>
+                          <td className="py-3">
+                            <StatusBadge
+                              tone={
+                                item.InventoryItem.isActive
+                                  ? "success"
+                                  : "warning"
+                              }
+                            >
+                              {item.InventoryItem.isActive
+                                ? "Available"
+                                : "Inactive"}
+                            </StatusBadge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState
+                  title="No ingredients added"
+                  description="The recipe exists, but it does not contain any ingredients yet."
+                />
+              )}
+            </>
+          )}
+          {product.stockMode === "RECIPE" ? (
+            <Link
+              href="/app/recipes"
+              className="mt-4 inline-flex text-sm font-semibold text-[var(--primary)] hover:underline"
+            >
+              Manage recipes
+            </Link>
+          ) : null}
+        </section>
+      </div>
+
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <SectionHeader eyebrow="Preparation flow" title="Kitchen routing" />
+        <dl className="mb-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-[var(--muted-foreground)]">
+              Routed category
+            </dt>
+            <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+              {product.kitchenCategory || "No category assigned"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--muted-foreground)]">
+              Preparation target
+            </dt>
+            <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+              {product.kitchenPrepTimeMinutes
+                ? `${product.kitchenPrepTimeMinutes} minutes`
+                : "No timer configured"}
+            </dd>
+          </div>
+        </dl>
+        <p className="mb-4 text-sm leading-6 text-[var(--muted-foreground)]">
+          New order items use this category and preparation target to route to a
+          Kitchen station and track preparation time.
+        </p>
+      </section>
+    </div>
+  );
 }

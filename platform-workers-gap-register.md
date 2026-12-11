@@ -1,6 +1,6 @@
 # Platform Workers / Jobs / Queues Gap Register
 
-## Current Status: BOUNDED VISIBILITY AND SCHEDULER HISTORY IMPLEMENTED; MUTATING CONTROLS DEFERRED
+## Current Status: BOUNDED VISIBILITY, SCHEDULER HISTORY, AND GUARDED MANUAL RETRY IMPLEMENTED
 
 Worker identity/heartbeat, durable job-attempt history, authorized worker/job/scheduler reads, bounded failed-job summaries, and safe platform UI views are implemented. Job-attempt and scheduler history are retained for 30 days. Alerting/dead-letter policy and mutating queue controls remain intentionally unavailable.
 
@@ -13,7 +13,7 @@ Worker identity/heartbeat, durable job-attempt history, authorized worker/job/sc
 | Worker identity/heartbeat | Worker runtime registry persisted in PostgreSQL; `GET /super-admin/workers` and `GET /super-admin/workers/:id` | Platform / `super-admin.read` | Persisted worker identity/status/heartbeat with explicit fields | Implemented on Workers |
 | Job attempt history | `GET /super-admin/job-executions` | Platform / `super-admin.read` | Bounded metadata only; excludes payload, error text, correlation ID, and raw BullMQ ID | Implemented on Workers |
 | Failed-job summary | `GET /super-admin/operational/failed-jobs` | Platform / `super-admin.read` | At most 50 safe summaries; no payload, raw error, or job ID | Implemented read-only on Jobs |
-| Retry/remove | BullMQ library capability only | N/A | Global business idempotency not established | Omitted |
+| Retry/remove | Guarded manual retry endpoint for eligible exhausted reservation-expiration jobs | Platform / `super-admin.manage.system` | One retry per BullMQ job lifecycle; idempotency key, reason, confirmation, and audit | Observability UI |
 | Pause/resume | BullMQ library capability only | N/A | Incident procedure and audit contract absent | Omitted |
 | Manual trigger | No allowlisted administrative job endpoint | N/A | No | Omitted |
 | Scheduler configuration | API maintenance cron exists | Internal API | Configuration only; no UI DTO | Omitted |
@@ -25,7 +25,7 @@ Worker identity/heartbeat, durable job-attempt history, authorized worker/job/sc
 
 - Worker and job-attempt read contracts are bounded, authorized, and backed by persisted records.
 - The retry-history PostgreSQL/Redis integration suite verifies a retry series and uses isolated unique job names; API inventory/history integration evidence is separate.
-- No scheduler configuration endpoint, alert policy, or dead-letter queue (DLQ) lifecycle contract exists.
+- No scheduler configuration endpoint or dead-letter queue (DLQ) lifecycle contract exists. External alert delivery and manual retry are implemented; alert receivers and incident policy remain deployment operations.
 
 ### FRONTEND GAP
 

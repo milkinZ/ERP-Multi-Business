@@ -113,7 +113,7 @@ export function InventoryMutationForm({
         Operation
         <select
           {...register("operation")}
-          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3"
+          className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="stock-in">Stock in</option>
           <option value="adjustment">Adjustment delta</option>
@@ -124,7 +124,7 @@ export function InventoryMutationForm({
         Inventory item
         <select
           {...register("inventoryItemId")}
-          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3"
+          className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="">Select item</option>
           {items.map((item) => (
@@ -143,7 +143,7 @@ export function InventoryMutationForm({
         Warehouse
         <select
           {...register("warehouseId")}
-          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3"
+          className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="">Select warehouse</option>
           {activeWarehouses.map((warehouse) => (
@@ -164,7 +164,7 @@ export function InventoryMutationForm({
           {...register("quantity", { valueAsNumber: true })}
           type="number"
           step="1"
-          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3"
+          className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         />
         {errors.quantity ? (
           <span className="mt-1 block text-xs text-destructive">
@@ -177,7 +177,7 @@ export function InventoryMutationForm({
         <textarea
           {...register("note")}
           rows={2}
-          className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-2"
+          className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-[var(--foreground)]"
         />
         {errors.note ? (
           <span className="mt-1 block text-xs text-destructive">

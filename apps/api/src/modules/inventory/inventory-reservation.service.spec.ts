@@ -214,7 +214,56 @@ describe('InventoryReservationService', () => {
     );
 
     await expect(service.reserveStock('order-a', 'tenant-a')).rejects.toThrow(
-      'Product Menu A requires an active recipe before it can be confirmed',
+      'Product Menu A requires an active, published recipe before it can be confirmed',
+    );
+  });
+
+  it('rejects new snapshots for a draft recipe', async () => {
+    const order = {
+      id: 'order-a',
+      outletId: null,
+      Tenant: { id: 'tenant-a', businessType: BusinessType.CAFE },
+      SalesOrderItem: [
+        {
+          id: 'order-item-a',
+          quantity: 1,
+          Product: {
+            id: 'product-a',
+            tenantId: 'tenant-a',
+            name: 'Menu A',
+            isActive: true,
+            stockMode: 'RECIPE',
+            inventoryItemId: null,
+            InventoryItem: null,
+            Recipe: {
+              id: 'recipe-a',
+              tenantId: 'tenant-a',
+              isActive: true,
+              publicationStatus: 'DRAFT',
+              RecipeItem: [],
+            },
+          },
+        },
+      ],
+    };
+    const orderFindFirst = jest.fn().mockResolvedValue(order);
+    const findFirst = jest.fn().mockResolvedValue(null);
+    rowLock.mockResolvedValue([{ id: 'order-a' }]);
+    transaction.mockImplementationOnce((callback: (tx: unknown) => unknown) =>
+      Promise.resolve(
+        callback({
+          $queryRaw: rowLock,
+          inventoryMovement: { findFirst },
+          salesOrder: { findFirst: orderFindFirst },
+          salesOrderRecipeSnapshot: {
+            findUnique: jest.fn().mockResolvedValue(null),
+          },
+        }),
+      ),
+    );
+
+    await expect(service.reserveStock('order-a', 'tenant-a')).rejects.toThrow(
+      'Product Menu A requires an active, published recipe before it can be confirmed',
     );
   });
 
@@ -269,124 +318,130 @@ describe('InventoryReservationService', () => {
     expect(inventoryMovementCreate).not.toHaveBeenCalled();
   });
 
-  it('reserves the confirmed recipe snapshot using its captured units and quantities', async () => {
-    const inventoryMovementCreate = jest.fn().mockResolvedValue({});
-    const stockUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const stockFindMany = jest.fn().mockResolvedValue([
-      {
-        id: 'stock-a',
-        warehouseId: 'warehouse-a',
-        quantity: 1000,
-        createdAt: new Date(),
-      },
-    ]);
-    const order = {
-      id: 'order-a',
-      outletId: null,
-      Tenant: { id: 'tenant-a', businessType: BusinessType.CAFE },
-      SalesOrderItem: [
+  it.each(['INGREDIENT', 'SUPPLY'] as const)(
+    'reserves the confirmed recipe snapshot with %s items',
+    async (inventoryItemType) => {
+      const inventoryMovementCreate = jest.fn().mockResolvedValue({});
+      const stockUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const stockFindMany = jest.fn().mockResolvedValue([
         {
-          id: 'order-item-a',
-          quantity: 2,
-          Product: {
-            id: 'product-a',
-            tenantId: 'tenant-a',
-            name: 'Cafe menu',
-            isActive: true,
-            stockMode: 'RECIPE',
-            inventoryItemId: null,
-            InventoryItem: null,
-            Recipe: {
-              id: 'recipe-a',
+          id: 'stock-a',
+          warehouseId: 'warehouse-a',
+          quantity: 1000,
+          createdAt: new Date(),
+        },
+      ]);
+      const order = {
+        id: 'order-a',
+        outletId: null,
+        Tenant: { id: 'tenant-a', businessType: BusinessType.CAFE },
+        SalesOrderItem: [
+          {
+            id: 'order-item-a',
+            quantity: 2,
+            Product: {
+              id: 'product-a',
               tenantId: 'tenant-a',
-              revision: 3,
+              name: 'Cafe menu',
               isActive: true,
-              RecipeItem: [
-                {
-                  quantity: 99,
-                  unit: 'g',
-                  InventoryItem: {
-                    id: 'ingredient-a',
-                    name: 'Flour',
+              stockMode: 'RECIPE',
+              inventoryItemId: null,
+              InventoryItem: null,
+              Recipe: {
+                id: 'recipe-a',
+                tenantId: 'tenant-a',
+                revision: 3,
+                publicationStatus: 'PUBLISHED',
+                isActive: true,
+                RecipeItem: [
+                  {
+                    quantity: 99,
                     unit: 'g',
-                    tenantId: 'tenant-a',
-                    type: 'INGREDIENT',
-                    isActive: true,
+                    InventoryItem: {
+                      id: 'ingredient-a',
+                      name: 'Flour',
+                      unit: 'g',
+                      tenantId: 'tenant-a',
+                      type: inventoryItemType,
+                      isActive: true,
+                    },
                   },
-                },
-              ],
+                ],
+              },
             },
           },
-        },
-      ],
-    };
-    const orderFindFirst = jest.fn().mockResolvedValue(order);
-    const findFirst = jest.fn().mockResolvedValue(null);
-    rowLock.mockImplementation(() =>
-      Promise.resolve(
-        rowLock.mock.calls.length > 4
-          ? [{ id: 'ingredient-a', name: 'Flour', unit: 'g' }]
-          : [{ id: 'order-a' }],
-      ),
-    );
-    transaction.mockImplementationOnce((callback: (tx: unknown) => unknown) =>
-      Promise.resolve(
-        callback({
-          $queryRaw: rowLock,
-          inventoryMovement: {
-            findFirst,
-            create: inventoryMovementCreate,
-          },
-          salesOrder: { findFirst: orderFindFirst },
-          salesOrderRecipeSnapshot: {
-            findUnique: jest.fn().mockResolvedValue({
-              tenantId: 'tenant-a',
-              recipeId: 'recipe-a',
-              Items: [
-                {
-                  inventoryItemId: 'ingredient-a',
-                  quantity: 0.25,
-                  unit: 'kg',
-                  inventoryUnit: 'g',
-                },
-              ],
-            }),
-          },
-          tenantUnitConversion: {
-            findMany: jest.fn().mockResolvedValue([]),
-          },
-          inventoryUnitConversion: {
-            findMany: jest.fn().mockResolvedValue([]),
-          },
-          inventoryStock: {
-            findMany: stockFindMany,
-            updateMany: stockUpdateMany,
-          },
-        }),
-      ),
-    );
+        ],
+      };
+      const orderFindFirst = jest.fn().mockResolvedValue(order);
+      const findFirst = jest.fn().mockResolvedValue(null);
+      rowLock.mockImplementation(() =>
+        Promise.resolve(
+          rowLock.mock.calls.length > 4
+            ? [{ id: 'ingredient-a', name: 'Flour', unit: 'g' }]
+            : [{ id: 'order-a' }],
+        ),
+      );
+      transaction.mockImplementationOnce((callback: (tx: unknown) => unknown) =>
+        Promise.resolve(
+          callback({
+            $queryRaw: rowLock,
+            inventoryMovement: {
+              findFirst,
+              create: inventoryMovementCreate,
+            },
+            salesOrder: { findFirst: orderFindFirst },
+            salesOrderRecipeSnapshot: {
+              findUnique: jest.fn().mockResolvedValue({
+                tenantId: 'tenant-a',
+                recipeId: 'recipe-a',
+                Items: [
+                  {
+                    inventoryItemId: 'ingredient-a',
+                    quantity: 0.25,
+                    unit: 'kg',
+                    inventoryUnit: 'g',
+                  },
+                ],
+              }),
+            },
+            tenantUnitConversion: {
+              findMany: jest.fn().mockResolvedValue([]),
+            },
+            inventoryUnitConversion: {
+              findMany: jest.fn().mockResolvedValue([]),
+            },
+            inventoryStock: {
+              findMany: stockFindMany,
+              updateMany: stockUpdateMany,
+            },
+          }),
+        ),
+      );
 
-    await expect(service.reserveStock('order-a', 'tenant-a')).resolves.toEqual({
-      orderId: 'order-a',
-      reserved: true,
-    });
-    expect(stockUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { quantity: { decrement: 500 } } }),
-    );
-    expect(inventoryMovementCreate).toHaveBeenCalledWith({
-      data: {
-        tenantId: 'tenant-a',
-        warehouseId: 'warehouse-a',
-        inventoryItemId: 'ingredient-a',
-        type: 'STOCK_OUT',
-        referenceType: 'ORDER_RESERVATION',
-        referenceId: 'order-a',
-        quantity: 500,
-        unit: 'g',
-        beforeQuantity: 1000,
-        afterQuantity: 500,
-        note: 'Reserved stock for order',
-      },
-    });
-  });
+      await expect(
+        service.reserveStock('order-a', 'tenant-a'),
+      ).resolves.toEqual({
+        orderId: 'order-a',
+        reserved: true,
+      });
+      expect(stockUpdateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { quantity: { decrement: 500 } } }),
+      );
+      expect(inventoryMovementCreate).toHaveBeenCalledWith({
+        data: {
+          tenantId: 'tenant-a',
+          warehouseId: 'warehouse-a',
+          inventoryItemId: 'ingredient-a',
+          type: 'STOCK_OUT',
+          referenceType: 'ORDER_RESERVATION',
+          referenceId: 'order-a',
+          quantity: 500,
+          unit: 'g',
+          beforeQuantity: 1000,
+          afterQuantity: 500,
+          note: 'Reserved stock for order',
+        },
+      });
+    },
+  );
 });

@@ -164,8 +164,8 @@ export function UserWorkspace() {
   if (query.isPending) {
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-3xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
       </div>
     );
   }
@@ -194,7 +194,7 @@ export function UserWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm font-semibold text-foreground">Tenant users</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Invite users by email, assign tenant roles and outlets, and suspend
@@ -204,7 +204,7 @@ export function UserWorkspace() {
       </section>
 
       {canManage ? (
-        <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+        <section className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
             <h2 className="text-base font-semibold text-foreground">
               Invite a user
@@ -307,7 +307,7 @@ export function UserWorkspace() {
                 disabled={
                   inviteMutation.isPending || !email || roleIds.length === 0
                 }
-                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
                 {inviteMutation.isPending
                   ? "Sending invitation..."
@@ -401,7 +401,7 @@ export function UserWorkspace() {
           description="No users match the current search and status filters."
         />
       ) : (
-        <section className="overflow-hidden rounded-3xl border border-border bg-card">
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-muted text-muted-foreground">

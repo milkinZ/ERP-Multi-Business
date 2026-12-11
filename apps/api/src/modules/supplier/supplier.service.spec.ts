@@ -7,12 +7,14 @@ describe('SupplierService', () => {
   const create = jest.fn();
   const findAll = jest.fn();
   const findOne = jest.fn();
+  const findWorkspace = jest.fn();
   const update = jest.fn();
   const remove = jest.fn();
   const repository = {
     create,
     findAll,
     findOne,
+    findWorkspace,
     update,
     delete: remove,
   } as unknown as SupplierRepository;
@@ -103,6 +105,15 @@ describe('SupplierService', () => {
       success: true,
       deactivated: false,
     });
+  });
+
+  it('maps a missing supplier workspace target to an explicit error', async () => {
+    findWorkspace.mockResolvedValue(null);
+
+    await expect(
+      service.findWorkspace('supplier-b', 'tenant-a'),
+    ).rejects.toThrow(new BadRequestException('Supplier not found'));
+    expect(findWorkspace).toHaveBeenCalledWith('supplier-b', 'tenant-a');
   });
 
   it('reports a referenced supplier as deactivated rather than deleted', async () => {

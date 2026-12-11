@@ -121,20 +121,20 @@ export default function TenantsPage() {
       />
 
       {!token ? (
-        <div className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
           Platform authentication is required to view tenant records.
         </div>
       ) : query.isPending ? (
-        <div className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-8">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-8">
           <div className="h-12 animate-pulse rounded-xl bg-[var(--muted)]" />
         </div>
       ) : query.isError ? (
-        <div className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
           The platform API rejected this request or is unavailable.
         </div>
       ) : (
         <>
-          <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
             <SectionHeader
               eyebrow="Provisioning"
               title="Create tenant workspace"
@@ -203,7 +203,7 @@ export default function TenantsPage() {
                 </select>
               </label>
               {plansQuery.isError || modulesQuery.isError ? (
-                <p role="alert" className="text-sm text-red-600 md:col-span-2">
+                <p role="alert" className="text-sm text-destructive md:col-span-2">
                   Could not load plans or modules. Reload before provisioning.
                 </p>
               ) : null}
@@ -237,7 +237,7 @@ export default function TenantsPage() {
                 <p className="font-semibold">Monthly total: IDR {recurringTotal.toLocaleString("id-ID")}</p>
               </fieldset>
               {createTenant.isError ? (
-                <p role="alert" className="text-sm text-red-600 md:col-span-2">
+                <p role="alert" className="text-sm text-destructive md:col-span-2">
                   {createTenant.error instanceof Error
                     ? createTenant.error.message
                     : "Tenant provisioning failed."}
@@ -246,7 +246,7 @@ export default function TenantsPage() {
               {createTenant.isSuccess ? (
                 <p
                   role="status"
-                  className="text-sm text-green-700 md:col-span-2"
+                  className="text-sm text-success md:col-span-2"
                 >
                   Tenant created. Invoice{" "}
                   {createTenant.data.invoice.invoiceNumber} is pending for IDR{" "}
@@ -272,7 +272,7 @@ export default function TenantsPage() {
                     !selectedPlanId ||
                     recurringTotal <= 0
                   }
-                  className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {createTenant.isPending ? "Provisioning..." : "Create tenant"}
                 </button>
@@ -280,7 +280,7 @@ export default function TenantsPage() {
             </form>
           </section>
 
-          <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
             <SectionHeader eyebrow="Directory" title="Tenant registry" />
             {!tenants.length ? (
               <p className="mt-4 rounded-2xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--muted-foreground)]">

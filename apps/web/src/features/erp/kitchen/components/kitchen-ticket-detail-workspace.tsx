@@ -48,7 +48,7 @@ export function KitchenTicketDetailWorkspace({ orderId }: { orderId: string }) {
     );
   }
   if (query.isPending) {
-    return <div className="h-72 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-72 animate-pulse rounded-xl bg-muted" />;
   }
   if (query.isError) {
     return (
@@ -85,7 +85,7 @@ export function KitchenTicketDetailWorkspace({ orderId }: { orderId: string }) {
           </div>
         }
       />
-      <section className="rounded-3xl border border-border bg-card p-6">
+      <section className="rounded-xl border border-border bg-card p-6">
         <dl className="grid gap-5 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">

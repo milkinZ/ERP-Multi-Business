@@ -96,7 +96,7 @@ export function SubscriptionWorkspace() {
   }
 
   if (query.isPending) {
-    return <div className="h-72 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+    return <div className="h-72 animate-pulse rounded-xl bg-[var(--muted)]" />
   }
 
   if (query.isError) {
@@ -114,10 +114,10 @@ export function SubscriptionWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--primary)]">Current subscription</p>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--primary)]">Current subscription</p>
             <h2 className="mt-2 text-2xl font-semibold text-[var(--foreground)]">{subscription.planType}</h2>
             <p className="mt-2 break-all text-xs text-[var(--muted-foreground)]">{subscription.id}</p>
           </div>
@@ -132,14 +132,14 @@ export function SubscriptionWorkspace() {
         </dl>
       </section>
 
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--primary)]">Billing relationship</p>
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--primary)]">Billing relationship</p>
         <h2 className="mt-2 text-xl font-semibold text-[var(--foreground)]">Invoices and billing actions</h2>
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">Invoice records and supported billing actions remain in the Billing module. No unsupported plan-management controls are shown here.</p>
         <Link href="/app/billing" className="mt-4 inline-flex rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]">Open billing</Link>
       </section>
 
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Modular subscription" title="Optional modules" />
         <p className="mb-4 text-sm text-[var(--muted-foreground)]">
           Select paid modules in addition to your package. Additions and removals take effect at the next renewal; the monthly amount shown is an estimate based on current catalog prices.
@@ -207,7 +207,7 @@ export function SubscriptionWorkspace() {
               ).toLocaleString("id-ID")}
             </p>
             {updateModules.isError ? (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p role="alert" className="mt-3 text-sm text-destructive">
                 {updateModules.error instanceof Error
                   ? updateModules.error.message
                   : "Module selection could not be saved."}
@@ -228,14 +228,14 @@ export function SubscriptionWorkspace() {
                 onClick={() => updateModules.mutate()}
                 className="mt-4 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
               >
-                {updateModules.isPending ? "Saving..." : "Schedule module changes"}
+                {updateModules.isPending ? "Saving…" : "Schedule module changes"}
               </button>
             ) : null}
           </>
         )}
       </section>
 
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Lifecycle history" title="Subscription changes" />
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">A tenant-scoped record of lifecycle and plan events, including timestamp, actor type, and safe event metadata.</p>
         {historyQuery.isPending ? <div className="mt-4 h-24 animate-pulse rounded-2xl bg-[var(--muted)]" /> : historyQuery.isError ? <UnavailableState title="Subscription history unavailable" description="The history API could not be reached. Current subscription state remains available above." /> : !historyQuery.data?.data.length ? <EmptyState title="No history recorded" description="No subscription lifecycle events have been recorded for this subscription." /> : (

@@ -24,6 +24,10 @@ export class CreateProductDto {
   sku?: string;
 
   @IsOptional()
+  @IsString()
+  outletId?: string | null;
+
+  @IsOptional()
   @IsEnum(ProductStockMode)
   stockMode?: ProductStockMode;
 

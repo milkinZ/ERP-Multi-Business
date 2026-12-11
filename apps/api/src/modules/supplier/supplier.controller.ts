@@ -71,6 +71,12 @@ export class SupplierController {
     return this.supplierService.findOffers(id, user.tenantId, query);
   }
 
+  @Get(':id/workspace')
+  @Permissions(PERMISSIONS.SUPPLIER_READ)
+  findWorkspace(@Param('id') id: string, @CurrentUser() user: JwtUser) {
+    return this.supplierService.findWorkspace(id, user.tenantId);
+  }
+
   @Post(':id/offers')
   @Permissions(PERMISSIONS.SUPPLIER_UPDATE, PERMISSIONS.INVENTORY_READ)
   createOffer(

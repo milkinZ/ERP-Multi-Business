@@ -25,11 +25,6 @@ export const PERMISSIONS = {
   RECIPE_READ: 'recipe.read',
   RECIPE_UPDATE: 'recipe.update',
 
-  INGREDIENT_CREATE: 'ingredient.create',
-  INGREDIENT_READ: 'ingredient.read',
-  INGREDIENT_UPDATE: 'ingredient.update',
-  INGREDIENT_DELETE: 'ingredient.delete',
-
   WAREHOUSE_READ: 'warehouse.read',
   WAREHOUSE_UPDATE: 'warehouse.update',
   WAREHOUSE_CREATE: 'warehouse.create',

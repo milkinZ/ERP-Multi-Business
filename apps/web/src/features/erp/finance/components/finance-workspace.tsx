@@ -9,7 +9,7 @@ import React, {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  SectionHeader,
+  PageHeader,
   StatusBadge,
   UnavailableState,
 } from "@/components/data-display/states";
@@ -121,7 +121,7 @@ function Field({
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 const buttonClass =
-  "rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClass =
   "rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -315,8 +315,8 @@ export function FinanceWorkspace() {
   if (invoicesQuery.isPending || paymentsQuery.isPending) {
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-3xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
       </div>
     );
   }
@@ -338,10 +338,10 @@ export function FinanceWorkspace() {
         setNotice(null);
       }}
       aria-pressed={tab === key}
-      className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+      className={`min-h-10 rounded-lg px-3.5 py-2 text-sm font-medium transition sm:px-4 ${
         tab === key
-          ? "bg-primary text-white"
-          : "border border-border text-muted-foreground hover:bg-muted"
+          ? "bg-primary text-[var(--primary-foreground)]"
+          : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
       }`}
     >
       {label}
@@ -350,11 +350,11 @@ export function FinanceWorkspace() {
 
   return (
     <div className="space-y-6">
-      <SectionHeader eyebrow="Finance" title="Supplier finance" />
-      <p className="-mt-4 text-sm text-muted-foreground">
-        Manage supplier invoices, credit notes, accounts payable, tax rules, and
-        posted journals.
-      </p>
+      <PageHeader
+        eyebrow="Finance · Payables"
+        title="Supplier finance"
+        description="Manage supplier invoices, credit notes, payments, tax rules, and posted journals."
+      />
       {notice ? (
         <p
           role="status"
@@ -363,7 +363,10 @@ export function FinanceWorkspace() {
           {notice}
         </p>
       ) : null}
-      <nav className="flex flex-wrap gap-2" aria-label="Finance sections">
+      <nav
+        className="flex flex-wrap gap-2 border-b border-border pb-4"
+        aria-label="Finance sections"
+      >
         {tabButton("ap", "Invoices & payments")}
         {tabButton("credit-notes", "Credit notes")}
         {tabButton("journals", "Journal entries")}
@@ -715,7 +718,7 @@ function AccountsPayablePanel({
       <ErrorNotice error={optionsError} />
       <ErrorNotice error={invoiceActionError} />
       {formError ? <ErrorNotice error={formError} /> : null}
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-foreground">
@@ -1030,7 +1033,7 @@ function AccountsPayablePanel({
                     </div>
                     {Array.isArray(invoice.matchExceptions) &&
                     invoice.matchExceptions.length > 0 ? (
-                      <p className="mt-1 max-w-xs text-xs text-amber-700">
+                      <p className="mt-1 max-w-xs text-xs text-[var(--warning)]">
                         {invoice.matchExceptions.length} matching exception(s)
                       </p>
                     ) : null}
@@ -1085,7 +1088,7 @@ function AccountsPayablePanel({
         </div>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-foreground">
@@ -1514,7 +1517,7 @@ function CreditNotesPanel({
     <div className="space-y-5">
       <ErrorNotice error={actionError} />
       {formError ? <ErrorNotice error={formError} /> : null}
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Supplier credit notes</h2>
@@ -1863,7 +1866,7 @@ function JournalPanel({
   error: unknown;
 }) {
   if (isLoading) {
-    return <div className="h-56 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-56 animate-pulse rounded-xl bg-muted" />;
   }
   if (error) {
     return (
@@ -1874,7 +1877,7 @@ function JournalPanel({
     );
   }
   return (
-    <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
       <div>
         <h2 className="text-lg font-semibold">Posted journal entries</h2>
         <p className="text-sm text-muted-foreground">
@@ -2063,7 +2066,7 @@ function AccountingSetupPanel({
   );
 
   if (isLoading) {
-    return <div className="h-56 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-56 animate-pulse rounded-xl bg-muted" />;
   }
   if (error) {
     return (
@@ -2085,7 +2088,7 @@ function AccountingSetupPanel({
   return (
     <div className="space-y-5">
       <ErrorNotice error={errorMessage} />
-      <section className="rounded-3xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="text-lg font-semibold">Posting policy</h2>
         <p className="mb-4 text-sm text-muted-foreground">
           Approval is required by default. Matched invoices can be configured
@@ -2126,7 +2129,7 @@ function AccountingSetupPanel({
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <div className="space-y-4 rounded-3xl border border-border bg-card p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
             <h2 className="text-lg font-semibold">Chart of accounts</h2>
             <p className="text-sm text-muted-foreground">
@@ -2236,7 +2239,7 @@ function AccountingSetupPanel({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-3xl border border-border bg-card p-5">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
             <h2 className="text-lg font-semibold">Accounting periods</h2>
             <p className="text-sm text-muted-foreground">
@@ -2333,7 +2336,7 @@ function AccountingSetupPanel({
         </div>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div>
           <h2 className="text-lg font-semibold">Tax rules</h2>
           <p className="text-sm text-muted-foreground">

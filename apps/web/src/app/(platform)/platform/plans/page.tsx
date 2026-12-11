@@ -262,10 +262,10 @@ export default function PlatformPlansPage() {
         />
       )}
       {plansQuery.isPending || modulesQuery.isPending ? (
-        <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" />
+        <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
       ) : (
         <div className="space-y-6">
-          <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
             <SectionHeader
               eyebrow="Package catalog"
               title="Plan configuration"
@@ -274,7 +274,7 @@ export default function PlatformPlansPage() {
                   <button
                     type="button"
                     onClick={startNewPlan}
-                    className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white"
+                    className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground"
                   >
                     Add plan
                   </button>
@@ -457,7 +457,7 @@ export default function PlatformPlansPage() {
                 {savePlan.isError ? (
                   <p
                     role="alert"
-                    className="text-sm text-red-600 md:col-span-2"
+                    className="text-sm text-destructive md:col-span-2"
                   >
                     {savePlan.error instanceof Error
                       ? savePlan.error.message
@@ -469,9 +469,9 @@ export default function PlatformPlansPage() {
                     <button
                       type="submit"
                       disabled={savePlan.isPending}
-                      className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                     >
-                      {savePlan.isPending ? "Saving..." : "Save plan"}
+                      {savePlan.isPending ? "Saving…" : "Save plan"}
                     </button>
                   </div>
                 ) : null}
@@ -479,7 +479,7 @@ export default function PlatformPlansPage() {
             )}
           </section>
 
-          <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
             <SectionHeader
               eyebrow="Recurring add-ons"
               title="Feature module catalog"
@@ -594,7 +594,7 @@ export default function PlatformPlansPage() {
             )}
           </section>
 
-          <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
             <SectionHeader
               eyebrow="Tenant controls"
               title="Feature flag overrides"
@@ -625,7 +625,7 @@ export default function PlatformPlansPage() {
               </label>
             ) : null}
             {tenantsQuery.isError || tenantFlagsQuery.isError ? (
-              <p role="alert" className="text-sm text-red-600">
+              <p role="alert" className="text-sm text-destructive">
                 Tenant feature flags could not be loaded.
               </p>
             ) : tenantFlagsQuery.isPending ? (
@@ -712,7 +712,7 @@ export default function PlatformPlansPage() {
               </div>
             )}
             {updateTenantFlag.isError ? (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p role="alert" className="mt-3 text-sm text-destructive">
                 {updateTenantFlag.error instanceof Error
                   ? updateTenantFlag.error.message
                   : "The tenant feature flag could not be updated."}

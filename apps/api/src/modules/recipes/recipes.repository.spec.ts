@@ -94,7 +94,7 @@ describe('RecipesRepository.findAll', () => {
     },
   ];
 
-  it('persists recipe lines directly against active ingredient inventory items', async () => {
+  it('persists recipe lines against active ingredients and supplies', async () => {
     await expect(
       repository.createRecipe({
         tenantId: 'tenant-a',
@@ -108,7 +108,9 @@ describe('RecipesRepository.findAll', () => {
       where: {
         id: { in: ['inventory-a'] },
         tenantId: 'tenant-a',
-        type: InventoryItemType.INGREDIENT,
+        type: {
+          in: [InventoryItemType.INGREDIENT, InventoryItemType.SUPPLY],
+        },
         isActive: true,
       },
       select: { id: true, unit: true },
@@ -132,7 +134,7 @@ describe('RecipesRepository.findAll', () => {
     });
   });
 
-  it('rejects inventory items that are missing, inactive, or not ingredients', async () => {
+  it('rejects inventory items that are missing, inactive, or unsupported types', async () => {
     inventoryItemFindMany.mockResolvedValueOnce([]);
 
     await expect(
@@ -144,7 +146,7 @@ describe('RecipesRepository.findAll', () => {
       }),
     ).rejects.toThrow(
       new BadRequestException(
-        'Recipe ingredients must be active ingredients owned by this tenant',
+        'Recipe items must be active ingredients or supplies owned by this tenant',
       ),
     );
     expect(recipeCreate).not.toHaveBeenCalled();
@@ -191,6 +193,7 @@ describe('RecipesRepository.findAll', () => {
         tenantId: true,
         productId: true,
         revision: true,
+        publicationStatus: true,
         isActive: true,
         archivedAt: true,
         createdAt: true,
@@ -227,6 +230,43 @@ describe('RecipesRepository.findAll', () => {
     );
   });
 
+  it('filters catalog by status/publication/ingredient and sorts by allowlisted fields', async () => {
+    await repository.findAll('tenant-a', {
+      page: 1,
+      limit: 10,
+      status: 'ARCHIVED',
+      publicationStatus: 'DRAFT',
+      ingredientId: 'inventory-a',
+      sortBy: 'ingredientCount',
+      sortOrder: 'desc',
+    });
+
+    expect(inventoryItemFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'inventory-a',
+        tenantId: 'tenant-a',
+        type: {
+          in: [InventoryItemType.INGREDIENT, InventoryItemType.SUPPLY],
+        },
+      },
+      select: { id: true },
+    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: 'tenant-a',
+          isActive: false,
+          publicationStatus: 'DRAFT',
+          RecipeItem: { some: { inventoryItemId: 'inventory-a' } },
+          Product: { is: { tenantId: 'tenant-a' } },
+        },
+        orderBy: [{ RecipeItem: { _count: 'desc' } }, { id: 'asc' }],
+        skip: 0,
+        take: 10,
+      }),
+    );
+  });
+
   it('returns tenant-scoped recipe usage for an inventory item', async () => {
     const result = await repository.findByInventoryItem(
       'inventory-a',
@@ -235,7 +275,12 @@ describe('RecipesRepository.findAll', () => {
     );
     const where = {
       inventoryItemId: 'inventory-a',
-      InventoryItem: { is: { tenantId: 'tenant-a', type: 'INGREDIENT' } },
+      InventoryItem: {
+        is: {
+          tenantId: 'tenant-a',
+          type: { in: ['INGREDIENT', 'SUPPLY'] },
+        },
+      },
       Recipe: {
         is: {
           tenantId: 'tenant-a',
@@ -249,7 +294,7 @@ describe('RecipesRepository.findAll', () => {
       where: {
         id: 'inventory-a',
         tenantId: 'tenant-a',
-        type: 'INGREDIENT',
+        type: { in: ['INGREDIENT', 'SUPPLY'] },
       },
       select: { id: true },
     });
@@ -275,7 +320,10 @@ describe('RecipesRepository.findAll', () => {
         where: {
           inventoryItemId: 'inventory-a',
           InventoryItem: {
-            is: { tenantId: 'tenant-a', type: 'INGREDIENT' },
+            is: {
+              tenantId: 'tenant-a',
+              type: { in: ['INGREDIENT', 'SUPPLY'] },
+            },
           },
           Recipe: {
             is: {
@@ -302,9 +350,7 @@ describe('RecipesRepository.findAll', () => {
 
     await expect(
       repository.findByInventoryItem('inventory-foreign', 'tenant-a', {}),
-    ).rejects.toThrow(
-      new NotFoundException('Ingredient inventory item not found'),
-    );
+    ).rejects.toThrow(new NotFoundException('Recipe inventory item not found'));
     expect(recipeItemFindMany).not.toHaveBeenCalled();
   });
 });

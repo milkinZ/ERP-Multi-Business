@@ -53,7 +53,7 @@ flowchart TD
 ### Deployment dependency chain
 
 - Root build, lint, and typecheck pass for the current implementation; DEP-001 is RESOLVED WITH GAP because production artifacts and release evidence remain unverified
-- The repository and dedicated test database contain all 62 migrations; migration status and schema-drift checks pass. A full test-database backup was restored to an isolated PostgreSQL 18 clone, which passed migration-status and schema-drift checks. The current migration/schema status of production `cafe_os` is unknown and it was not accessed; production approval and post-deployment checks remain separate release evidence (OPS-002, Resolved with Gap)
+- The repository contains 86 active migration directories. Earlier reports that referenced 62, 65, 71, or 80 migrations are historical snapshots. The current migration/schema status of production `cafe_os` is unknown and it was not accessed; production approval and post-deployment checks remain separate release evidence (OPS-002, Resolved with Gap)
 - API E2E and audit-integration cases cover tenant isolation, invalid webhook rejection, platform reads, telemetry authorization, and audit immutability. Latest full API validation passed 102 unit suites / 452 tests, 24 integration suites / 130 tests, and 7 E2E suites / 23 tests (133 suites / 605 tests total). Broader lifecycle/browser flows remain (TEST-001, Resolved with Gap)
 - Inventory now exposes tenant-scoped available, reserved, and on-hand quantity snapshots. Reorder policy is a separate business decision and no automatic PO creation is permitted until approved (INV-002, Resolved with Gap)
 - Release safety still requires an environment-specific deployment and recovery procedure

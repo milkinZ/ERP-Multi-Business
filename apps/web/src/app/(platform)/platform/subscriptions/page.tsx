@@ -50,10 +50,10 @@ export default function SubscriptionsPage() {
 	return (
 		<>
 			<PageHeader eyebrow="Platform console / commercial control" title="Subscriptions" description="Backend-authoritative tenant subscription records and supported plan changes." actions={<StatusBadge tone="info">Platform scope</StatusBadge>} />
-			{query.isPending ? <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" /> : query.isError ? (
+			{query.isPending ? <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" /> : query.isError ? (
 				<UnavailableState title="Unable to load subscriptions" description={query.error instanceof ApiError && query.error.status === 403 ? "This platform session is not authorized to read subscriptions." : "The platform subscription API could not be reached."} />
 			) : !query.data?.length ? <EmptyState title="No subscriptions found" description="The platform API returned an empty subscription collection." /> : (
-				<section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+				<section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
 					<SectionHeader eyebrow="Directory" title="Tenant subscriptions" />
 					<div className="mt-4 space-y-3">{query.data.map((subscription) => <SubscriptionRow key={subscription.id} subscription={subscription} />)}</div>
 				</section>

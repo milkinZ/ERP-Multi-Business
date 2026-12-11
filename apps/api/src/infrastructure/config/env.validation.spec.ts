@@ -136,4 +136,29 @@ describe('validateEnv', () => {
       }),
     ).toThrow(/must be configured together/);
   });
+
+  it('requires an allowlisted HTTPS alert webhook and protected provider URLs in production', () => {
+    const alertConfig = {
+      ...base,
+      ALERTING_ENABLED: 'true',
+      ALERT_WEBHOOK_URL: 'https://alerts.example.test/hook',
+      ALERT_WEBHOOK_ALLOWED_HOSTS: 'alerts.example.test',
+      ALERT_WEBHOOK_HMAC_SECRET:
+        'alert-webhook-hmac-secret-long-enough-for-production',
+    };
+    expect(() => validateEnv(alertConfig)).not.toThrow();
+    expect(() =>
+      validateEnv({
+        ...alertConfig,
+        ALERT_WEBHOOK_URL: 'http://alerts.example.test/hook',
+      }),
+    ).toThrow(/exact hostname is in ALERT_WEBHOOK_ALLOWED_HOSTS/);
+
+    expect(() =>
+      validateEnv({
+        ...productionBase,
+        LOKI_URL: 'http://logs.example.test',
+      }),
+    ).toThrow(/LOKI_URL must use HTTPS/);
+  });
 });

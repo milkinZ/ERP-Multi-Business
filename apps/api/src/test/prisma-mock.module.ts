@@ -6,7 +6,6 @@ import { SupplierRepository } from '../modules/supplier/supplier.repository';
 import { ProductsRepository } from '../modules/products/products.repository';
 import { RecipesRepository } from '../modules/recipes/recipes.repository';
 import { WarehouseRepository } from '../modules/warehouse/warehouse.repository';
-import { IngredientsRepository } from '../modules/ingredients/ingredients.repository';
 import { UsersRepository } from '../modules/users/users.repository';
 import { OutletsRepository } from '../modules/outlets/outlets.repository';
 import { PaymentsRepository } from '../modules/payments/payments.repository';
@@ -36,7 +35,6 @@ import { AnalyticsRepository } from '../modules/analytics/analytics.repository';
     { provide: ProductsRepository, useValue: {} },
     { provide: RecipesRepository, useValue: {} },
     { provide: WarehouseRepository, useValue: {} },
-    { provide: IngredientsRepository, useValue: {} },
     { provide: UsersRepository, useValue: {} },
     { provide: OutletsRepository, useValue: {} },
     { provide: PaymentsRepository, useValue: {} },
@@ -52,7 +50,6 @@ import { AnalyticsRepository } from '../modules/analytics/analytics.repository';
     ProductsRepository,
     RecipesRepository,
     WarehouseRepository,
-    IngredientsRepository,
     UsersRepository,
     OutletsRepository,
     PaymentsRepository,

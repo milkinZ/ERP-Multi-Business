@@ -35,4 +35,16 @@ describe("productSchema stock policy", () => {
 
     expect(result.success).toBe(true);
   });
+
+  it("allows optional Kitchen settings to remain blank", () => {
+    const result = productSchema.safeParse({
+      ...productInput,
+      stockMode: "UNTRACKED",
+      inventoryUnit: "",
+      kitchenCategory: "",
+      kitchenPrepTimeMinutes: undefined,
+    });
+
+    expect(result.success).toBe(true);
+  });
 });

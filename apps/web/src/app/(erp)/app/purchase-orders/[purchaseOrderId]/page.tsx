@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Building2, CalendarDays, Warehouse, Wallet } from "lucide-react";
 
 import {
   PageHeader,
@@ -40,19 +41,14 @@ import {
   type ReceivePurchaseOrderInput,
   type ReturnPurchaseOrderInput,
 } from "@/features/erp/purchase-orders/api/queries";
+import {
+  cancellablePurchaseOrderStatuses,
+  purchaseOrderStatusTransitions,
+  purchaseOrderTransitionLabel,
+} from "@/features/erp/purchase-orders/purchase-order-lifecycle";
 import { hasPermission } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/auth.store";
 
-const nextStatuses: Record<PurchaseOrderStatus, PurchaseOrderStatus[]> = {
-  DRAFT: ["PENDING"],
-  PENDING: ["APPROVED", "REJECTED"],
-  APPROVED: [],
-  PARTIALLY_RECEIVED: [],
-  RECEIVED: ["COMPLETED"],
-  REJECTED: [],
-  CANCELLED: [],
-  COMPLETED: [],
-};
 function statusTone(status: PurchaseOrderStatus) {
   if (status === "COMPLETED" || status === "RECEIVED")
     return "success" as const;
@@ -605,7 +601,7 @@ export default function PurchaseOrderDetailPage() {
       />
     );
   if (query.isPending)
-    return <div className="h-56 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-56 animate-pulse rounded-xl bg-muted" />;
   if (query.isError)
     return (
       <UnavailableState
@@ -635,10 +631,7 @@ export default function PurchaseOrderDetailPage() {
     canReceive &&
     (order.status === "APPROVED" || order.status === "PARTIALLY_RECEIVED");
   const canCancel =
-    canUpdate &&
-    ["DRAFT", "PENDING", "APPROVED", "PARTIALLY_RECEIVED", "REJECTED"].includes(
-      order.status,
-    );
+    canUpdate && cancellablePurchaseOrderStatuses.includes(order.status);
   const canReturnNow =
     canReceive &&
     Boolean(order.warehouseId) &&
@@ -646,6 +639,42 @@ export default function PurchaseOrderDetailPage() {
       (item) => item.returnableQuantity > 1e-9,
     ) ??
       false);
+  const summaryItems = [
+    {
+      label: "Supplier",
+      value: order.Supplier?.name ?? order.supplierId,
+      icon: Building2,
+    },
+    {
+      label: "Warehouse",
+      value: order.Warehouse?.name ?? order.warehouseId ?? "Unassigned",
+      icon: Warehouse,
+    },
+    {
+      label: "Total",
+      value: order.currencyCode
+        ? new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: order.currencyCode,
+            maximumFractionDigits: 2,
+          }).format(order.totalAmount)
+        : new Intl.NumberFormat("en-US", {
+            maximumFractionDigits: 2,
+          }).format(order.totalAmount),
+      icon: Wallet,
+    },
+    {
+      label: "Created",
+      value: new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "medium",
+      }).format(new Date(order.createdAt)),
+      icon: CalendarDays,
+    },
+  ];
+  const lifecycleStatuses = canTransition
+    ? purchaseOrderStatusTransitions[order.status]
+    : [];
+  const hasLifecycleActions = lifecycleStatuses.length > 0 || canCancel;
 
   const submitReceipt = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -788,9 +817,110 @@ export default function PurchaseOrderDetailPage() {
         title={order.poNumber}
         description="Purchase Order detail and lifecycle state returned by the transactional backend API."
         actions={
-          <StatusBadge tone={statusTone(order.status)}>
-            {order.status}
-          </StatusBadge>
+          <div className="flex w-full min-w-0 flex-col gap-2 lg:w-auto">
+            <div
+              id="lifecycle-actions"
+              role="group"
+              aria-label="Purchase Order lifecycle actions"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <StatusBadge tone={statusTone(order.status)}>
+                {order.status}
+              </StatusBadge>
+              {!isEditing && hasLifecycleActions ? (
+                <>
+                  {lifecycleStatuses.map((nextStatus) => (
+                    <button
+                      key={nextStatus}
+                      type="button"
+                      disabled={statusMutation.isPending}
+                      onClick={() => {
+                        setMutationError(null);
+                        setUnknownResult(false);
+                        statusMutation.mutate(nextStatus);
+                      }}
+                      className="cursor-pointer rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {statusMutation.isPending &&
+                      statusMutation.variables === nextStatus
+                        ? "Updating..."
+                        : purchaseOrderTransitionLabel(nextStatus)}
+                    </button>
+                  ))}
+                  {canCancel ? (
+                    <button
+                      type="button"
+                      disabled={cancelMutation.isPending}
+                      onClick={() => {
+                        const partial = order.PurchaseOrderItem.some(
+                          (item) => item.receivedQuantity > 0,
+                        );
+                        const action = partial
+                          ? "Cancel the remaining unreceived quantities"
+                          : "Cancel this Purchase Order";
+                        if (
+                          window.confirm(`${action} for ${order.poNumber}?`)
+                        ) {
+                          setMutationError(null);
+                          setUnknownResult(false);
+                          cancelMutation.mutate();
+                        }
+                      }}
+                      className="cursor-pointer rounded-xl border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {cancelMutation.isPending
+                        ? "Cancelling..."
+                        : "Cancel"}
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+            <span
+              role="separator"
+              aria-orientation="horizontal"
+              className="h-px w-full bg-[var(--border)]"
+            />
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+              {!isEditing && canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditing(true);
+                    setMutationError(null);
+                  }}
+                  className="w-full rounded-xl bg-[var(--primary)] px-4 py-2 text-center text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
+                >
+                  Edit Purchase Order
+                </button>
+              ) : null}
+              {!isEditing && canDelete && order.status === "DRAFT" ? (
+                <button
+                  type="button"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Delete ${order.poNumber}? This cannot be undone.`,
+                      )
+                    )
+                      deleteMutation.mutate();
+                  }}
+                  className="w-full rounded-xl border border-destructive/30 px-4 py-2 text-center text-sm font-semibold text-destructive hover:bg-destructive/10 sm:w-auto"
+                >
+                  {deleteMutation.isPending
+                    ? "Deleting…"
+                    : "Delete Purchase Order"}
+                </button>
+              ) : null}
+              <Link
+                href="/app/purchase-orders"
+                className="inline-flex w-full items-center justify-center rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] sm:w-auto"
+              >
+                Back to Purchase Orders
+              </Link>
+            </div>
+          </div>
         }
       />
       {mutationError ? (
@@ -818,7 +948,7 @@ export default function PurchaseOrderDetailPage() {
         </p>
       ) : null}
       {isEditing && canEdit ? (
-        <section className="rounded-3xl border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionHeader
             eyebrow="Transaction action"
             title="Edit Purchase Order"
@@ -842,40 +972,31 @@ export default function PurchaseOrderDetailPage() {
         </section>
       ) : (
         <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Supplier
-              </p>
-              <p className="mt-2 font-medium">
-                {order.Supplier?.name ?? order.supplierId}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Warehouse
-              </p>
-              <p className="mt-2 font-medium">
-                {order.Warehouse?.name ?? order.warehouseId ?? "-"}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Total
-              </p>
-              <p className="mt-2 text-2xl font-semibold">{order.totalAmount}</p>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                Created
-              </p>
-              <p className="mt-2 font-medium">
-                {new Date(order.createdAt).toLocaleDateString()}
-              </p>
-            </div>
+          <section
+            aria-label="Purchase Order overview"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+          >
+            {summaryItems.map(({ label, value, icon: Icon }) => (
+              <article
+                key={label}
+                className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+                    {label}
+                  </p>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
+                    <Icon aria-hidden="true" size={16} />
+                  </span>
+                </div>
+                <p className="mt-3 break-words text-sm font-semibold text-[var(--foreground)] sm:text-base">
+                  {value}
+                </p>
+              </article>
+            ))}
           </section>
           {canReturnNow ? (
-            <section className="mt-6 rounded-3xl border border-border bg-card p-5">
+            <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
               <SectionHeader
                 eyebrow="Supplier return"
                 title="Return received stock"
@@ -886,7 +1007,7 @@ export default function PurchaseOrderDetailPage() {
                 returned; inventory valuation determines the outgoing cost.
               </p>
               <form onSubmit={submitReturn} className="space-y-4">
-                <div className="overflow-x-auto">
+                <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
                   <table className="min-w-full text-left text-sm">
                     <thead className="bg-muted text-muted-foreground">
                       <tr>
@@ -951,9 +1072,71 @@ export default function PurchaseOrderDetailPage() {
                     </tbody>
                   </table>
                 </div>
+                <div className="space-y-3 md:hidden">
+                  {returnableReceiptItemsQuery.data?.data.map((item) => (
+                    <article
+                      key={item.id}
+                      className="rounded-2xl border border-border bg-background p-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-semibold">
+                          {item.InventoryItem.name}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          GR {item.Receipt.id}
+                        </p>
+                      </div>
+                      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <dt className="text-xs text-muted-foreground">
+                            Received
+                          </dt>
+                          <dd className="mt-1 font-medium">
+                            {item.receivedQuantity}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">
+                            Previously returned
+                          </dt>
+                          <dd className="mt-1 font-medium">
+                            {item.returnedQuantity}
+                          </dd>
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs text-muted-foreground">
+                            Return now
+                            <input
+                              type="number"
+                              min="0.000001"
+                              max={item.returnableQuantity}
+                              step="any"
+                              value={returnQuantities[item.id] ?? ""}
+                              disabled={
+                                item.returnableQuantity <= 0 ||
+                                returnMutation.isPending ||
+                                Boolean(returnStorageError) ||
+                                returnableReceiptItemsQuery.isPending ||
+                                returnableReceiptItemsQuery.isError
+                              }
+                              onChange={(change) =>
+                                setReturnQuantities((current) => ({
+                                  ...current,
+                                  [item.id]: change.target.value,
+                                }))
+                              }
+                              className="mt-1 h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground"
+                              aria-label={`Quantity returned for ${item.InventoryItem.name}, receipt ${item.Receipt.id}`}
+                            />
+                          </label>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                </div>
                 {returnableReceiptItemsQuery.data &&
                 returnableReceiptItemsQuery.data.pagination.pages > 1 ? (
-                  <div className="flex items-center justify-between gap-3 text-sm">
+                  <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-muted-foreground">
                       Receipt items · Page {returnableItemsPage} of{" "}
                       {returnableReceiptItemsQuery.data.pagination.pages}
@@ -1007,7 +1190,7 @@ export default function PurchaseOrderDetailPage() {
                     returnableReceiptItemsQuery.isPending ||
                     returnableReceiptItemsQuery.isError
                   }
-                  className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   {returnMutation.isPending
                     ? "Recording return..."
@@ -1016,93 +1199,9 @@ export default function PurchaseOrderDetailPage() {
               </form>
             </section>
           ) : null}
-          <section className="mt-6 rounded-3xl border border-border bg-card p-5">
-            <SectionHeader
-              eyebrow="Return audit trail"
-              title="Supplier return history"
-            />
-            {returnsQuery.isPending ? (
-              <p className="text-sm text-muted-foreground">
-                Loading return history...
-              </p>
-            ) : returnsQuery.isError ? (
-              <p role="alert" className="text-sm text-destructive">
-                Unable to load the return history.
-              </p>
-            ) : !returnsQuery.data?.data.length ? (
-              <p className="text-sm text-muted-foreground">
-                No supplier returns have been recorded.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {returnsQuery.data.data.map((record) => (
-                  <article
-                    key={record.id}
-                    className="rounded-xl border border-border p-4"
-                  >
-                    <div className="flex flex-wrap justify-between gap-2 text-sm">
-                      <span className="font-semibold">
-                        Supplier credit (pre-tax): {record.creditAmount}{" "}
-                        {record.currencyCode ?? ""}
-                      </span>
-                      <time
-                        dateTime={record.createdAt}
-                        className="text-muted-foreground"
-                      >
-                        {new Date(record.createdAt).toLocaleString()}
-                      </time>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Recorded by{" "}
-                      {record.User?.email ?? record.createdById ?? "unknown"}
-                      {record.note ? ` · ${record.note}` : ""}
-                    </p>
-                    <ul className="mt-3 space-y-1 text-sm">
-                      {record.Items.map((item) => (
-                        <li key={item.id}>
-                          {item.InventoryItem?.name ?? item.inventoryItemId}: -
-                          {item.quantity} {item.unit ?? ""} · GR{" "}
-                          {item.ReceiptItem?.receiptId ?? "unknown"}
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                ))}
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground">
-                    {returnsQuery.data.pagination.total} return
-                    {returnsQuery.data.pagination.total === 1 ? "" : "s"} · Page{" "}
-                    {returnPage} of{" "}
-                    {Math.max(returnsQuery.data.pagination.pages, 1)}
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={returnPage <= 1 || returnsQuery.isFetching}
-                      onClick={() => setReturnPage((value) => value - 1)}
-                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={
-                        returnPage >= returnsQuery.data.pagination.pages ||
-                        returnsQuery.isFetching
-                      }
-                      onClick={() => setReturnPage((value) => value + 1)}
-                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-          <section className="mt-6 rounded-3xl border border-border bg-card p-5">
+          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
             <SectionHeader eyebrow="Ordered items" title="Line items" />
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-muted text-muted-foreground">
                   <tr>
@@ -1140,12 +1239,58 @@ export default function PurchaseOrderDetailPage() {
                 </tbody>
               </table>
             </div>
+            <div className="space-y-3 md:hidden">
+              {order.PurchaseOrderItem.map((item) => (
+                <article
+                  key={item.id}
+                  className="rounded-2xl border border-border bg-background p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold">
+                        {item.InventoryItem?.name ?? item.inventoryItemId}
+                      </p>
+                      {item.InventoryItem?.code ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.InventoryItem.code}
+                        </p>
+                      ) : null}
+                    </div>
+                    <p className="shrink-0 text-right text-sm font-semibold">
+                      {item.subtotal}
+                      <span className="mt-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        Subtotal
+                      </span>
+                    </p>
+                  </div>
+                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Ordered</dt>
+                      <dd className="mt-1 font-medium">{item.quantity}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Received</dt>
+                      <dd className="mt-1 font-medium">
+                        {item.receivedQuantity}
+                      </dd>
+                    </div>
+                    <div className="col-span-2 border-t border-border pt-3">
+                      <dt className="text-xs text-muted-foreground">Unit price</dt>
+                      <dd className="mt-1 font-medium">{item.unitPrice}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+            </div>
             <p className="mt-4 text-xs text-muted-foreground">
               Received quantities and totals are backend-authoritative.
             </p>
           </section>
           {canReceiveNow ? (
-            <section className="mt-6 rounded-3xl border border-border bg-card p-5">
+            <section
+              id="receive-purchase-order"
+              className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5"
+            >
               <SectionHeader
                 eyebrow="Inventory receipt"
                 title="Receive items"
@@ -1156,7 +1301,7 @@ export default function PurchaseOrderDetailPage() {
                 rejected.
               </p>
               <form onSubmit={submitReceipt} className="space-y-4">
-                <div className="overflow-x-auto">
+                <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
                   <table className="min-w-full text-left text-sm">
                     <thead className="bg-muted text-muted-foreground">
                       <tr>
@@ -1214,6 +1359,53 @@ export default function PurchaseOrderDetailPage() {
                     </tbody>
                   </table>
                 </div>
+                <div className="space-y-3 md:hidden">
+                  {order.PurchaseOrderItem.map((item) => {
+                    const remaining = Math.max(
+                      0,
+                      item.quantity - item.receivedQuantity,
+                    );
+                    const itemName =
+                      item.InventoryItem?.name ?? item.inventoryItemId;
+                    return (
+                      <article
+                        key={item.id}
+                        className="rounded-2xl border border-border bg-background p-4"
+                      >
+                        <p className="break-words text-sm font-semibold">
+                          {itemName}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Remaining: {remaining}{" "}
+                          {item.InventoryItem?.unit ?? ""}
+                        </p>
+                        <label className="mt-4 block text-xs text-muted-foreground">
+                          Received now
+                          <input
+                            type="number"
+                            min="0.1"
+                            max={remaining}
+                            step="any"
+                            value={receiptQuantities[item.id] ?? ""}
+                            disabled={
+                              remaining <= 0 ||
+                              receiptMutation.isPending ||
+                              Boolean(receiptStorageError)
+                            }
+                            onChange={(change) =>
+                              setReceiptQuantities((current) => ({
+                                ...current,
+                                [item.id]: change.target.value,
+                              }))
+                            }
+                            className="mt-1 h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground"
+                            aria-label={`Quantity received for ${itemName}`}
+                          />
+                        </label>
+                      </article>
+                    );
+                  })}
+                </div>
                 <label className="block text-sm font-medium">
                   Receipt note (optional)
                   <input
@@ -1229,7 +1421,7 @@ export default function PurchaseOrderDetailPage() {
                   disabled={
                     receiptMutation.isPending || Boolean(receiptStorageError)
                   }
-                  className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   {receiptMutation.isPending
                     ? "Recording receipt..."
@@ -1238,7 +1430,7 @@ export default function PurchaseOrderDetailPage() {
               </form>
             </section>
           ) : null}
-          <section className="mt-6 rounded-3xl border border-border bg-card p-5">
+          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
             <SectionHeader
               eyebrow="Receipt audit trail"
               title="Receipt history"
@@ -1289,7 +1481,7 @@ export default function PurchaseOrderDetailPage() {
                     </ul>
                   </article>
                 ))}
-                <div className="flex items-center justify-between gap-3 text-sm">
+                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground">
                     {receiptsQuery.data.pagination.total} receipt
                     {receiptsQuery.data.pagination.total === 1 ? "" : "s"} ·
@@ -1321,109 +1513,92 @@ export default function PurchaseOrderDetailPage() {
               </div>
             )}
           </section>
-          <section className="mt-6 rounded-3xl border border-border bg-card p-5">
+          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
             <SectionHeader
-              eyebrow="Lifecycle"
-              title="Available status actions"
+              eyebrow="Return audit trail"
+              title="Supplier return history"
             />
-            {canTransition && nextStatuses[order.status].length ? (
-              <div className="flex flex-wrap gap-2">
-                {nextStatuses[order.status].map((nextStatus) => (
-                  <button
-                    key={nextStatus}
-                    type="button"
-                    disabled={statusMutation.isPending}
-                    onClick={() => {
-                      setMutationError(null);
-                      setUnknownResult(false);
-                      statusMutation.mutate(nextStatus);
-                    }}
-                    className="rounded-xl border border-border px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-foreground hover:bg-muted disabled:opacity-50"
-                  >
-                    {statusMutation.isPending
-                      ? "Submitting..."
-                      : `Move to ${nextStatus}`}
-                  </button>
-                ))}
-              </div>
-            ) : (
+            {returnsQuery.isPending ? (
               <p className="text-sm text-muted-foreground">
-                No lifecycle action is available for this status or permission
-                set.
+                Loading return history...
               </p>
+            ) : returnsQuery.isError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Unable to load the return history.
+              </p>
+            ) : !returnsQuery.data?.data.length ? (
+              <p className="text-sm text-muted-foreground">
+                No supplier returns have been recorded.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {returnsQuery.data.data.map((record) => (
+                  <article
+                    key={record.id}
+                    className="rounded-xl border border-border p-4"
+                  >
+                    <div className="flex flex-wrap justify-between gap-2 text-sm">
+                      <span className="font-semibold">
+                        Supplier credit (pre-tax): {record.creditAmount}{" "}
+                        {record.currencyCode ?? ""}
+                      </span>
+                      <time
+                        dateTime={record.createdAt}
+                        className="text-muted-foreground"
+                      >
+                        {new Date(record.createdAt).toLocaleString()}
+                      </time>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Recorded by{" "}
+                      {record.User?.email ?? record.createdById ?? "unknown"}
+                      {record.note ? ` · ${record.note}` : ""}
+                    </p>
+                    <ul className="mt-3 space-y-1 text-sm">
+                      {record.Items.map((item) => (
+                        <li key={item.id}>
+                          {item.InventoryItem?.name ?? item.inventoryItemId}: -
+                          {item.quantity} {item.unit ?? ""} · GR{" "}
+                          {item.ReceiptItem?.receiptId ?? "unknown"}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                ))}
+                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-muted-foreground">
+                    {returnsQuery.data.pagination.total} return
+                    {returnsQuery.data.pagination.total === 1 ? "" : "s"} · Page{" "}
+                    {returnPage} of{" "}
+                    {Math.max(returnsQuery.data.pagination.pages, 1)}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={returnPage <= 1 || returnsQuery.isFetching}
+                      onClick={() => setReturnPage((value) => value - 1)}
+                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        returnPage >= returnsQuery.data.pagination.pages ||
+                        returnsQuery.isFetching
+                      }
+                      onClick={() => setReturnPage((value) => value + 1)}
+                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
-            {canCancel ? (
-              <button
-                type="button"
-                disabled={cancelMutation.isPending}
-                onClick={() => {
-                  const partial = order.PurchaseOrderItem.some(
-                    (item) => item.receivedQuantity > 0,
-                  );
-                  const action = partial
-                    ? "Cancel the remaining unreceived quantities"
-                    : "Cancel this Purchase Order";
-                  if (window.confirm(`${action} for ${order.poNumber}?`)) {
-                    setMutationError(null);
-                    setUnknownResult(false);
-                    cancelMutation.mutate();
-                  }
-                }}
-                className="mt-3 rounded-xl border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
-              >
-                {cancelMutation.isPending
-                  ? "Cancelling..."
-                  : order.status === "PARTIALLY_RECEIVED"
-                    ? "Cancel unreceived remainder"
-                    : "Cancel Purchase Order"}
-              </button>
-            ) : null}
-            <p className="mt-4 text-sm text-muted-foreground">
-              Inventory stock changes are made only by backend receipt and
-              supplier-return transactions.
-            </p>
           </section>
-          <div className="mt-6 flex flex-wrap gap-3">
-            {canEdit ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditing(true);
-                  setMutationError(null);
-                }}
-                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
-              >
-                Edit Purchase Order
-              </button>
-            ) : null}
-            {canDelete && order.status === "DRAFT" ? (
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `Delete ${order.poNumber}? This cannot be undone.`,
-                    )
-                  )
-                    deleteMutation.mutate();
-                }}
-                className="rounded-xl border border-destructive/30 px-4 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10"
-              >
-                {deleteMutation.isPending
-                  ? "Deleting..."
-                  : "Delete Purchase Order"}
-              </button>
-            ) : null}
-          </div>
         </>
       )}
-      <Link
-        href="/app/purchase-orders"
-        className="mt-6 inline-flex text-sm font-semibold text-primary hover:underline"
-      >
-        Back to Purchase Orders
-      </Link>
     </>
   );
 }

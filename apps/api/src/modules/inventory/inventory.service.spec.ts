@@ -1,5 +1,6 @@
 import { InventoryRepository } from './inventory.repository';
 import { InventoryService } from './inventory.service';
+import { BadRequestException } from '@nestjs/common';
 
 describe('InventoryService', () => {
   const listInventoryItems = jest.fn();
@@ -8,6 +9,8 @@ describe('InventoryService', () => {
   const waste = jest.fn();
   const history = jest.fn();
   const historyByItem = jest.fn();
+  const updateInventoryItem = jest.fn();
+  const deactivateInventoryItem = jest.fn();
   const repository = {
     listInventoryItems,
     stockIn,
@@ -15,6 +18,8 @@ describe('InventoryService', () => {
     waste,
     history,
     historyByItem,
+    updateInventoryItem,
+    deactivateInventoryItem,
   } as unknown as InventoryRepository;
   let service: InventoryService;
 
@@ -80,5 +85,48 @@ describe('InventoryService', () => {
       'inventory-a',
       query,
     );
+  });
+
+  it('updates and archives items in the authenticated tenant', async () => {
+    const updated = { id: 'inventory-a', name: 'Coffee' };
+    const archived = { id: 'inventory-a', isActive: false };
+    const dto = { name: 'Coffee' } as never;
+    updateInventoryItem.mockResolvedValue(updated);
+    deactivateInventoryItem.mockResolvedValue(archived);
+
+    await expect(
+      service.updateInventoryItem('tenant-a', 'inventory-a', dto),
+    ).resolves.toBe(updated);
+    await expect(
+      service.deactivateInventoryItem('tenant-a', 'inventory-a'),
+    ).resolves.toBe(archived);
+    expect(updateInventoryItem).toHaveBeenCalledWith(
+      'tenant-a',
+      'inventory-a',
+      dto,
+    );
+    expect(deactivateInventoryItem).toHaveBeenCalledWith(
+      'tenant-a',
+      'inventory-a',
+    );
+  });
+
+  it('rejects empty updates and reports missing items', async () => {
+    await expect(
+      service.updateInventoryItem('tenant-a', 'inventory-a', {}),
+    ).rejects.toThrow(
+      new BadRequestException('At least one inventory item field is required'),
+    );
+    updateInventoryItem.mockResolvedValue(null);
+    deactivateInventoryItem.mockResolvedValue(null);
+
+    await expect(
+      service.updateInventoryItem('tenant-a', 'missing-item', {
+        name: 'Coffee',
+      }),
+    ).rejects.toThrow('Inventory item not found');
+    await expect(
+      service.deactivateInventoryItem('tenant-a', 'missing-item'),
+    ).rejects.toThrow('Inventory item not found');
   });
 });

@@ -1,0 +1,13 @@
+/* NuraERP — Brand color tokens */
+:root {
+  --nura-deep-navy: #0B1F44;
+  --nura-tech-blue: #2563EB;
+  --nura-teal: #14B8A6;
+  --nura-luminous-gold: #F59E0B;
+  --nura-cloud: #F8FAFC;
+
+  /* Supporting UI colors */
+  --nura-slate: #52627A;
+  --nura-border: #DCE5F2;
+  --nura-white: #FFFFFF;
+}

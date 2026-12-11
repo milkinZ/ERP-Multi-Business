@@ -25,6 +25,10 @@ export class InventoryItemListQueryDto extends PaginationQueryDto {
   type?: InventoryItemType;
 
   @IsOptional()
+  @IsIn(['ACTIVE', 'INACTIVE', 'ALL'])
+  status?: 'ACTIVE' | 'INACTIVE' | 'ALL' = 'ACTIVE';
+
+  @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )

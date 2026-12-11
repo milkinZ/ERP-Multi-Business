@@ -13,6 +13,7 @@ import { RedisService } from "../shared/redis.service";
 import { PrismaService } from "../shared/prisma.service";
 import { WorkerRegistryService } from "./worker-registry.service";
 import { PlatformOperationsSignalPublisher } from "./platform-operations-signal.publisher";
+import { maskForLogging } from "api/security-masking";
 
 export type JobExecutionStatus = "ACTIVE" | "RETRYING" | "COMPLETED" | "FAILED";
 
@@ -102,7 +103,8 @@ export class JobExecutionHistoryService
 
     const key = this.toSnapshotKey(queueName, jobId);
     const previousSnapshot = this.jobSnapshots.get(key);
-    const attemptNumber = (this.attemptNumbers.get(key) ?? 0) + 1;
+    const attemptNumber =
+      Math.max(this.attemptNumbers.get(key) ?? 0, job.attemptsMade ?? 0) + 1;
     this.attemptNumbers.set(key, attemptNumber);
     const startedAt = this.resolveStartedAt(job);
     const maxAttempts = Number(job.opts?.attempts ?? 1);
@@ -285,7 +287,8 @@ export class JobExecutionHistoryService
     category: string;
     message: string;
   } {
-    const message = failedReason
+    const masked = maskForLogging(failedReason);
+    const message = (typeof masked === "string" ? masked : "[REDACTED]")
       .replace(
         /(password|secret|token|api[_-]?key|authorization)=([^\s]+)/gi,
         "$1=[REDACTED]",

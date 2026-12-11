@@ -74,7 +74,7 @@ export function TenantCurrencySettings() {
     );
   }
   if (query.isPending) {
-    return <div className="h-36 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-36 animate-pulse rounded-xl bg-muted" />;
   }
   if (query.isError) {
     return (
@@ -89,7 +89,7 @@ export function TenantCurrencySettings() {
     currencyCode.trim().toUpperCase() === (query.data.currencyCode ?? "");
 
   return (
-    <section className="max-w-2xl space-y-5 rounded-3xl border border-border bg-card p-6">
+    <section className="max-w-2xl space-y-5 rounded-xl border border-border bg-card p-6">
       <div>
         <h2 className="text-lg font-semibold text-foreground">
           Base currency
@@ -135,7 +135,7 @@ export function TenantCurrencySettings() {
             mutation.mutate();
           }}
         >
-          {mutation.isPending ? "Saving..." : "Save base currency"}
+          {mutation.isPending ? "Saving…" : "Save base currency"}
         </Button>
       ) : null}
     </section>

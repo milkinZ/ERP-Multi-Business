@@ -27,7 +27,7 @@ export class NotificationDeliveryService {
     });
     if (!recipient) {
       this.logger.warn(
-        `Skipping email notification for inactive or missing tenant user tenant=${job.tenantId} user=${job.recipientId}`,
+        "Skipping email notification for inactive or missing user",
       );
       return;
     }

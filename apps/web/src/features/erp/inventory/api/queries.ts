@@ -8,6 +8,11 @@ export type InventoryItemType =
   | "SUPPLY"
   | "SERVICE";
 
+export type InventoryItemCreationType = Exclude<
+  InventoryItemType,
+  "PRODUCT"
+>;
+
 export type InventoryItem = {
   id: string;
   code: string;
@@ -78,10 +83,27 @@ export type InventoryItemQuery = {
   page?: number;
   limit?: number;
   search?: string;
+  status?: "ACTIVE" | "INACTIVE" | "ALL";
   type?: InventoryItemType;
   warehouseId?: string;
   sortBy?: "createdAt" | "name" | "code";
   sortOrder?: "asc" | "desc";
+};
+
+export type CreateInventoryItemInput = {
+  code?: string;
+  name: string;
+  description?: string;
+  unit?: string;
+  type: InventoryItemCreationType;
+};
+
+export type UpdateInventoryItemInput = Omit<
+  Partial<CreateInventoryItemInput>,
+  "description" | "unit"
+> & {
+  description?: string | null;
+  unit?: string | null;
 };
 
 export type InventoryHistoryQuery = {
@@ -199,14 +221,19 @@ export type InventoryMovement = {
   beforeQuantity?: number | null;
   createdById?: string | null;
   inventoryItemId: string;
+  unit?: string | null;
+  unitCost?: number | string | null;
+  totalCost?: number | string | null;
   referenceId?: string | null;
   referenceType?: string | null;
+  reversedByMovementId?: string | null;
   warehouseId?: string | null;
   InventoryItem?: {
     id: string;
     name: string;
     code: string;
     type: InventoryItemType;
+    unit?: string | null;
   } | null;
   Warehouse?: {
     id: string;
@@ -316,6 +343,8 @@ export const inventoryKeys = {
     ["inventory-stock-balances", tenantId] as const,
   item: (tenantId: string, inventoryItemId: string) =>
     ["inventory-item", tenantId, inventoryItemId] as const,
+  movement: (tenantId: string, inventoryMovementId: string) =>
+    ["inventory-movement", tenantId, inventoryMovementId] as const,
   history: (tenantId: string, query?: InventoryHistoryQuery) =>
     query
       ? (["inventory-history", tenantId, query] as const)
@@ -363,9 +392,54 @@ export function getInventoryItems(
   );
 }
 
+export function createInventoryItem(
+  accessToken: string,
+  input: CreateInventoryItemInput,
+) {
+  return apiRequest<InventoryItem>("/inventory/items", {
+    method: "POST",
+    headers: {
+      ...authHeaders(accessToken),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateInventoryItem(
+  accessToken: string,
+  inventoryItemId: string,
+  input: UpdateInventoryItemInput,
+) {
+  return apiRequest<InventoryItem>(
+    `/inventory/items/${encodeURIComponent(inventoryItemId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(accessToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deactivateInventoryItem(
+  accessToken: string,
+  inventoryItemId: string,
+) {
+  return apiRequest<{ id: string; isActive: false }>(
+    `/inventory/items/${encodeURIComponent(inventoryItemId)}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(accessToken),
+    },
+  );
+}
+
 export async function getAllInventoryItems(
   accessToken: string,
-  query: Pick<InventoryItemQuery, "type"> = {},
+  query: Pick<InventoryItemQuery, "status" | "type"> = {},
 ) {
   const items: InventoryItem[] = [];
   let page = 1;
@@ -541,6 +615,36 @@ export function adjustInventory(
     headers: authHeaders(accessToken),
     body: JSON.stringify(input),
   });
+}
+
+export function reverseInventoryMovement(
+  accessToken: string,
+  inventoryMovementId: string,
+  input: { note?: string } = {},
+) {
+  return apiRequest<InventoryMovement>(
+    `/inventory/history/${encodeURIComponent(inventoryMovementId)}/reverse`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(accessToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function getInventoryMovement(
+  accessToken: string,
+  inventoryMovementId: string,
+) {
+  return apiRequest<InventoryMovement>(
+    `/inventory/movements/${encodeURIComponent(inventoryMovementId)}`,
+    {
+      headers: authHeaders(accessToken),
+    },
+  );
 }
 
 export function wasteInventory(

@@ -26,7 +26,7 @@ export class NotificationDispatchProcessor implements OnModuleDestroy {
       wrapProcessor("notification.dispatch", async (job: TypedJob) => {
         await this.deliveryService.dispatch(job.data);
         this.logger.log(
-          `Notification dispatch completed tenant=${job.data.tenantId} recipient=${job.data.recipientId} type=${job.data.notification.type}`,
+          `Notification dispatch completed type=${job.data.notification.type}`,
         );
       }),
       getWorkerOptions(this.redis.getConnectionOptions()),

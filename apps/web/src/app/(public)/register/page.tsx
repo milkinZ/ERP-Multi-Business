@@ -8,6 +8,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { apiRequest } from "@/lib/api/client";
 
 const businessTypes = [
@@ -147,23 +149,23 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6 py-12">
-      <div className="grid w-full overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_24px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="hidden bg-[radial-gradient(circle_at_top_left,rgba(96,165,250,0.2),transparent_34%),linear-gradient(180deg,#0b3b78_0%,#10213e_100%)] p-10 text-white lg:flex lg:flex-col lg:justify-between">
+    <div className="mx-auto flex min-h-screen max-w-6xl items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="grid w-full overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="hidden bg-[var(--primary-soft)] p-8 text-foreground lg:flex lg:flex-col lg:justify-between xl:p-10">
           <div>
             <Link
               href="/"
-              className="text-[10px] font-bold uppercase tracking-[0.28em] text-white"
+              className="text-sm font-semibold text-primary"
             >
-              ERP Multi-Business
+              NuraERP
             </Link>
-            <h1 className="mt-6 text-4xl font-semibold tracking-tight text-white">
+            <h1 className="mt-6 text-4xl font-semibold tracking-tight">
               {token
                 ? "Verify your email and set up your workspace."
                 : "Create your business workspace."}
             </h1>
           </div>
-          <p className="text-sm leading-6 text-blue-100/80">
+          <p className="text-sm leading-6 text-muted-foreground">
             {token
               ? "This one-time link verifies your email address and lets you create the Owner password."
               : "Choose a plan and tell us about your business. We will email you a one-time link to verify your address and create your Owner password."}
@@ -173,7 +175,7 @@ export default function RegisterPage() {
           <div className="mx-auto max-w-md">
             <Link
               href="/"
-              className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary"
+              className="text-xs font-bold uppercase tracking-[0.24em] text-primary"
             >
               Back to overview
             </Link>
@@ -200,17 +202,33 @@ export default function RegisterPage() {
                   >
                     <label className="block text-sm font-medium text-foreground">
                       Owner password
-                      <input
+                      <Input
                         {...passwordForm.register("password")}
+                        id="owner-password"
                         type="password"
                         autoComplete="new-password"
-                        className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                        aria-invalid={Boolean(
+                          passwordForm.formState.errors.password,
+                        )}
+                        aria-describedby={
+                          passwordForm.formState.errors.password
+                            ? "password-hint password-error"
+                            : "password-hint"
+                        }
+                        className="mt-2"
                       />
-                      <span className="mt-1 block text-xs text-muted-foreground">
+                      <span
+                        id="password-hint"
+                        className="mt-1 block text-xs text-muted-foreground"
+                      >
                         At least 12 characters; maximum 72 bytes.
                       </span>
                       {passwordForm.formState.errors.password ? (
-                        <span className="mt-1 block text-xs text-destructive">
+                        <span
+                          id="password-error"
+                          role="alert"
+                          className="mt-1 block text-xs text-destructive"
+                        >
                           {passwordForm.formState.errors.password.message}
                         </span>
                       ) : null}
@@ -261,36 +279,73 @@ export default function RegisterPage() {
                   >
                     <label className="block text-sm font-medium text-foreground">
                       Business name
-                      <input
+                      <Input
                         {...registrationForm.register("name")}
+                        id="business-name"
                         autoComplete="organization"
-                        className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                        aria-invalid={Boolean(
+                          registrationForm.formState.errors.name,
+                        )}
+                        aria-describedby={
+                          registrationForm.formState.errors.name
+                            ? "business-name-error"
+                            : undefined
+                        }
+                        className="mt-2"
                       />
                       {registrationForm.formState.errors.name ? (
-                        <span className="mt-1 block text-xs text-destructive">
+                        <span
+                          id="business-name-error"
+                          role="alert"
+                          className="mt-1 block text-xs text-destructive"
+                        >
                           {registrationForm.formState.errors.name.message}
                         </span>
                       ) : null}
                     </label>
                     <label className="block text-sm font-medium text-foreground">
                       Owner email
-                      <input
+                      <Input
                         {...registrationForm.register("email")}
+                        id="owner-email"
                         type="email"
                         autoComplete="email"
-                        className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                        aria-invalid={Boolean(
+                          registrationForm.formState.errors.email,
+                        )}
+                        aria-describedby={
+                          registrationForm.formState.errors.email
+                            ? "owner-email-error"
+                            : undefined
+                        }
+                        className="mt-2"
                       />
                       {registrationForm.formState.errors.email ? (
-                        <span className="mt-1 block text-xs text-destructive">
+                        <span
+                          id="owner-email-error"
+                          role="alert"
+                          className="mt-1 block text-xs text-destructive"
+                        >
                           {registrationForm.formState.errors.email.message}
                         </span>
                       ) : null}
                     </label>
                     <label className="block text-sm font-medium text-foreground">
                       Plan
-                      <select
+                      <Select
                         {...registrationForm.register("planId")}
-                        className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                        id="plan-id"
+                        aria-invalid={Boolean(
+                          registrationForm.formState.errors.planId,
+                        )}
+                        aria-describedby={
+                          registrationForm.formState.errors.planId
+                            ? "plan-id-error"
+                            : selectedPlan
+                              ? "selected-plan-summary"
+                              : undefined
+                        }
+                        className="mt-2"
                       >
                         <option value="">Choose a plan</option>
                         {plans.map((plan) => (
@@ -298,14 +353,21 @@ export default function RegisterPage() {
                             {plan.name} — {money(plan.priceCents)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       {registrationForm.formState.errors.planId ? (
-                        <span className="mt-1 block text-xs text-destructive">
+                        <span
+                          id="plan-id-error"
+                          role="alert"
+                          className="mt-1 block text-xs text-destructive"
+                        >
                           {registrationForm.formState.errors.planId.message}
                         </span>
                       ) : null}
                       {selectedPlan ? (
-                        <span className="mt-2 block rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+                        <span
+                          id="selected-plan-summary"
+                          className="mt-2 block rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground"
+                        >
                           {selectedPlan.maxOutlets === null
                             ? "Unlimited"
                             : selectedPlan.maxOutlets}{" "}
@@ -332,29 +394,71 @@ export default function RegisterPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-sm font-medium text-foreground">
                         Business type
-                        <select
+                        <Select
                           {...registrationForm.register("businessType")}
-                          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                          id="business-type"
+                          aria-invalid={Boolean(
+                            registrationForm.formState.errors.businessType,
+                          )}
+                          aria-describedby={
+                            registrationForm.formState.errors.businessType
+                              ? "business-type-error"
+                              : undefined
+                          }
+                          className="mt-2"
                         >
                           {businessTypes.map((type) => (
                             <option key={type} value={type}>
                               {type.charAt(0) + type.slice(1).toLowerCase()}
                             </option>
                           ))}
-                        </select>
+                        </Select>
+                        {registrationForm.formState.errors.businessType ? (
+                          <span
+                            id="business-type-error"
+                            role="alert"
+                            className="mt-1 block text-xs text-destructive"
+                          >
+                            {
+                              registrationForm.formState.errors.businessType
+                                .message
+                            }
+                          </span>
+                        ) : null}
                       </label>
                       <label className="block text-sm font-medium text-foreground">
                         Business currency
-                        <select
+                        <Select
                           {...registrationForm.register("currencyCode")}
-                          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                          id="business-currency"
+                          aria-invalid={Boolean(
+                            registrationForm.formState.errors.currencyCode,
+                          )}
+                          aria-describedby={
+                            registrationForm.formState.errors.currencyCode
+                              ? "business-currency-error"
+                              : undefined
+                          }
+                          className="mt-2"
                         >
                           {currencies.map((currency) => (
                             <option key={currency} value={currency}>
                               {currency}
                             </option>
                           ))}
-                        </select>
+                        </Select>
+                        {registrationForm.formState.errors.currencyCode ? (
+                          <span
+                            id="business-currency-error"
+                            role="alert"
+                            className="mt-1 block text-xs text-destructive"
+                          >
+                            {
+                              registrationForm.formState.errors.currencyCode
+                                .message
+                            }
+                          </span>
+                        ) : null}
                       </label>
                     </div>
                     {error ? (

@@ -196,11 +196,34 @@ export type PlatformSchedulerRunList = {
 };
 
 export type PlatformFailedJobSummary = {
+  ref: string;
   queueName: string;
   jobName: string;
   failedAt: string;
   attemptsMade: number;
   maxAttempts: number;
+  retryEligible: boolean;
+};
+
+export type PlatformLogEntry = {
+  timestamp: string;
+  service: "erp-api" | "erp-worker" | "unknown";
+  environment: string;
+  level: string;
+  message: string;
+};
+
+export type PlatformMachineMetrics = {
+  range: { from: string; to: string; stepSeconds: number };
+  metrics: Record<
+    "cpuUsagePercent" | "memoryUsagePercent" | "diskUsagePercent",
+    Array<{
+      instance: string | null;
+      mountpoint: string | null;
+      values: Array<{ timestamp: string; value: number | null }>;
+    }>
+  >;
+  grafanaUrl: string | null;
 };
 
 export type PlatformWorker = {
@@ -315,6 +338,9 @@ export const platformObservabilityKeys = {
   schedulerRuns: () =>
     [...platformObservabilityKeys.all, "scheduler-runs"] as const,
   failedJobs: () => [...platformObservabilityKeys.all, "failed-jobs"] as const,
+  logs: () => [...platformObservabilityKeys.all, "logs"] as const,
+  machineMetrics: () =>
+    [...platformObservabilityKeys.all, "machine-metrics"] as const,
 };
 
 export const platformAuditKeys = {
@@ -760,6 +786,51 @@ export function getPlatformFailedJobs(accessToken: string) {
   return apiRequest<PlatformFailedJobSummary[]>(
     "/super-admin/operational/failed-jobs",
     { headers: authHeaders(accessToken) },
+  );
+}
+
+export function getPlatformLogs(
+  accessToken: string,
+  range: { from: string; to: string },
+  search?: string,
+) {
+  const params = new URLSearchParams({ ...range, take: "100" });
+  if (search?.trim()) params.set("search", search.trim());
+  return apiRequest<{
+    range: { from: string; to: string };
+    retentionDays: number;
+    entries: PlatformLogEntry[];
+  }>(`/super-admin/operational/logs?${params.toString()}`, {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export function getPlatformMachineMetrics(accessToken: string) {
+  return apiRequest<PlatformMachineMetrics>(
+    "/super-admin/operational/machine-metrics",
+    { headers: authHeaders(accessToken) },
+  );
+}
+
+export function retryPlatformFailedJob(
+  accessToken: string,
+  reference: string,
+  reason: string,
+  idempotencyKey: string,
+) {
+  return apiRequest<{
+    status: "queued" | "already-requested";
+    actionId: string;
+  }>(
+    `/super-admin/operational/failed-jobs/${encodeURIComponent(reference)}/retry`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(accessToken),
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ reason }),
+    },
   );
 }
 

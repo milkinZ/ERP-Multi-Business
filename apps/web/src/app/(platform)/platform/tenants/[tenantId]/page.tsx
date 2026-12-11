@@ -81,26 +81,26 @@ export default function TenantDetailPage() {
 
   if (!token) {
     return (
-      <div className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
         Platform authentication is required to view tenant details.
       </div>
     )
   }
 
   if (query.isPending) {
-    return <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" />
+    return <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
   }
 
   if (query.isError) {
     return (
-      <div className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">
         This tenant could not be loaded from the platform API.
       </div>
     )
   }
 
   if (!tenant) {
-    return <div className="rounded-[24px] border border-dashed border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">Tenant not found.</div>
+    return <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--panel)] p-6 text-sm text-[var(--muted-foreground)]">Tenant not found.</div>
   }
 
   return (
@@ -133,7 +133,7 @@ export default function TenantDetailPage() {
         ))}
       </section>
 
-      <section className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
         <SectionHeader eyebrow="Lifecycle" title="Platform actions" />
         <div className="mt-4 flex flex-wrap gap-2">
           {!tenant.deletedAt ? (

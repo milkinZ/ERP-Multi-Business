@@ -1,24 +1,38 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createHmac, randomUUID } from 'node:crypto';
 
 import type { ObservabilityConfig } from '../../config/observability.config';
 
-/**
- * Configurable alerting service.
- *
- * Collects error-rate / response-time / queue-backlog signals and
- * posts a webhook notification when configured thresholds are exceeded.
- * Fully optional: when ALERTING_ENABLED is false, all methods are no-ops.
- */
+const ALERT_COOLDOWN_MS = 5 * 60_000;
+const MAX_ALERT_FINGERPRINTS = 500;
+const MAX_DELIVERY_ATTEMPTS = 3;
+const DELIVERY_TIMEOUT_MS = 5_000;
+
+type AlertPayload = {
+  id: string;
+  type: 'erp.operational.alert';
+  occurredAt: string;
+  environment: string;
+  service: 'erp-api';
+  severity: 'warning' | 'error' | 'critical';
+  source: string;
+  summary: string;
+  labels: Record<string, string | number>;
+};
+
 @Injectable()
 export class AlertingService {
   private readonly logger = new Logger(AlertingService.name);
   private readonly enabled: boolean;
-  private readonly webhookUrl?: string;
+  private readonly webhookUrl?: URL;
+  private readonly webhookSecret?: string;
+  private readonly environment: string;
   private readonly highErrorRateThreshold: number;
   private readonly highResponseTimeMs: number;
   private readonly queueBacklogThreshold: number;
   private readonly outboxStuckThreshold: number;
+  private readonly lastSentAt = new Map<string, number>();
 
   private recentErrors = 0;
   private totalRequests = 0;
@@ -26,120 +40,211 @@ export class AlertingService {
   private readonly windowMs = 60_000;
 
   constructor(private readonly config: ConfigService) {
-    const observability = this.config.get<ObservabilityConfig>('observability');
-    this.enabled = observability?.alerting.enabled ?? false;
-    this.webhookUrl = observability?.alerting.webhookUrl;
-    this.highErrorRateThreshold =
-      observability?.alerting.highErrorRateThreshold ?? 0.05;
-    this.highResponseTimeMs =
-      observability?.alerting.highResponseTimeMs ?? 2000;
-    this.queueBacklogThreshold =
-      observability?.alerting.queueBacklogThreshold ?? 100;
-    this.outboxStuckThreshold =
-      observability?.alerting.outboxStuckThreshold ?? 100;
+    const alerting =
+      this.config.get<ObservabilityConfig>('observability')?.alerting;
+    this.enabled = alerting?.enabled ?? false;
+    this.environment = alerting?.environment ?? 'unknown';
+    this.highErrorRateThreshold = alerting?.highErrorRateThreshold ?? 0.05;
+    this.highResponseTimeMs = alerting?.highResponseTimeMs ?? 2_000;
+    this.queueBacklogThreshold = alerting?.queueBacklogThreshold ?? 100;
+    this.outboxStuckThreshold = alerting?.outboxStuckThreshold ?? 100;
+
+    if (!this.enabled) return;
+    const allowedHosts = alerting?.webhookAllowedHosts ?? [];
+    const secret = alerting?.webhookSecret;
+    let url: URL | undefined;
+    try {
+      url = alerting?.webhookUrl ? new URL(alerting.webhookUrl) : undefined;
+    } catch {
+      url = undefined;
+    }
+
+    if (
+      !url ||
+      url.protocol !== 'https:' ||
+      url.username.length > 0 ||
+      url.password.length > 0 ||
+      !allowedHosts.includes(url.hostname.toLowerCase()) ||
+      !secret ||
+      secret.length < 32
+    ) {
+      throw new Error(
+        'External alerting requires an HTTPS webhook on the exact hostname allowlist and an HMAC secret of at least 32 characters.',
+      );
+    }
+    this.webhookUrl = url;
+    this.webhookSecret = secret;
   }
 
   isEnabled(): boolean {
     return this.enabled;
   }
 
-  /** Record a request outcome (success/error) for error-rate tracking. */
   recordRequest(ok: boolean): void {
     this.totalRequests++;
     if (!ok) this.recentErrors++;
     this.maybeEvaluate();
   }
 
-  /** Record an arbitrary error occurrence (e.g. domain event failure). */
-  recordError(source: string, detail: string): void {
+  recordError(source: string, _detail: string): void {
+    void _detail;
     if (!this.enabled) return;
-    void this.sendAlert({
-      level: 'error',
-      source,
-      message: detail,
-    }).catch(() => undefined);
+    void this.dispatch({
+      severity: 'error',
+      source: this.safeLabel(source),
+      summary: 'An operational error was recorded.',
+      labels: {},
+    });
   }
 
-  /** Record a queue backlog signal. */
   recordQueueBacklog(queue: string, waiting: number): void {
-    if (!this.enabled) return;
-    if (waiting > this.queueBacklogThreshold) {
-      void this.sendAlert({
-        level: 'warning',
-        source: 'queue',
-        message: `Queue "${queue}" backlog ${waiting} exceeds threshold ${this.queueBacklogThreshold}`,
-      }).catch(() => undefined);
-    }
+    if (!this.enabled || waiting <= this.queueBacklogThreshold) return;
+    void this.dispatch({
+      severity: 'warning',
+      source: 'queue-backlog',
+      summary: 'Queue backlog exceeded the configured threshold.',
+      labels: {
+        queue: this.safeLabel(queue),
+        waiting,
+        threshold: this.queueBacklogThreshold,
+      },
+    });
   }
 
-  /** Record an outbox starvation signal. */
   recordOutboxBacklog(outboxCount: number): void {
-    if (!this.enabled) return;
-    if (outboxCount > this.outboxStuckThreshold) {
-      void this.sendAlert({
-        level: 'warning',
-        source: 'outbox',
-        message: `Outbox backlog ${outboxCount} exceeds threshold ${this.outboxStuckThreshold}`,
-      }).catch(() => undefined);
-    }
+    if (!this.enabled || outboxCount <= this.outboxStuckThreshold) return;
+    void this.dispatch({
+      severity: 'warning',
+      source: 'outbox-backlog',
+      summary: 'Outbox backlog exceeded the configured threshold.',
+      labels: { count: outboxCount, threshold: this.outboxStuckThreshold },
+    });
   }
 
-  /** Record a slow HTTP response. */
   recordSlowResponse(route: string, durationMs: number): void {
-    if (!this.enabled) return;
-    if (durationMs > this.highResponseTimeMs) {
-      void this.sendAlert({
-        level: 'warning',
-        source: 'http',
-        message: `Slow response on ${route}: ${durationMs}ms (> ${this.highResponseTimeMs}ms)`,
-      }).catch(() => undefined);
-    }
+    if (!this.enabled || durationMs <= this.highResponseTimeMs) return;
+    void this.dispatch({
+      severity: 'warning',
+      source: 'http-latency',
+      summary: 'HTTP request exceeded the configured latency threshold.',
+      labels: {
+        route: this.safeLabel(route),
+        durationMs,
+        thresholdMs: this.highResponseTimeMs,
+      },
+    });
   }
 
   private maybeEvaluate(): void {
     if (!this.enabled) return;
-    const elapsed = Date.now() - this.windowStart;
-    if (elapsed < this.windowMs) return;
+    const now = Date.now();
+    if (now - this.windowStart < this.windowMs) return;
 
     const rate =
       this.totalRequests > 0 ? this.recentErrors / this.totalRequests : 0;
     if (rate > this.highErrorRateThreshold) {
-      void this.sendAlert({
-        level: 'critical',
-        source: 'error-rate',
-        message: `Error rate ${(rate * 100).toFixed(2)}% exceeds threshold ${
-          this.highErrorRateThreshold * 100
-        }%`,
-      }).catch(() => undefined);
+      void this.dispatch({
+        severity: 'critical',
+        source: 'http-error-rate',
+        summary: 'HTTP error rate exceeded the configured threshold.',
+        labels: {
+          errorRatePercent: Number((rate * 100).toFixed(2)),
+          thresholdPercent: Number(
+            (this.highErrorRateThreshold * 100).toFixed(2),
+          ),
+        },
+      });
     }
 
-    // Reset sliding window.
     this.recentErrors = 0;
     this.totalRequests = 0;
-    this.windowStart = Date.now();
+    this.windowStart = now;
   }
 
-  private async sendAlert(payload: {
-    level: string;
-    source: string;
-    message: string;
-  }): Promise<void> {
-    if (!this.webhookUrl) return;
+  private async dispatch(
+    alert: Omit<
+      AlertPayload,
+      'id' | 'type' | 'occurredAt' | 'environment' | 'service'
+    >,
+  ): Promise<void> {
+    if (!this.webhookUrl || !this.webhookSecret) return;
+    const fingerprint = `${alert.severity}:${alert.source}`;
+    const now = Date.now();
+    const previous = this.lastSentAt.get(fingerprint);
+    if (previous !== undefined && now - previous < ALERT_COOLDOWN_MS) return;
+    this.lastSentAt.set(fingerprint, now);
+    this.trimFingerprints(now);
 
-    try {
-      const body = {
-        text: `[${payload.level.toUpperCase()}] [${payload.source}] ${payload.message}`,
-      };
-      const response = await fetch(this.webhookUrl, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!response.ok) {
-        this.logger.warn(`Alert webhook responded ${response.status}`);
+    const payload: AlertPayload = {
+      ...alert,
+      id: randomUUID(),
+      type: 'erp.operational.alert',
+      occurredAt: new Date(now).toISOString(),
+      environment: this.environment,
+      service: 'erp-api',
+    };
+    const body = JSON.stringify(payload);
+    const signature = createHmac('sha256', this.webhookSecret)
+      .update(body)
+      .digest('hex');
+
+    for (let attempt = 1; attempt <= MAX_DELIVERY_ATTEMPTS; attempt++) {
+      try {
+        const response = await fetch(this.webhookUrl, {
+          method: 'POST',
+          redirect: 'error',
+          signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
+          headers: {
+            'content-type': 'application/json',
+            'x-erp-alert-signature': `sha256=${signature}`,
+            'x-erp-alert-id': payload.id,
+          },
+          body,
+        });
+        if (response.ok) return;
+        if (response.status < 500 && response.status !== 429) {
+          this.lastSentAt.delete(fingerprint);
+          this.logger.warn(
+            `External alert delivery rejected with HTTP ${response.status}`,
+          );
+          return;
+        }
+        if (attempt === MAX_DELIVERY_ATTEMPTS) {
+          this.lastSentAt.delete(fingerprint);
+          this.logger.warn(
+            `External alert delivery failed after ${attempt} attempts (HTTP ${response.status})`,
+          );
+          return;
+        }
+      } catch (error) {
+        if (attempt === MAX_DELIVERY_ATTEMPTS) {
+          this.lastSentAt.delete(fingerprint);
+          this.logger.warn(
+            `External alert delivery failed after ${attempt} attempts (${error instanceof Error ? error.name : 'UnknownError'})`,
+          );
+          return;
+        }
       }
-    } catch (err) {
-      this.logger.warn(`Failed to send alert: ${err}`);
+      await new Promise((resolve) =>
+        setTimeout(resolve, 100 * 2 ** (attempt - 1)),
+      );
+    }
+  }
+
+  private safeLabel(value: string): string {
+    return /^[A-Za-z0-9_.:/-]{1,120}$/.test(value) ? value : 'redacted';
+  }
+
+  private trimFingerprints(now: number): void {
+    for (const [fingerprint, sentAt] of this.lastSentAt) {
+      if (now - sentAt >= ALERT_COOLDOWN_MS) {
+        this.lastSentAt.delete(fingerprint);
+      }
+    }
+    while (this.lastSentAt.size > MAX_ALERT_FINGERPRINTS) {
+      const oldest = this.lastSentAt.keys().next();
+      if (oldest.done) break;
+      this.lastSentAt.delete(oldest.value);
     }
   }
 }

@@ -10,6 +10,8 @@ describe('WarehouseService', () => {
   const update = jest.fn();
   const remove = jest.fn();
   const listStocks = jest.fn();
+  const getAnalytics = jest.fn();
+  const getValuation = jest.fn();
   const repository = {
     create,
     findAll,
@@ -17,6 +19,8 @@ describe('WarehouseService', () => {
     update,
     remove,
     listStocks,
+    getAnalytics,
+    getValuation,
   } as unknown as WarehouseRepository;
   let service: WarehouseService;
 
@@ -112,5 +116,19 @@ describe('WarehouseService', () => {
       service.listStocks('warehouse-a', 'tenant-a', query),
     ).resolves.toEqual({ data: [], pagination: { total: 0 } });
     expect(listStocks).toHaveBeenCalledWith('warehouse-a', 'tenant-a', query);
+  });
+
+  it('delegates warehouse analytics and valuation with tenant scope', async () => {
+    getAnalytics.mockResolvedValue({ movementCount: 3 });
+    getValuation.mockResolvedValue({ totalValue: '42' });
+
+    await expect(
+      service.getAnalytics('warehouse-a', 'tenant-a'),
+    ).resolves.toEqual({ movementCount: 3 });
+    await expect(
+      service.getValuation('warehouse-a', 'tenant-a'),
+    ).resolves.toEqual({ totalValue: '42' });
+    expect(getAnalytics).toHaveBeenCalledWith('warehouse-a', 'tenant-a');
+    expect(getValuation).toHaveBeenCalledWith('warehouse-a', 'tenant-a');
   });
 });

@@ -60,7 +60,7 @@ export function PurchasePriceVarianceReport() {
   if (!canRead) return null;
   if (query.isPending) {
     return (
-      <section className="h-48 animate-pulse rounded-3xl border border-border bg-card" />
+      <section className="h-48 animate-pulse rounded-xl border border-border bg-card" />
     );
   }
   if (query.isError) {
@@ -78,12 +78,12 @@ export function PurchasePriceVarianceReport() {
 
   const report = query.data;
   return (
-    <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+    <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <SectionHeader
-            eyebrow="Standard cost monitoring"
-            title="Purchase price variance"
+            eyebrow="Variance analysis"
+            title="Standard-cost receipts"
           />
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             Variance is actual PO unit price minus the standard cost captured at
@@ -226,7 +226,7 @@ export function PurchasePriceVarianceReport() {
                         variance > 0
                           ? "text-destructive"
                           : variance < 0
-                            ? "text-emerald-700"
+                            ? "text-success"
                             : "text-foreground"
                       }`}
                     >

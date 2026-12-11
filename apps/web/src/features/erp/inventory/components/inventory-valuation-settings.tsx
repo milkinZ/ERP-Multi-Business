@@ -156,7 +156,7 @@ export function InventoryValuationSettings({
   if (!canRead) return null;
   if (query.isPending) {
     return (
-      <section className="mt-6 h-48 animate-pulse rounded-[22px] border border-[var(--border)] bg-[var(--panel)]" />
+      <section className="mt-6 h-48 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--panel)]" />
     );
   }
   if (query.isError) {
@@ -181,7 +181,7 @@ export function InventoryValuationSettings({
   });
 
   return (
-    <section className="mt-6 max-w-4xl space-y-5 rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+    <section className="mt-6 max-w-4xl space-y-5 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <div>
         <h2 className="text-lg font-semibold">Inventory valuation</h2>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
@@ -310,7 +310,7 @@ export function InventoryValuationSettings({
               mutation.mutate();
             }}
           >
-            {mutation.isPending ? "Saving..." : "Save valuation method"}
+            {mutation.isPending ? "Saving…" : "Save valuation method"}
           </Button>
         ) : null}
         {locked ? (

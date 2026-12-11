@@ -34,7 +34,7 @@ function ReorderAlert({
   return (
     <div
       role="status"
-      className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+      className="rounded-xl border border-[var(--warning)] bg-[var(--warning-soft)] p-4 text-sm text-[var(--warning)]"
     >
       <p className="font-semibold">Reorder alert: {label}</p>
       <p className="mt-1">
@@ -73,7 +73,7 @@ export function InventoryStockBalances({
 
   if (balancesQuery.isPending) {
     return (
-      <section className="mt-6 h-48 animate-pulse rounded-[22px] border border-[var(--border)] bg-[var(--panel)]" />
+      <section className="mt-6 h-48 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--panel)]" />
     );
   }
 
@@ -95,7 +95,7 @@ export function InventoryStockBalances({
     balancesQuery.data;
 
   return (
-    <section className="mt-6 rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <SectionHeader
         eyebrow="Inventory availability"
         title="Balances by location"

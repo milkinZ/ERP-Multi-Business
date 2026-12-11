@@ -50,8 +50,8 @@ export function OrderWorkspace() {
   if (query.isPending)
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-[24px] bg-[var(--muted)]" />
-        <div className="h-64 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+        <div className="h-20 animate-pulse rounded-xl bg-[var(--muted)]" />
+        <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />
       </div>
     );
   if (query.isError)
@@ -77,8 +77,8 @@ export function OrderWorkspace() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
             Orders returned
           </p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">
@@ -88,8 +88,8 @@ export function OrderWorkspace() {
             Tenant-scoped API result
           </p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
             Open
           </p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">
@@ -99,8 +99,8 @@ export function OrderWorkspace() {
             Not completed or cancelled
           </p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
             Paid
           </p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">
@@ -111,7 +111,7 @@ export function OrderWorkspace() {
           </p>
         </div>
       </div>
-      <div className="flex flex-col gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-[var(--foreground)]">
             Sales orders
@@ -123,13 +123,13 @@ export function OrderWorkspace() {
         <button
           type="button"
           onClick={() => setIsCreateOpen((open) => !open)}
-          className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
         >
           {isCreateOpen ? "Close form" : "New order"}
         </button>
       </div>
       {isCreateOpen ? (
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader eyebrow="Commerce action" title="Create order" />
           <OrderForm onCreated={() => setIsCreateOpen(false)} />
         </section>
@@ -140,7 +140,7 @@ export function OrderWorkspace() {
           description="This tenant has no order records returned by the backend."
         />
       ) : (
-        <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--panel)]">
+        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">

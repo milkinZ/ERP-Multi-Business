@@ -123,29 +123,31 @@ export function WarehouseForm({
       className="space-y-4"
       noValidate
     >
-      <label className="block text-sm font-medium text-foreground">
+      <label className="block text-sm font-medium text-[var(--foreground)]">
         Name
         <input
           {...register("name")}
           aria-invalid={Boolean(errors.name)}
-          className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
+          className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]"
         />
         {errors.name ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <span className="mt-1 block text-xs text-[var(--danger)]">
             {errors.name.message}
           </span>
         ) : null}
       </label>
-      <label className="block text-sm font-medium text-foreground">
+      <label className="block text-sm font-medium text-[var(--foreground)]">
         Outlet{" "}
-        <span className="font-normal text-muted-foreground">(optional)</span>
+        <span className="font-normal text-[var(--muted-foreground)]">
+          (optional)
+        </span>
         {canReadOutlets ? (
           <>
             <select
               {...register("outletId")}
               disabled={outletsQuery.isPending || outletsQuery.isError}
               aria-invalid={Boolean(errors.outletId)}
-              className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring disabled:opacity-60"
+              className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)] disabled:opacity-60"
             >
               <option value="">Tenant-wide</option>
               {warehouse?.outletId &&
@@ -165,7 +167,7 @@ export function WarehouseForm({
             {outletsQuery.isError ? (
               <span
                 role="alert"
-                className="mt-1 block text-xs text-destructive"
+                className="mt-1 block text-xs text-[var(--danger)]"
               >
                 Outlet options could not be loaded; try again before changing
                 the outlet assignment.
@@ -173,23 +175,23 @@ export function WarehouseForm({
             ) : null}
           </>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-[var(--muted-foreground)]">
             {warehouse?.outletId
               ? `Current outlet: ${warehouse.outletId}. You need outlet.read to change this assignment.`
               : "Tenant-wide. You need outlet.read to assign an outlet."}
           </p>
         )}
-        <span className="mt-1 block text-xs font-normal text-muted-foreground">
+        <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
           Only active outlets belonging to this tenant are selectable.
         </span>
         {errors.outletId ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <span className="mt-1 block text-xs text-[var(--danger)]">
             {errors.outletId.message}
           </span>
         ) : null}
       </label>
       {serverError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-[var(--danger)]">
           {serverError}
         </p>
       ) : null}

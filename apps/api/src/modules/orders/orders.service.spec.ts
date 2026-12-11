@@ -43,7 +43,11 @@ describe('OrdersService', () => {
   });
 
   it('prices order items from tenant-scoped products and emits both creation events', async () => {
-    const order = { id: 'order-a', totalAmount: 650 };
+    const order = {
+      id: 'order-a',
+      totalAmount: 650,
+      planUsage: { overLimit: false },
+    };
     findProductsByIds.mockResolvedValue([
       { id: 'product-a', price: 250 },
       { id: 'product-b', price: 400 },
@@ -60,6 +64,7 @@ describe('OrdersService', () => {
     expect(findProductsByIds).toHaveBeenCalledWith(
       ['product-a', 'product-b'],
       'tenant-a',
+      'outlet-a',
     );
     expect(createOrder).toHaveBeenCalledWith(
       'tenant-a',

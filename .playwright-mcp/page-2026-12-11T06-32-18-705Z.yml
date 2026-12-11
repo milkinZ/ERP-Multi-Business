@@ -1,0 +1,126 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - navigation "Navigasi utama" [ref=e4]:
+      - link "N NuraERP" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e6]: "N"
+        - generic [ref=e7]: NuraERP
+      - generic [ref=e8]:
+        - link "Produk" [ref=e9] [cursor=pointer]:
+          - /url: /products
+        - link "Harga" [ref=e10] [cursor=pointer]:
+          - /url: /pricing
+        - link "Dokumentasi" [ref=e11] [cursor=pointer]:
+          - /url: /docs
+      - generic [ref=e12]:
+        - link "Masuk" [ref=e13] [cursor=pointer]:
+          - /url: /login
+        - link "Mulai" [ref=e14] [cursor=pointer]:
+          - /url: /register
+    - generic [ref=e17]:
+      - generic [ref=e19]:
+        - generic [ref=e20]:
+          - heading "Lebih jelas mengelola bisnis. Lebih siap untuk bertumbuh." [level=1] [ref=e21]
+          - paragraph [ref=e22]: NuraERP membantu Anda menghubungkan penjualan, persediaan, pembelian, dan keuangan dalam satu workspace. Kurangi pekerjaan yang terpencar dan bantu tim memahami apa yang perlu dikerjakan.
+          - generic [ref=e23]:
+            - link "Mulai dengan NuraERP" [ref=e24] [cursor=pointer]:
+              - /url: /register
+            - link "Lihat modul NuraERP" [ref=e27] [cursor=pointer]:
+              - /url: /products
+          - list [ref=e28]:
+            - listitem [ref=e29]:
+              - generic [ref=e32]: Modul mengikuti kebutuhan dan paket bisnis
+            - listitem [ref=e33]:
+              - generic [ref=e36]: Akses tim mengikuti peran dan izin
+            - listitem [ref=e37]:
+              - generic [ref=e40]: Konteks outlet yang lebih terarah
+        - region "Pratinjau workspace" [ref=e42]:
+          - generic [ref=e43]:
+            - paragraph [ref=e44]: Area kerja yang saling terhubung
+            - generic [ref=e45]: Multi-bisnis
+          - generic [ref=e46]:
+            - generic [ref=e52]:
+              - paragraph [ref=e53]: Penjualan & layanan
+              - paragraph [ref=e54]: Pesanan · Produk · Dapur
+            - generic [ref=e67]:
+              - paragraph [ref=e68]: Persediaan
+              - paragraph [ref=e69]: Stok · Resep · Gudang
+            - generic [ref=e74]:
+              - paragraph [ref=e75]: Keuangan
+              - paragraph [ref=e76]: Tagihan · Pembayaran · Jurnal
+            - generic [ref=e83]:
+              - paragraph [ref=e84]: Tim & outlet
+              - paragraph [ref=e85]: Outlet · Pengguna · Peran
+          - paragraph [ref=e87]: Ikuti aktivitas operasional dengan konteks outlet dan akses yang sesuai.
+      - generic [ref=e88]:
+        - generic [ref=e89]:
+          - heading "Bukan sekadar mencatat—bantu tim bergerak dengan arah yang sama." [level=2] [ref=e90]
+          - paragraph [ref=e91]: NuraERP menyatukan informasi dan aktivitas bisnis agar pekerjaan sehari-hari lebih mudah dipahami, dikoordinasikan, dan ditindaklanjuti.
+        - list [ref=e92]:
+          - listitem [ref=e93]:
+            - heading "Operasional dalam satu alur" [level=3] [ref=e94]
+            - paragraph [ref=e99]: Hubungkan produk, pesanan, dan aktivitas layanan agar tim memiliki gambaran kerja yang lebih konsisten.
+          - listitem [ref=e100]:
+            - heading "Persediaan lebih tertata" [level=3] [ref=e101]
+            - paragraph [ref=e113]: Kelola stok, bahan, gudang, supplier, dan pembelian sesuai modul yang aktif di bisnis Anda.
+          - listitem [ref=e114]:
+            - heading "Informasi untuk mengambil langkah" [level=3] [ref=e115]
+            - paragraph [ref=e119]: Gunakan ringkasan operasional dan analitik untuk memahami kondisi bisnis dari data yang tercatat.
+      - generic [ref=e121]:
+        - generic [ref=e122]:
+          - heading "Perangkat kerja untuk mengelola bisnis dengan lebih teratur." [level=2] [ref=e123]
+          - paragraph [ref=e124]: Mulai dengan fondasi operasional, lalu gunakan modul tambahan sesuai paket dan izin yang diberikan kepada tim.
+        - list [ref=e125]:
+          - listitem [ref=e126]:
+            - generic [ref=e132]:
+              - heading "Workspace bisnis yang siap digunakan" [level=3] [ref=e133]
+              - paragraph [ref=e134]: Kelola katalog, pesanan, outlet, serta pekerjaan harian di satu ruang kerja.
+          - listitem [ref=e135]:
+            - generic [ref=e140]:
+              - heading "Modul yang relevan untuk tim" [level=3] [ref=e141]
+              - paragraph [ref=e142]: Pilih cakupan persediaan, pembelian, keuangan, dan analitik sesuai paket yang tersedia.
+          - listitem [ref=e143]:
+            - generic [ref=e149]:
+              - heading "Akses berdasarkan tanggung jawab" [level=3] [ref=e150]
+              - paragraph [ref=e151]: Atur pengguna dan peran agar setiap anggota tim melihat kemampuan yang sesuai dengan izinnya.
+          - listitem [ref=e152]:
+            - generic [ref=e158]:
+              - heading "Catatan operasional yang tertata" [level=3] [ref=e159]
+              - paragraph [ref=e160]: Ikuti status, aktivitas, notifikasi, dan riwayat yang tersedia untuk membantu koordinasi.
+      - generic [ref=e162]:
+        - generic [ref=e163]:
+          - heading "Fokus pada alur, bukan kerumitan." [level=2] [ref=e164]
+          - paragraph [ref=e165]: Setiap bisnis punya cara kerja sendiri. NuraERP membantu mengorganisirnya dengan area kerja dan akses yang lebih jelas.
+          - link "Pelajari cara kerja NuraERP" [ref=e166] [cursor=pointer]:
+            - /url: /docs
+        - list [ref=e169]:
+          - listitem [ref=e170]:
+            - generic [ref=e171]:
+              - heading "Dirancang untuk pekerjaan nyata" [level=3] [ref=e172]
+              - paragraph [ref=e173]: NuraERP menghubungkan aktivitas yang saling berkaitan—dari katalog dan pesanan hingga stok dan pembelian—dalam alur yang mudah diikuti.
+          - listitem [ref=e174]:
+            - generic [ref=e175]:
+              - heading "Mulai dari kebutuhan, berkembang bertahap" [level=3] [ref=e176]
+              - paragraph [ref=e177]: Pahami paket dan modul yang tersedia, mulai dengan cakupan yang sesuai, lalu sesuaikan pilihan ketika kebutuhan operasional berubah.
+          - listitem [ref=e178]:
+            - generic [ref=e179]:
+              - heading "Konteks bisnis tetap terjaga" [level=3] [ref=e180]
+              - paragraph [ref=e181]: Workspace, outlet aktif, peran, dan izin membantu tim bekerja dengan konteks yang tepat.
+      - generic [ref=e183]:
+        - generic [ref=e184]:
+          - heading "Temukan paket dan modul untuk bisnis Anda." [level=2] [ref=e185]
+          - paragraph [ref=e186]: Tinjau harga, batas penggunaan, dan cakupan modul sebelum membuat workspace.
+        - link "Lihat harga" [ref=e187] [cursor=pointer]:
+          - /url: /pricing
+      - generic [ref=e191]:
+        - generic [ref=e192]:
+          - paragraph [ref=e193]: NuraERP
+          - paragraph [ref=e194]: Operasional bisnis dalam satu workspace.
+        - navigation "Navigasi footer" [ref=e195]:
+          - link "Produk" [ref=e196] [cursor=pointer]:
+            - /url: /products
+          - link "Harga" [ref=e197] [cursor=pointer]:
+            - /url: /pricing
+          - link "Dokumentasi" [ref=e198] [cursor=pointer]:
+            - /url: /docs
+  - button "Open Next.js Dev Tools" [ref=e204] [cursor=pointer]

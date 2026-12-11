@@ -88,10 +88,10 @@ export default function PlatformJobsPage() {
         }
       />
 
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
         <SectionHeader eyebrow="Queue state" title="BullMQ queues" />
         {queuesQuery.isPending ? (
-          <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" />
+          <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
         ) : queuesQuery.isError ? (
           <UnavailableState
             title="Queue snapshots unavailable"
@@ -156,7 +156,7 @@ export default function PlatformJobsPage() {
         )}
       </section>
 
-      <section className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
         <SectionHeader
           eyebrow="Dead-letter visibility"
           title="Recent failed jobs"

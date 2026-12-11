@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const recipeItemSchema = z.object({
-  inventoryItemId: z.string().trim().min(1, "Ingredient is required"),
+  inventoryItemId: z.string().trim().min(1, "Recipe item is required"),
   unit: z
     .string()
     .trim()
@@ -24,7 +24,7 @@ export const recipeSchema = z.object({
   productId: z.string().trim().min(1, "Product is required"),
   items: z
     .array(recipeItemSchema)
-    .min(1, "Add at least one ingredient")
+    .min(1, "Add at least one recipe item")
     .superRefine((items, context) => {
       const inventoryItemIds = new Set<string>();
       items.forEach((item, index) => {
@@ -32,7 +32,7 @@ export const recipeSchema = z.object({
           context.addIssue({
             code: "custom",
             path: [index, "inventoryItemId"],
-            message: "Each ingredient can appear only once",
+            message: "Each recipe item can appear only once",
           });
         }
         inventoryItemIds.add(item.inventoryItemId);

@@ -148,8 +148,10 @@ export class WarehouseTransferService {
             where: { id: destinationWarehouseId, tenantId },
             select: { id: true, isActive: true },
           }),
-          tx.$queryRaw<Array<{ id: string; unit: string | null }>>`
-            SELECT "id", "unit"
+          tx.$queryRaw<
+            Array<{ id: string; unit: string | null; isActive: boolean }>
+          >`
+            SELECT "id", "unit", "isActive"
             FROM "InventoryItem"
             WHERE "id" IN (${Prisma.join(
               normalizedItems.map((item) => item.inventoryItemId),
@@ -182,6 +184,11 @@ export class WarehouseTransferService {
           if (item.unit !== undefined && item.unit !== currentItem?.unit) {
             throw new ConflictException(
               'Inventory item unit changed; reload the transfer form',
+            );
+          }
+          if (!currentItem?.isActive) {
+            throw new BadRequestException(
+              'Inactive inventory items cannot be used for new transfers',
             );
           }
         }

@@ -25,8 +25,10 @@ export type AnalyticsQuery = {
 }
 
 export const analyticsKeys = {
-  summary: (tenantId: string) => ["analytics", tenantId, "summary"] as const,
-  topProducts: (tenantId: string) => ["analytics", tenantId, "top-products"] as const,
+  summary: (tenantId: string, params?: AnalyticsQuery) =>
+    ["analytics", tenantId, "summary", params ?? {}] as const,
+  topProducts: (tenantId: string, params?: AnalyticsQuery) =>
+    ["analytics", tenantId, "top-products", params ?? {}] as const,
 }
 
 function buildQueryString(params?: AnalyticsQuery) {

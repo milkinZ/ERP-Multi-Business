@@ -5,12 +5,14 @@ describe('SupplierController', () => {
   const create = jest.fn();
   const findAll = jest.fn();
   const findOne = jest.fn();
+  const findWorkspace = jest.fn();
   const update = jest.fn();
   const remove = jest.fn();
   const service = {
     create,
     findAll,
     findOne,
+    findWorkspace,
     update,
     remove,
   } as unknown as SupplierService;
@@ -47,5 +49,13 @@ describe('SupplierController', () => {
 
     expect(findAll).toHaveBeenCalledWith('tenant-a', query);
     expect(findOne).toHaveBeenCalledWith('supplier-b', 'tenant-a');
+  });
+
+  it('returns supplier workspace data with the authenticated tenant', async () => {
+    findWorkspace.mockResolvedValue({ supplier: { id: 'supplier-b' } });
+
+    await controller.findWorkspace('supplier-b', user);
+
+    expect(findWorkspace).toHaveBeenCalledWith('supplier-b', 'tenant-a');
   });
 });

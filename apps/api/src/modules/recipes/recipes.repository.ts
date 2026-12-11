@@ -7,15 +7,18 @@ import {
 } from '@nestjs/common';
 import {
   BusinessType,
+  InventoryValuationMethod,
   InventoryItemType,
   ProductStockMode,
+  RecipePublicationStatus,
+  MovingAverageScope,
 } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { BaseRepository } from '../../core/database/repositories/base.repository';
 import { PrismaService } from '../../core/database/prisma.service';
 import { RecipeAggregate } from './domain/recipe.aggregate';
 import { ListRecipesQueryDto } from './dto/list-recipes-query.dto';
-import { resolveUnitConversionFactor } from '../ingredients/unit-conversion';
+import { resolveUnitConversionFactor } from '../inventory/unit-conversion';
 
 export type RecipeWithItems = Prisma.RecipeGetPayload<{
   include: {
@@ -173,7 +176,10 @@ export class RecipesRepository extends BaseRepository {
 
         await tx.recipe.update({
           where: { id: recipe.id },
-          data: { revision: { increment: 1 } },
+          data: {
+            revision: { increment: 1 },
+            publicationStatus: RecipePublicationStatus.DRAFT,
+          },
         });
         await tx.recipeItem.deleteMany({ where: { recipeId: recipe.id } });
         await tx.recipeItem.createMany({
@@ -207,6 +213,438 @@ export class RecipesRepository extends BaseRepository {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+  }
+
+  async duplicateRecipe(data: {
+    tenantId: string;
+    userId: string;
+    productId: string;
+    targetProductId: string;
+  }) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.assertCafeTenant(tx, data.tenantId);
+        const [sourceRow] = await tx.$queryRaw<
+          Array<{ id: string; isActive: boolean }>
+        >`
+          SELECT "id", "isActive"
+          FROM "Recipe"
+          WHERE "productId" = ${data.productId}
+            AND "tenantId" = ${data.tenantId}
+          FOR UPDATE
+        `;
+        if (!sourceRow) throw new NotFoundException('Recipe not found');
+        if (!sourceRow.isActive) {
+          throw new ConflictException('Archived recipes cannot be duplicated');
+        }
+
+        const [targetProduct] = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id"
+          FROM "Product"
+          WHERE "id" = ${data.targetProductId}
+            AND "tenantId" = ${data.tenantId}
+            AND "isActive" = true
+          FOR UPDATE
+        `;
+        if (!targetProduct) {
+          throw new NotFoundException('Target product not found');
+        }
+        const existingTargetRecipe = await tx.recipe.findFirst({
+          where: {
+            productId: data.targetProductId,
+            tenantId: data.tenantId,
+          },
+          select: { id: true },
+        });
+        if (existingTargetRecipe) {
+          throw new ConflictException(
+            'Target product already has a recipe; existing recipes are never overwritten',
+          );
+        }
+
+        const source = await tx.recipe.findFirst({
+          where: {
+            id: sourceRow.id,
+            tenantId: data.tenantId,
+            isActive: true,
+          },
+          include: { RecipeItem: true },
+        });
+        if (!source || source.RecipeItem.length === 0) {
+          throw new ConflictException('Recipe has no composition to duplicate');
+        }
+        const items = await this.validateRecipeItems(
+          tx,
+          data.tenantId,
+          source.RecipeItem.map((item) => ({
+            inventoryItemId: item.inventoryItemId,
+            quantity: item.quantity,
+            unit: item.unit ?? undefined,
+          })),
+        );
+        await tx.product.update({
+          where: { id: data.targetProductId },
+          data: { stockMode: ProductStockMode.RECIPE },
+        });
+        const duplicate = await tx.recipe.create({
+          data: {
+            tenantId: data.tenantId,
+            productId: data.targetProductId,
+            RecipeItem: { create: items },
+          },
+          include: {
+            Product: true,
+            RecipeItem: { include: { InventoryItem: true } },
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            tenantId: data.tenantId,
+            userId: data.userId,
+            entity: 'Recipe',
+            entityId: duplicate.id,
+            action: 'RECIPE_DUPLICATED',
+            metadata: {
+              sourceProductId: data.productId,
+              targetProductId: data.targetProductId,
+              sourceRevision: source.revision,
+              revision: duplicate.revision,
+              ingredientCount: items.length,
+            },
+          },
+        });
+        return duplicate;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  }
+
+  async setPublicationStatus(data: {
+    tenantId: string;
+    userId: string;
+    productId: string;
+    expectedRevision: number;
+    publicationStatus: RecipePublicationStatus;
+  }) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.assertCafeTenant(tx, data.tenantId);
+        const [recipe] = await tx.$queryRaw<
+          Array<{
+            id: string;
+            revision: number;
+            isActive: boolean;
+            publicationStatus: RecipePublicationStatus;
+          }>
+        >`
+          SELECT "id", "revision", "isActive", "publicationStatus"
+          FROM "Recipe"
+          WHERE "productId" = ${data.productId}
+            AND "tenantId" = ${data.tenantId}
+          FOR UPDATE
+        `;
+        if (!recipe) throw new NotFoundException('Recipe not found');
+        if (!recipe.isActive) {
+          throw new ConflictException('Archived recipes cannot be published');
+        }
+        if (recipe.revision !== data.expectedRevision) {
+          throw new ConflictException(
+            'Recipe changed since it was loaded; reload before publishing',
+          );
+        }
+        if (recipe.publicationStatus === data.publicationStatus) {
+          throw new ConflictException(
+            `Recipe is already ${data.publicationStatus.toLowerCase()}`,
+          );
+        }
+
+        if (data.publicationStatus === RecipePublicationStatus.PUBLISHED) {
+          const current = await tx.recipe.findFirst({
+            where: { id: recipe.id, tenantId: data.tenantId },
+            include: {
+              Product: { select: { id: true, isActive: true } },
+              RecipeItem: {
+                include: {
+                  InventoryItem: {
+                    select: {
+                      id: true,
+                      tenantId: true,
+                      type: true,
+                      isActive: true,
+                      unit: true,
+                    },
+                  },
+                },
+              },
+            },
+          });
+          if (!current?.Product.isActive || current.RecipeItem.length === 0) {
+            throw new ConflictException(
+              'Only recipes for active products with a non-empty composition can be published',
+            );
+          }
+          await this.validateRecipeItems(
+            tx,
+            data.tenantId,
+            current.RecipeItem.map((item) => ({
+              inventoryItemId: item.inventoryItemId,
+              quantity: item.quantity,
+              unit: item.unit ?? undefined,
+            })),
+          );
+        }
+
+        const updated = await tx.recipe.update({
+          where: { id: recipe.id },
+          data: {
+            publicationStatus: data.publicationStatus,
+            revision: { increment: 1 },
+          },
+          include: {
+            Product: true,
+            RecipeItem: { include: { InventoryItem: true } },
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            tenantId: data.tenantId,
+            userId: data.userId,
+            entity: 'Recipe',
+            entityId: recipe.id,
+            action:
+              data.publicationStatus === RecipePublicationStatus.PUBLISHED
+                ? 'RECIPE_PUBLISHED'
+                : 'RECIPE_UNPUBLISHED',
+            metadata: {
+              productId: data.productId,
+              previousRevision: recipe.revision,
+              revision: updated.revision,
+            },
+          },
+        });
+        return updated;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  }
+
+  async estimateCost(tenantId: string, productId: string) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.assertCafeTenant(tx, tenantId);
+        const recipe = await tx.recipe.findFirst({
+          where: {
+            productId,
+            tenantId,
+            Product: { is: { tenantId } },
+          },
+          include: {
+            RecipeItem: {
+              include: {
+                InventoryItem: {
+                  select: {
+                    id: true,
+                    name: true,
+                    unit: true,
+                    valuationMethod: true,
+                    movingAverageScope: true,
+                    standardCost: true,
+                    averageUnitCost: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+        if (!recipe) throw new NotFoundException('Recipe not found');
+        const ingredientIds = [
+          ...new Set(recipe.RecipeItem.map((item) => item.inventoryItemId)),
+        ];
+        const [tenant, tenantRules, itemRules, stocks, layers] =
+          await Promise.all([
+            tx.tenant.findUnique({
+              where: { id: tenantId },
+              select: { currencyCode: true },
+            }),
+            tx.tenantUnitConversion.findMany({
+              where: { tenantId },
+              select: { fromUnit: true, toUnit: true, factor: true },
+            }),
+            tx.inventoryUnitConversion.findMany({
+              where: {
+                tenantId,
+                inventoryItemId: { in: ingredientIds },
+              },
+              select: {
+                inventoryItemId: true,
+                fromUnit: true,
+                toUnit: true,
+                factor: true,
+              },
+            }),
+            tx.inventoryStock.findMany({
+              where: {
+                InventoryItem: { tenantId, id: { in: ingredientIds } },
+              },
+              select: {
+                inventoryItemId: true,
+                quantity: true,
+                averageUnitCost: true,
+              },
+            }),
+            tx.inventoryCostLayer.findMany({
+              where: {
+                tenantId,
+                inventoryItemId: { in: ingredientIds },
+                remainingQuantity: { gt: 0 },
+              },
+              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+              select: {
+                inventoryItemId: true,
+                remainingQuantity: true,
+                unitCost: true,
+              },
+            }),
+          ]);
+
+        const lines = recipe.RecipeItem.map((item) => {
+          const ingredient = item.InventoryItem;
+          const stockUnit = ingredient.unit?.trim() ?? '';
+          const recipeUnit = item.unit?.trim() || stockUnit;
+          const factor = resolveUnitConversionFactor(recipeUnit, stockUnit, [
+            ...tenantRules,
+            ...itemRules.filter(
+              (rule) => rule.inventoryItemId === ingredient.id,
+            ),
+          ]);
+          const unitCost = this.resolveInventoryValuationUnitCost(
+            ingredient,
+            stocks,
+            layers,
+          );
+          const missingReason = !factor
+            ? 'unit_conversion_unavailable'
+            : unitCost === null
+              ? 'inventory_valuation_unavailable'
+              : null;
+          const lineCost =
+            missingReason === null
+              ? new Prisma.Decimal(item.quantity)
+                  .mul(factor!)
+                  .mul(unitCost!)
+                  .toNumber()
+              : null;
+          return {
+            inventoryItemId: ingredient.id,
+            ingredientName: ingredient.name,
+            quantity: item.quantity,
+            recipeUnit,
+            inventoryUnit: stockUnit,
+            unitCost,
+            lineCost,
+            missingReason,
+          };
+        });
+        const complete =
+          lines.length > 0 && lines.every((line) => line.lineCost !== null);
+        const total = complete
+          ? lines.reduce((sum, line) => sum + (line.lineCost ?? 0), 0)
+          : null;
+        return {
+          productId,
+          recipeId: recipe.id,
+          revision: recipe.revision,
+          basis: 'INVENTORY_VALUATION' as const,
+          currencyCode: tenant?.currencyCode ?? null,
+          isEstimate: true,
+          totalCost: total,
+          status: complete ? 'COMPLETE' : 'INCOMPLETE',
+          lines,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  private resolveInventoryValuationUnitCost(
+    ingredient: {
+      id: string;
+      valuationMethod: InventoryValuationMethod | null;
+      movingAverageScope: MovingAverageScope | null;
+      standardCost: Prisma.Decimal | null;
+      averageUnitCost: Prisma.Decimal | null;
+    },
+    stocks: Array<{
+      inventoryItemId: string;
+      quantity: number;
+      averageUnitCost: Prisma.Decimal | null;
+    }>,
+    layers: Array<{
+      inventoryItemId: string;
+      remainingQuantity: Prisma.Decimal;
+      unitCost: Prisma.Decimal;
+    }>,
+  ) {
+    if (ingredient.valuationMethod === InventoryValuationMethod.STANDARD_COST) {
+      return ingredient.standardCost?.toNumber() ?? null;
+    }
+    if (
+      ingredient.valuationMethod ===
+      InventoryValuationMethod.MOVING_WEIGHTED_AVERAGE
+    ) {
+      if (ingredient.movingAverageScope === MovingAverageScope.PER_ITEM) {
+        return ingredient.averageUnitCost?.toNumber() ?? null;
+      }
+      const itemStocks = stocks.filter(
+        (stock) =>
+          stock.inventoryItemId === ingredient.id && stock.quantity > 0,
+      );
+      if (
+        itemStocks.length === 0 ||
+        itemStocks.some((stock) => stock.averageUnitCost === null)
+      ) {
+        return null;
+      }
+      const quantity = itemStocks.reduce(
+        (sum, stock) => sum + stock.quantity,
+        0,
+      );
+      const value = itemStocks.reduce(
+        (sum, stock) =>
+          sum + stock.quantity * (stock.averageUnitCost?.toNumber() ?? 0),
+        0,
+      );
+      return quantity > 0 ? value / quantity : null;
+    }
+    if (ingredient.valuationMethod === InventoryValuationMethod.FIFO) {
+      const itemLayers = layers.filter(
+        (layer) => layer.inventoryItemId === ingredient.id,
+      );
+      const itemStocks = stocks.filter(
+        (stock) => stock.inventoryItemId === ingredient.id,
+      );
+      const stockQuantity = itemStocks.reduce(
+        (sum, stock) => sum + stock.quantity,
+        0,
+      );
+      const layerQuantity = itemLayers.reduce(
+        (sum, layer) => sum + layer.remainingQuantity.toNumber(),
+        0,
+      );
+      if (
+        stockQuantity <= 0 ||
+        Math.abs(stockQuantity - layerQuantity) > 0.000001
+      ) {
+        return null;
+      }
+      const layerValue = itemLayers.reduce(
+        (sum, layer) =>
+          sum + layer.remainingQuantity.toNumber() * layer.unitCost.toNumber(),
+        0,
+      );
+      return layerQuantity > 0 ? layerValue / layerQuantity : null;
+    }
+    return null;
   }
 
   async archiveRecipe(productId: string, tenantId: string, userId: string) {
@@ -301,9 +739,44 @@ export class RecipesRepository extends BaseRepository {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const search = query.search?.trim();
+    const sortOrder = query.sortOrder ?? (query.sortBy ? 'asc' : 'desc');
+    const sortBy = query.sortBy ?? 'createdAt';
+    if (query.ingredientId) {
+      const ingredient = await this.prisma.inventoryItem.findFirst({
+        where: {
+          id: query.ingredientId,
+          tenantId,
+          type: {
+            in: [InventoryItemType.INGREDIENT, InventoryItemType.SUPPLY],
+          },
+        },
+        select: { id: true },
+      });
+      if (!ingredient) {
+        throw new NotFoundException('Recipe inventory item not found');
+      }
+    }
     const where: Prisma.RecipeWhereInput = {
       tenantId,
-      ...(query.includeArchived ? {} : { isActive: true }),
+      ...(query.status === 'ACTIVE'
+        ? { isActive: true }
+        : query.status === 'ARCHIVED'
+          ? { isActive: false }
+          : query.status === 'ALL' || query.includeArchived
+            ? {}
+            : { isActive: true }),
+      ...(query.publicationStatus === 'DRAFT'
+        ? { publicationStatus: RecipePublicationStatus.DRAFT }
+        : query.publicationStatus === 'PUBLISHED'
+          ? { publicationStatus: RecipePublicationStatus.PUBLISHED }
+          : {}),
+      ...(query.ingredientId
+        ? {
+            RecipeItem: {
+              some: { inventoryItemId: query.ingredientId },
+            },
+          }
+        : {}),
       Product: {
         is: {
           tenantId,
@@ -328,6 +801,7 @@ export class RecipesRepository extends BaseRepository {
           createdAt: true,
           updatedAt: true,
           revision: true,
+          publicationStatus: true,
           isActive: true,
           archivedAt: true,
           Product: {
@@ -340,7 +814,16 @@ export class RecipesRepository extends BaseRepository {
           },
           _count: { select: { RecipeItem: true } },
         },
-        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [
+          sortBy === 'productName'
+            ? { Product: { name: sortOrder } }
+            : sortBy === 'sku'
+              ? { Product: { sku: sortOrder } }
+              : sortBy === 'ingredientCount'
+                ? { RecipeItem: { _count: sortOrder } }
+                : { createdAt: sortOrder },
+          { id: 'asc' },
+        ],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -368,12 +851,14 @@ export class RecipesRepository extends BaseRepository {
       where: {
         id: inventoryItemId,
         tenantId,
-        type: InventoryItemType.INGREDIENT,
+        type: {
+          in: [InventoryItemType.INGREDIENT, InventoryItemType.SUPPLY],
+        },
       },
       select: { id: true },
     });
     if (!inventoryItem) {
-      throw new NotFoundException('Ingredient inventory item not found');
+      throw new NotFoundException('Recipe inventory item not found');
     }
 
     const page = query.page ?? 1;
@@ -382,7 +867,12 @@ export class RecipesRepository extends BaseRepository {
     const where: Prisma.RecipeItemWhereInput = {
       inventoryItemId,
       InventoryItem: {
-        is: { tenantId, type: InventoryItemType.INGREDIENT },
+        is: {
+          tenantId,
+          type: {
+            in: [InventoryItemType.INGREDIENT, InventoryItemType.SUPPLY],
+          },
+        },
       },
       Recipe: {
         is: {
@@ -469,14 +959,16 @@ export class RecipesRepository extends BaseRepository {
       where: {
         id: { in: items.map((item) => item.inventoryItemId) },
         tenantId,
-        type: InventoryItemType.INGREDIENT,
+        type: {
+          in: [InventoryItemType.INGREDIENT, InventoryItemType.SUPPLY],
+        },
         isActive: true,
       },
       select: { id: true, unit: true },
     });
     if (inventoryItems.length !== items.length) {
       throw new BadRequestException(
-        'Recipe ingredients must be active ingredients owned by this tenant',
+        'Recipe items must be active ingredients or supplies owned by this tenant',
       );
     }
 
@@ -503,7 +995,7 @@ export class RecipesRepository extends BaseRepository {
       );
       if (!inventoryItem?.unit?.trim()) {
         throw new BadRequestException(
-          `Ingredient ${item.inventoryItemId} must have a stock unit configured`,
+          `Recipe item ${item.inventoryItemId} must have a stock unit configured`,
         );
       }
 

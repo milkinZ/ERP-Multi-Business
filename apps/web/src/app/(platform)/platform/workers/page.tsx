@@ -105,10 +105,10 @@ export default function PlatformWorkersPage() {
           />
         ) : null}
         {workersQuery.isPending ? (
-          <div className="mt-4 h-32 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+          <div className="mt-4 h-32 animate-pulse rounded-xl bg-[var(--muted)]" />
         ) : null}
         {workersQuery.data?.length === 0 ? (
-          <p className="mt-4 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 text-sm text-[var(--muted-foreground)]">
+          <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 text-sm text-[var(--muted-foreground)]">
             No worker heartbeats have been recorded.
           </p>
         ) : null}
@@ -116,7 +116,7 @@ export default function PlatformWorkersPage() {
           {workersQuery.data?.map((worker) => (
             <article
               key={worker.id}
-              className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5"
+              className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -170,10 +170,10 @@ export default function PlatformWorkersPage() {
           />
         ) : null}
         {jobExecutionsQuery.isPending ? (
-          <div className="mt-4 h-32 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+          <div className="mt-4 h-32 animate-pulse rounded-xl bg-[var(--muted)]" />
         ) : null}
         {jobExecutionsQuery.data?.data.length === 0 ? (
-          <p className="mt-4 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 text-sm text-[var(--muted-foreground)]">
+          <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 text-sm text-[var(--muted-foreground)]">
             No job execution attempts have been recorded.
           </p>
         ) : null}
@@ -181,7 +181,7 @@ export default function PlatformWorkersPage() {
           {jobExecutionsQuery.data?.data.map((job) => (
             <article
               key={job.id}
-              className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5"
+              className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -231,8 +231,8 @@ export default function PlatformWorkersPage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--primary)]">
+      <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--primary)]">
           Supported visibility
         </p>
         <h2 className="mt-2 text-xl font-semibold text-[var(--foreground)]">

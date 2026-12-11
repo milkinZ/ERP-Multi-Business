@@ -110,7 +110,7 @@ export default function PlatformSettingsPage() {
         </p>
       ) : null}
       {query.isPending ? (
-        <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" />
+        <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
       ) : query.isError ? (
         <UnavailableState
           title="Platform settings unavailable"
@@ -126,7 +126,7 @@ export default function PlatformSettingsPage() {
           description="The platform settings API returned no allowlisted settings."
         />
       ) : (
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Allowlisted configuration"
             title="Platform defaults"
@@ -206,7 +206,7 @@ export default function PlatformSettingsPage() {
                     >
                       {mutation.isPending &&
                       mutation.variables?.key === setting.key
-                        ? "Saving..."
+                        ? "Saving…"
                         : "Save"}
                     </button>
                   ) : (

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { InventoryValuationMethod, MovingAverageScope } from '@prisma/client';
 import { BaseRepository } from '../../core/database/repositories/base.repository';
 import { PrismaService } from '../../core/database/prisma.service';
 import {
@@ -252,6 +253,220 @@ export class WarehouseRepository extends BaseRepository {
         total,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+  async getAnalytics(warehouseId: string, tenantId: string) {
+    const warehouse = await this.prisma.warehouse.findFirst({
+      where: { id: warehouseId, tenantId },
+      select: { id: true },
+    });
+    if (!warehouse) {
+      throw new NotFoundException('Warehouse not found');
+    }
+
+    const [stocks, movementGroups] = await Promise.all([
+      this.prisma.inventoryStock.findMany({
+        where: { warehouseId, InventoryItem: { tenantId } },
+        select: {
+          quantity: true,
+          InventoryItem: { select: { unit: true } },
+        },
+      }),
+      this.prisma.inventoryMovement.groupBy({
+        by: ['type'],
+        where: { tenantId, warehouseId },
+        _count: { _all: true },
+        _max: { createdAt: true },
+      }),
+    ]);
+
+    const quantitiesByUnit = new Map<string, number>();
+    for (const stock of stocks) {
+      const unit = stock.InventoryItem.unit?.trim() || 'Unspecified';
+      quantitiesByUnit.set(
+        unit,
+        (quantitiesByUnit.get(unit) ?? 0) + stock.quantity,
+      );
+    }
+
+    const movementCount = movementGroups.reduce(
+      (total, group) => total + group._count._all,
+      0,
+    );
+    const lastMovementAt = movementGroups.reduce<Date | null>(
+      (latest, group) =>
+        group._max.createdAt && (!latest || group._max.createdAt > latest)
+          ? group._max.createdAt
+          : latest,
+      null,
+    );
+
+    return {
+      stockItemCount: stocks.filter((stock) => stock.quantity > 0).length,
+      quantitiesByUnit: [...quantitiesByUnit]
+        .map(([unit, quantity]) => ({ unit, quantity }))
+        .sort((left, right) => left.unit.localeCompare(right.unit)),
+      movementCount,
+      lastMovementAt,
+      movementsByType: movementGroups
+        .map((group) => ({ type: group.type, count: group._count._all }))
+        .sort((left, right) => left.type.localeCompare(right.type)),
+    };
+  }
+
+  async getValuation(warehouseId: string, tenantId: string) {
+    const warehouse = await this.prisma.warehouse.findFirst({
+      where: { id: warehouseId, tenantId },
+      select: { id: true },
+    });
+    if (!warehouse) {
+      throw new NotFoundException('Warehouse not found');
+    }
+
+    const stocks = await this.prisma.inventoryStock.findMany({
+      where: { warehouseId, InventoryItem: { tenantId } },
+      select: {
+        quantity: true,
+        averageUnitCost: true,
+        InventoryItem: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            unit: true,
+            valuationMethod: true,
+            movingAverageScope: true,
+            standardCost: true,
+            averageUnitCost: true,
+          },
+        },
+      },
+    });
+    const itemIds = stocks.map((stock) => stock.InventoryItem.id);
+    const [reservations, layers, tenant] = await Promise.all([
+      this.prisma.inventoryMovement.findMany({
+        where: {
+          tenantId,
+          warehouseId,
+          referenceType: 'ORDER_RESERVATION',
+          inventoryItemId: { in: itemIds },
+        },
+        select: { inventoryItemId: true, quantity: true },
+      }),
+      itemIds.length
+        ? this.prisma.inventoryCostLayer.findMany({
+            where: { tenantId, warehouseId, inventoryItemId: { in: itemIds } },
+            select: {
+              inventoryItemId: true,
+              remainingQuantity: true,
+              unitCost: true,
+            },
+          })
+        : Promise.resolve([]),
+      this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { currencyCode: true },
+      }),
+    ]);
+
+    const reservedByItem = new Map<string, number>();
+    for (const reservation of reservations) {
+      reservedByItem.set(
+        reservation.inventoryItemId,
+        (reservedByItem.get(reservation.inventoryItemId) ?? 0) +
+          reservation.quantity,
+      );
+    }
+    const layersByItem = new Map<
+      string,
+      { quantity: Prisma.Decimal; value: Prisma.Decimal }
+    >();
+    for (const layer of layers) {
+      const current = layersByItem.get(layer.inventoryItemId) ?? {
+        quantity: new Prisma.Decimal(0),
+        value: new Prisma.Decimal(0),
+      };
+      current.quantity = current.quantity.add(layer.remainingQuantity);
+      current.value = current.value.add(
+        layer.remainingQuantity.mul(layer.unitCost),
+      );
+      layersByItem.set(layer.inventoryItemId, current);
+    }
+
+    const items = stocks.map((stock) => {
+      const item = stock.InventoryItem;
+      const quantity = stock.quantity + (reservedByItem.get(item.id) ?? 0);
+      const decimalQuantity = new Prisma.Decimal(quantity);
+      let inventoryValue: Prisma.Decimal | null = null;
+      if (item.valuationMethod === InventoryValuationMethod.FIFO) {
+        const layersForItem = layersByItem.get(item.id) ?? {
+          quantity: new Prisma.Decimal(0),
+          value: new Prisma.Decimal(0),
+        };
+        inventoryValue = layersForItem.quantity.eq(decimalQuantity)
+          ? layersForItem.value
+          : null;
+      } else if (
+        item.valuationMethod ===
+        InventoryValuationMethod.MOVING_WEIGHTED_AVERAGE
+      ) {
+        const unitCost =
+          item.movingAverageScope === MovingAverageScope.PER_ITEM
+            ? item.averageUnitCost
+            : stock.averageUnitCost;
+        inventoryValue =
+          unitCost !== null
+            ? decimalQuantity.mul(unitCost)
+            : quantity === 0
+              ? new Prisma.Decimal(0)
+              : null;
+      } else if (
+        item.valuationMethod === InventoryValuationMethod.STANDARD_COST
+      ) {
+        inventoryValue =
+          item.standardCost !== null
+            ? decimalQuantity.mul(item.standardCost)
+            : quantity === 0
+              ? new Prisma.Decimal(0)
+              : null;
+      }
+
+      return {
+        inventoryItemId: item.id,
+        code: item.code,
+        name: item.name,
+        quantity,
+        unit: item.unit,
+        valuationMethod: item.valuationMethod,
+        inventoryValue: inventoryValue?.toString() ?? null,
+      };
+    });
+    const valuedItemCount = items.filter(
+      (item) => item.inventoryValue !== null,
+    ).length;
+    const totalValue =
+      valuedItemCount === items.length
+        ? items.reduce(
+            (total, item) =>
+              total.add(item.inventoryValue ?? new Prisma.Decimal(0)),
+            new Prisma.Decimal(0),
+          )
+        : null;
+
+    return {
+      currencyCode: tenant?.currencyCode ?? null,
+      status:
+        items.length === 0
+          ? 'NO_STOCK'
+          : valuedItemCount === items.length
+            ? 'VALUED'
+            : 'INCOMPLETE',
+      stockItemCount: items.length,
+      valuedItemCount,
+      unvaluedItemCount: items.length - valuedItemCount,
+      totalValue: totalValue?.toString() ?? null,
+      items,
     };
   }
 

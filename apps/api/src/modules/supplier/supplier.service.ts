@@ -96,6 +96,14 @@ export class SupplierService {
     return supplier;
   }
 
+  async findWorkspace(id: string, tenantId: string) {
+    const workspace = await this.supplierRepository.findWorkspace(id, tenantId);
+    if (!workspace) {
+      throw new BadRequestException('Supplier not found');
+    }
+    return workspace;
+  }
+
   async update(
     id: string,
     tenantId: string,

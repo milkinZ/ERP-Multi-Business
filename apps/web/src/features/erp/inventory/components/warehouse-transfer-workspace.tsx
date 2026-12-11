@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "@/lib/api/client";
@@ -14,7 +15,6 @@ import {
   cancelWarehouseTransfer,
   createWarehouseTransfer,
   getAllInventoryItems,
-  getWarehouseTransfer,
   getWarehouseTransfers,
   inventoryKeys,
   receiveWarehouseTransfer,
@@ -152,74 +152,6 @@ function confirmedRejection(error: unknown) {
   );
 }
 
-function TransferReceiptHistory({ transferId }: { transferId: string }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const token = useAuthStore((state) => state.accessToken);
-  const session = useAuthStore((state) => state.session);
-  const tenantId = session?.tenantId;
-  const query = useQuery({
-    queryKey: tenantId
-      ? inventoryKeys.transfer(tenantId, transferId)
-      : ["inventory-transfers", "unauthenticated", transferId],
-    queryFn: () => getWarehouseTransfer(token as string, transferId),
-    enabled: Boolean(isOpen && token && tenantId),
-    staleTime: 15_000,
-  });
-
-  return (
-    <div className="mt-4">
-      <button
-        type="button"
-        onClick={() => setIsOpen((current) => !current)}
-        className="text-sm font-semibold text-primary"
-      >
-        {isOpen ? "Hide receipt history" : "Show receipt history"}
-      </button>
-      {isOpen ? (
-        query.isPending ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading receipt history...
-          </p>
-        ) : query.isError ? (
-          <p role="alert" className="mt-2 text-sm text-destructive">
-            Unable to load receipt history for this transfer.
-          </p>
-        ) : query.data?.Receipts?.length ? (
-          <div className="mt-3 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Receipt history
-            </p>
-            {query.data.Receipts.map((receipt) => (
-              <div
-                key={receipt.id}
-                className="rounded-xl border border-border p-3 text-sm"
-              >
-                <p>
-                  {new Date(receipt.createdAt).toLocaleString()} ·{" "}
-                  {receipt.CreatedBy?.email ?? "User"}
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  {receipt.Items.map(
-                    (item) =>
-                      `${item.InventoryItem?.name ?? item.inventoryItemId}: +${item.receivedQuantity}`,
-                  ).join(", ")}
-                </p>
-                {receipt.note ? (
-                  <p className="mt-1 text-muted-foreground">{receipt.note}</p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-muted-foreground">
-            No receipt has been recorded for this transfer.
-          </p>
-        )
-      ) : null}
-    </div>
-  );
-}
-
 export function WarehouseTransferWorkspace() {
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
@@ -227,6 +159,13 @@ export function WarehouseTransferWorkspace() {
   const canRead = hasPermission(session, "inventory.read");
   const canAdjust = hasPermission(session, "inventory.adjust");
   const queryClient = useQueryClient();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [transferPage, setTransferPage] = useState(1);
+  const [transferPageSize, setTransferPageSize] = useState(10);
+  const [transferSearch, setTransferSearch] = useState("");
+  const [transferStatus, setTransferStatus] = useState<
+    WarehouseTransfer["status"] | ""
+  >("");
   const [sourceWarehouseId, setSourceWarehouseId] = useState("");
   const [destinationWarehouseId, setDestinationWarehouseId] = useState("");
   const [lines, setLines] = useState<DraftLine[]>([
@@ -249,10 +188,16 @@ export function WarehouseTransferWorkspace() {
 
   const transfersQuery = useQuery({
     queryKey: tenantId
-      ? inventoryKeys.transfers(tenantId)
+      ? [...inventoryKeys.transfers(tenantId), transferPage, transferPageSize]
       : ["inventory-transfers", "unauthenticated"],
-    queryFn: () => getWarehouseTransfers(token as string),
+    queryFn: () =>
+      getWarehouseTransfers(
+        token as string,
+        (transferPage - 1) * transferPageSize,
+        transferPageSize,
+      ),
     enabled: Boolean(token && tenantId && canRead),
+    placeholderData: (previousData) => previousData,
     staleTime: 15_000,
   });
   const inventoryQuery = useQuery({
@@ -260,7 +205,7 @@ export function WarehouseTransferWorkspace() {
       ? inventoryKeys.all(tenantId)
       : ["inventory", "unauthenticated"],
     queryFn: () => getAllInventoryItems(token as string),
-    enabled: Boolean(token && tenantId && canRead && canAdjust),
+    enabled: Boolean(token && tenantId && canRead && canAdjust && isCreateOpen),
     staleTime: 30_000,
   });
   const warehousesQuery = useQuery({
@@ -268,7 +213,7 @@ export function WarehouseTransferWorkspace() {
       ? warehouseKeys.all(tenantId)
       : ["warehouses", "unauthenticated"],
     queryFn: () => getWarehouses(token as string),
-    enabled: Boolean(token && tenantId && canRead && canAdjust),
+    enabled: Boolean(token && tenantId && canRead && canAdjust && isCreateOpen),
     staleTime: 30_000,
   });
   const createStorageKey = tenantId
@@ -276,7 +221,7 @@ export function WarehouseTransferWorkspace() {
     : null;
 
   useEffect(() => {
-    if (!createStorageKey) return;
+    if (!createStorageKey || !canAdjust) return;
     let stored: string | null;
     try {
       stored = window.sessionStorage.getItem(createStorageKey);
@@ -303,6 +248,7 @@ export function WarehouseTransferWorkspace() {
       return;
     }
     pendingCreateRef.current = parsed;
+    setIsCreateOpen(true);
     setPendingCreate(true);
     setSourceWarehouseId(parsed.input.sourceWarehouseId);
     setDestinationWarehouseId(parsed.input.destinationWarehouseId);
@@ -318,7 +264,7 @@ export function WarehouseTransferWorkspace() {
       "A previous transfer request may still be pending. Retry with the saved details to reuse its idempotency key.",
     );
     setUnknownResult(true);
-  }, [createStorageKey]);
+  }, [canAdjust, createStorageKey]);
 
   useEffect(() => {
     const transfers = transfersQuery.data?.data;
@@ -418,6 +364,7 @@ export function WarehouseTransferWorkspace() {
       setSourceWarehouseId("");
       setDestinationWarehouseId("");
       setTransferNote("");
+      setIsCreateOpen(false);
       setMutationError(null);
       setUnknownResult(false);
       await invalidateTransfers();
@@ -558,7 +505,7 @@ export function WarehouseTransferWorkspace() {
     );
   }
   if (transfersQuery.isPending) {
-    return <div className="h-48 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-48 animate-pulse rounded-xl bg-muted" />;
   }
   if (transfersQuery.isError) {
     return (
@@ -573,6 +520,30 @@ export function WarehouseTransferWorkspace() {
   const activeWarehouses = warehouses.filter((warehouse) => warehouse.isActive);
   const inventoryItems: InventoryItem[] = inventoryQuery.data ?? [];
   const transfers = transfersQuery.data?.data ?? [];
+  const visibleTransfers = transfers.filter((transfer) => {
+    const search = transferSearch.trim().toLowerCase();
+    const matchesSearch =
+      !search ||
+      [
+        transfer.id,
+        transfer.SourceWarehouse.name,
+        transfer.SourceWarehouse.code,
+        transfer.DestinationWarehouse.name,
+        transfer.DestinationWarehouse.code,
+        transfer.note ?? "",
+        ...transfer.Items.map(
+          (item) =>
+            `${item.InventoryItem?.name ?? ""} ${item.InventoryItem?.code ?? ""}`,
+        ),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search);
+    return (
+      matchesSearch && (!transferStatus || transfer.status === transferStatus)
+    );
+  });
+  const transferPages = Math.max(1, transfersQuery.data?.pagination.pages ?? 1);
   const isMutating =
     createMutation.isPending ||
     shipMutation.isPending ||
@@ -699,6 +670,85 @@ export function WarehouseTransferWorkspace() {
     receiptMutation.mutate({ transferId: transfer.id, ...submission });
   };
 
+  const renderReceiptForm = (transfer: WarehouseTransfer) => {
+    const receiptPending = pendingReceipts[transfer.id] ?? false;
+    return (
+      <form
+        onSubmit={(event) => submitReceipt(event, transfer)}
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_16rem_auto] lg:items-end"
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {transfer.Items.map((item) => {
+            const remaining = Math.max(
+              0,
+              item.quantity - item.receivedQuantity,
+            );
+            return (
+              <label
+                key={item.id}
+                className="text-sm font-medium text-[var(--foreground)]"
+              >
+                {item.InventoryItem?.name ?? item.inventoryItemId}{" "}
+                <span className="font-normal text-[var(--muted-foreground)]">
+                  · {remaining} remaining
+                </span>
+                <input
+                  type="number"
+                  max={remaining}
+                  step="any"
+                  value={receiptQuantities[transfer.id]?.[item.id] ?? ""}
+                  disabled={
+                    receiptPending ||
+                    isMutating ||
+                    Boolean(storageError) ||
+                    remaining <= 0
+                  }
+                  onChange={(event) =>
+                    setReceiptQuantities((current) => ({
+                      ...current,
+                      [transfer.id]: {
+                        ...current[transfer.id],
+                        [item.id]: event.target.value,
+                      },
+                    }))
+                  }
+                  className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3"
+                />
+              </label>
+            );
+          })}
+        </div>
+        <label className="text-sm font-medium text-[var(--foreground)]">
+          Receipt note
+          <input
+            maxLength={500}
+            value={receiptNotes[transfer.id] ?? ""}
+            disabled={receiptPending || isMutating || Boolean(storageError)}
+            onChange={(event) =>
+              setReceiptNotes((current) => ({
+                ...current,
+                [transfer.id]: event.target.value,
+              }))
+            }
+            className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={isMutating || Boolean(storageError)}
+          className="h-10 w-full rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+        >
+          {receiptMutation.isPending &&
+          receiptMutation.variables?.transferId === transfer.id
+            ? "Recording..."
+            : receiptPending
+              ? "Retry receipt"
+              : "Record receipt"}
+        </button>
+      </form>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {mutationError ? (
@@ -717,18 +767,48 @@ export function WarehouseTransferWorkspace() {
           {storageError}
         </p>
       ) : null}
-      {canAdjust ? (
-        <section className="rounded-3xl border border-border bg-card p-5">
+      <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--foreground)]">
+            Warehouse transfer workspace
+          </p>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            Manage stock transfers between warehouses.
+          </p>
+        </div>
+        {canAdjust ? (
+          <button
+            type="button"
+            onClick={() => setIsCreateOpen((open) => !open)}
+            aria-expanded={isCreateOpen}
+            aria-controls="warehouse-transfer-create"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
+          >
+            {isCreateOpen ? "Close form" : "New transfer"}
+          </button>
+        ) : (
+          <StatusBadge tone="neutral">Read only</StatusBadge>
+        )}
+      </div>
+      {isCreateOpen && canAdjust ? (
+        <section
+          id="warehouse-transfer-create"
+          className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
+        >
           <SectionHeader
             eyebrow="Warehouse operations"
             title="Create stock transfer"
           />
-          <p className="mb-4 text-sm text-muted-foreground">
+          <p className="mb-4 text-sm text-[var(--muted-foreground)]">
             Creating a transfer does not reserve stock. Stock is deducted
             atomically when shipped; destination stock increases as partial
             receipts are recorded.
           </p>
-          {warehousesQuery.isError || inventoryQuery.isError ? (
+          {warehousesQuery.isPending || inventoryQuery.isPending ? (
+            <p className="text-sm text-[var(--muted-foreground)]">
+              Loading warehouses and inventory items...
+            </p>
+          ) : warehousesQuery.isError || inventoryQuery.isError ? (
             <UnavailableState
               title="Transfer form unavailable"
               description="Warehouses and inventory items could not be loaded. No transfer was submitted."
@@ -747,7 +827,7 @@ export function WarehouseTransferWorkspace() {
                     onChange={(event) =>
                       setSourceWarehouseId(event.target.value)
                     }
-                    className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
+                    className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                   >
                     <option value="">Select source</option>
                     {activeWarehouses.map((warehouse) => (
@@ -768,7 +848,7 @@ export function WarehouseTransferWorkspace() {
                     onChange={(event) =>
                       setDestinationWarehouseId(event.target.value)
                     }
-                    className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
+                    className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                   >
                     <option value="">Select destination</option>
                     {activeWarehouses.map((warehouse) => (
@@ -809,7 +889,7 @@ export function WarehouseTransferWorkspace() {
                             ),
                           )
                         }
-                        className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
+                        className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                       >
                         <option value="">Select item</option>
                         {inventoryItems.map((item) => (
@@ -822,7 +902,8 @@ export function WarehouseTransferWorkspace() {
                                 entry.inventoryItemId === item.id,
                             )}
                           >
-                            {item.name} ({item.code}, {item.unit ?? "unit not set"})
+                            {item.name} ({item.code},{" "}
+                            {item.unit ?? "unit not set"})
                           </option>
                         ))}
                       </select>
@@ -847,7 +928,7 @@ export function WarehouseTransferWorkspace() {
                             ),
                           )
                         }
-                        className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
+                        className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                       />
                     </label>
                     <button
@@ -902,13 +983,13 @@ export function WarehouseTransferWorkspace() {
                     pendingCreate || isMutating || Boolean(storageError)
                   }
                   onChange={(event) => setTransferNote(event.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
+                  className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                 />
               </label>
               <button
                 type="submit"
                 disabled={isMutating || Boolean(storageError)}
-                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
                 {createMutation.isPending
                   ? "Creating transfer..."
@@ -921,200 +1002,415 @@ export function WarehouseTransferWorkspace() {
         </section>
       ) : null}
 
-      <section className="space-y-4">
-        <SectionHeader
-          eyebrow="Tenant-scoped transfer ledger"
-          title="Warehouse transfers"
-        />
-        {!transfers.length ? (
-          <EmptyState
-            title="No warehouse transfers"
-            description="Transfer requests and receipts will appear here after they are created."
-          />
+      <section
+        id="warehouse-transfer-list"
+        className="rounded-xl border border-border bg-card p-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Transfer catalog
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Review transfer status, quantities, and warehouse routes.
+            </p>
+          </div>
+          <form
+            className="flex w-full gap-2 sm:w-auto"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setTransferPage(1);
+            }}
+          >
+            <label className="sr-only" htmlFor="warehouse-transfer-search">
+              Search transfers
+            </label>
+            <input
+              id="warehouse-transfer-search"
+              value={transferSearch}
+              maxLength={100}
+              onChange={(event) => {
+                setTransferPage(1);
+                setTransferSearch(event.target.value);
+              }}
+              placeholder="Search warehouse, item, or transfer"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
+            />
+            <button
+              type="submit"
+              className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+        <div className="mt-3 grid gap-3 grid-cols-2">
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+            Status
+            <select
+              aria-label="Transfer status"
+              value={transferStatus}
+              onChange={(event) => {
+                setTransferPage(1);
+                setTransferStatus(
+                  (
+                    [
+                      "PENDING",
+                      "IN_TRANSIT",
+                      "PARTIALLY_RECEIVED",
+                      "RECEIVED",
+                      "CANCELLED",
+                    ] as const
+                  ).find((status) => status === event.target.value) ?? "",
+                );
+              }}
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+            >
+              <option value="">All statuses</option>
+              <option value="PENDING">Pending</option>
+              <option value="IN_TRANSIT">In transit</option>
+              <option value="PARTIALLY_RECEIVED">Partially received</option>
+              <option value="RECEIVED">Received</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </label>
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+            Rows per page
+            <select
+              aria-label="Transfer rows per page"
+              value={transferPageSize}
+              onChange={(event) => {
+                setTransferPage(1);
+                setTransferPageSize(Number(event.target.value));
+              }}
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {!visibleTransfers.length ? (
+          <div className="mt-4">
+            <EmptyState
+              title={
+                transferSearch || transferStatus
+                  ? "No matching transfers"
+                  : "No warehouse transfers"
+              }
+              description={
+                transferSearch || transferStatus
+                  ? "No transfers on this page match your search and status filters."
+                  : "Transfer requests and receipts will appear here after they are created."
+              }
+            />
+          </div>
         ) : (
-          transfers.map((transfer) => {
-            const canShip = canAdjust && transfer.status === "PENDING";
-            const canReceive =
-              canAdjust &&
-              (transfer.status === "IN_TRANSIT" ||
-                transfer.status === "PARTIALLY_RECEIVED");
-            const receiptPending = pendingReceipts[transfer.id] ?? false;
-            return (
-              <article
-                key={transfer.id}
-                className="rounded-3xl border border-border bg-card p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">
-                      {transfer.SourceWarehouse.name} →{" "}
-                      {transfer.DestinationWarehouse.name}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {new Date(transfer.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <StatusBadge tone={statusTone(transfer.status)}>
-                    {transfer.status}
-                  </StatusBadge>
-                </div>
-                <div className="mt-4 overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-muted text-muted-foreground">
-                      <tr>
-                        {["Item", "Shipped", "Received", "Remaining"].map(
-                          (heading) => (
-                            <th
-                              key={heading}
-                              className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
-                            >
-                              {heading}
-                            </th>
-                          ),
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {transfer.Items.map((item) => {
-                        const remaining = Math.max(
-                          0,
-                          item.quantity - item.receivedQuantity,
-                        );
-                        return (
-                          <tr key={item.id} className="border-t border-border">
-                            <td className="px-3 py-3">
-                              {item.InventoryItem?.name ?? item.inventoryItemId}
-                            </td>
-                            <td className="px-3 py-3">{item.quantity}</td>
-                            <td className="px-3 py-3">
-                              {item.receivedQuantity}
-                            </td>
-                            <td className="px-3 py-3">{remaining}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {transfer.note ? (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    {transfer.note}
-                  </p>
-                ) : null}
-                <TransferReceiptHistory transferId={transfer.id} />
-                {canShip ||
-                canReceive ||
-                (canAdjust && transfer.status === "PENDING") ? (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {canShip ? (
-                      <button
-                        type="button"
-                        disabled={isMutating || Boolean(storageError)}
-                        onClick={() => shipMutation.mutate(transfer.id)}
-                        className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                      >
-                        {shipMutation.isPending
-                          ? "Shipping..."
-                          : "Ship transfer"}
-                      </button>
-                    ) : null}
-                    {canAdjust && transfer.status === "PENDING" ? (
-                      <button
-                        type="button"
-                        disabled={isMutating || Boolean(storageError)}
-                        onClick={() => cancelMutation.mutate(transfer.id)}
-                        className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
-                    ) : null}
-                    {canReceive ? (
-                      <form
-                        onSubmit={(event) => submitReceipt(event, transfer)}
-                        className="w-full space-y-3 rounded-2xl border border-border p-4"
-                      >
-                        <p className="text-sm font-semibold">
-                          Record delivery received
-                        </p>
-                        {transfer.Items.map((item) => {
-                          const remaining = Math.max(
-                            0,
-                            item.quantity - item.receivedQuantity,
-                          );
-                          return (
-                            <label
-                              key={item.id}
-                              className="grid items-center gap-3 text-sm sm:grid-cols-[1fr_9rem]"
-                            >
-                              {item.InventoryItem?.name ?? item.inventoryItemId}{" "}
-                              · {remaining} remaining
-                              <input
-                                type="number"
-                                max={remaining}
-                                step="any"
-                                value={
-                                  receiptQuantities[transfer.id]?.[item.id] ??
-                                  ""
-                                }
-                                disabled={
-                                  receiptPending ||
-                                  isMutating ||
-                                  Boolean(storageError) ||
-                                  remaining <= 0
-                                }
-                                onChange={(event) =>
-                                  setReceiptQuantities((current) => ({
-                                    ...current,
-                                    [transfer.id]: {
-                                      ...current[transfer.id],
-                                      [item.id]: event.target.value,
-                                    },
-                                  }))
-                                }
-                                className="h-10 rounded-lg border border-border bg-background px-3"
-                              />
-                            </label>
-                          );
-                        })}
-                        <label className="block text-sm font-medium">
-                          Receipt note (optional)
-                          <input
-                            maxLength={500}
-                            value={receiptNotes[transfer.id] ?? ""}
-                            disabled={
-                              receiptPending ||
-                              isMutating ||
-                              Boolean(storageError)
-                            }
-                            onChange={(event) =>
-                              setReceiptNotes((current) => ({
-                                ...current,
-                                [transfer.id]: event.target.value,
-                              }))
-                            }
-                            className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
-                          />
-                        </label>
-                        <button
-                          type="submit"
-                          disabled={isMutating || Boolean(storageError)}
-                          className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          <>
+            <section className="mt-4 hidden overflow-hidden rounded-2xl border border-[var(--border)] md:block">
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                    <tr>
+                      {[
+                        "Route",
+                        "Items",
+                        "Requested / received",
+                        "Status",
+                        "Created",
+                        "Actions",
+                      ].map((heading) => (
+                        <th
+                          key={heading}
+                          className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
-                          {receiptMutation.isPending &&
-                          receiptMutation.variables?.transferId === transfer.id
-                            ? "Recording..."
-                            : receiptPending
-                              ? "Retry receipt"
-                              : "Record partial receipt"}
+                          {heading}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleTransfers.map((transfer) => {
+                      const canShip =
+                        canAdjust && transfer.status === "PENDING";
+                      const canReceive =
+                        canAdjust &&
+                        (transfer.status === "IN_TRANSIT" ||
+                          transfer.status === "PARTIALLY_RECEIVED");
+                      const requested = transfer.Items.reduce(
+                        (total, item) => total + item.quantity,
+                        0,
+                      );
+                      const received = transfer.Items.reduce(
+                        (total, item) => total + item.receivedQuantity,
+                        0,
+                      );
+                      return (
+                        <React.Fragment key={transfer.id}>
+                          <tr
+                            id={`transfer-${transfer.id}`}
+                            className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
+                          >
+                            <td className="px-4 py-4">
+                              <Link
+                                href={`/app/inventory/transfers/${transfer.id}`}
+                                className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]"
+                              >
+                                {transfer.SourceWarehouse.name} →{" "}
+                                {transfer.DestinationWarehouse.name}
+                              </Link>
+                              <p className="mt-1 max-w-xs truncate text-xs text-[var(--muted-foreground)]">
+                                {transfer.note ?? transfer.id}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                              {transfer.Items.length} item
+                              {transfer.Items.length === 1 ? "" : "s"}
+                              <p className="mt-1 max-w-xs truncate text-xs">
+                                {transfer.Items.map(
+                                  (item) =>
+                                    item.InventoryItem?.name ??
+                                    item.inventoryItemId,
+                                ).join(", ")}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4 font-medium text-[var(--foreground)]">
+                              {requested} / {received}
+                            </td>
+                            <td className="px-4 py-4">
+                              <StatusBadge tone={statusTone(transfer.status)}>
+                                {transfer.status.replaceAll("_", " ")}
+                              </StatusBadge>
+                            </td>
+                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                              {new Date(transfer.createdAt).toLocaleString()}
+                            </td>
+                            <td className="px-4 py-4">
+                              <div className="flex flex-wrap gap-3">
+                                <Link
+                                  href={`/app/inventory/transfers/${transfer.id}`}
+                                  className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                                >
+                                  Details
+                                </Link>
+                                {canShip ? (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      isMutating || Boolean(storageError)
+                                    }
+                                    onClick={() =>
+                                      shipMutation.mutate(transfer.id)
+                                    }
+                                    className="text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+                                  >
+                                    {shipMutation.isPending &&
+                                    shipMutation.variables === transfer.id
+                                      ? "Shipping..."
+                                      : "Ship"}
+                                  </button>
+                                ) : null}
+                                {canAdjust && transfer.status === "PENDING" ? (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      isMutating || Boolean(storageError)
+                                    }
+                                    onClick={() =>
+                                      cancelMutation.mutate(transfer.id)
+                                    }
+                                    className="text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+                                  >
+                                    Cancel
+                                  </button>
+                                ) : null}
+                                {canReceive ? (
+                                  <a
+                                    href="#"
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      document
+                                        .getElementById(
+                                          `receipt-desktop-${transfer.id}`,
+                                        )
+                                        ?.scrollIntoView({
+                                          behavior: "smooth",
+                                          block: "center",
+                                        });
+                                    }}
+                                    className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                                  >
+                                    Receive
+                                  </a>
+                                ) : null}
+                              </div>
+                            </td>
+                          </tr>
+                          {canReceive ? (
+                            <tr className="border-t border-[var(--border)] bg-[var(--muted)]/20">
+                              <td
+                                id={`receipt-desktop-${transfer.id}`}
+                                colSpan={6}
+                                className="px-4 py-4"
+                              >
+                                {renderReceiptForm(transfer)}
+                              </td>
+                            </tr>
+                          ) : null}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section className="mt-4 space-y-3 md:hidden">
+              {visibleTransfers.map((transfer) => {
+                const canShip = canAdjust && transfer.status === "PENDING";
+                const canReceive =
+                  canAdjust &&
+                  (transfer.status === "IN_TRANSIT" ||
+                    transfer.status === "PARTIALLY_RECEIVED");
+                const requested = transfer.Items.reduce(
+                  (total, item) => total + item.quantity,
+                  0,
+                );
+                const received = transfer.Items.reduce(
+                  (total, item) => total + item.receivedQuantity,
+                  0,
+                );
+                return (
+                  <article
+                    key={transfer.id}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4 transition-colors hover:border-[var(--primary)]"
+                  >
+                    <Link
+                      href={`/app/inventory/transfers/${transfer.id}`}
+                      className="block cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[var(--foreground)]">
+                            {transfer.SourceWarehouse.name} →{" "}
+                            {transfer.DestinationWarehouse.name}
+                          </p>
+                          <p className="mt-1 break-words text-xs text-[var(--muted-foreground)]">
+                            {transfer.note ?? transfer.id}
+                          </p>
+                        </div>
+                        <StatusBadge tone={statusTone(transfer.status)}>
+                          {transfer.status.replaceAll("_", " ")}
+                        </StatusBadge>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                        <span>
+                          {transfer.Items.length} item
+                          {transfer.Items.length === 1 ? "" : "s"}
+                        </span>
+                        <span className="font-medium text-[var(--foreground)]">
+                          Requested / received: {requested} / {received}
+                        </span>
+                      </div>
+                      <p className="mt-2 line-clamp-2 text-xs text-[var(--muted-foreground)]">
+                        {transfer.Items.map(
+                          (item) =>
+                            item.InventoryItem?.name ?? item.inventoryItemId,
+                        ).join(", ")}
+                      </p>
+                      <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+                        Created {new Date(transfer.createdAt).toLocaleString()}
+                      </p>
+                    </Link>
+                    <div className="mt-3 border-t border-border pt-3 flex flex-wrap gap-3">
+                      <Link
+                        href={`/app/inventory/transfers/${transfer.id}`}
+                        className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                      >
+                        Details
+                      </Link>
+                      {canShip ? (
+                        <button
+                          type="button"
+                          disabled={isMutating || Boolean(storageError)}
+                          onClick={() => shipMutation.mutate(transfer.id)}
+                          className="text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+                        >
+                          {shipMutation.isPending &&
+                          shipMutation.variables === transfer.id
+                            ? "Shipping..."
+                            : "Ship"}
                         </button>
-                      </form>
+                      ) : null}
+                      {canAdjust && transfer.status === "PENDING" ? (
+                        <button
+                          type="button"
+                          disabled={isMutating || Boolean(storageError)}
+                          onClick={() => cancelMutation.mutate(transfer.id)}
+                          className="text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      ) : null}
+                      {canReceive ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            document
+                              .getElementById(`receipt-mobile-${transfer.id}`)
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "center",
+                              })
+                          }
+                          className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                        >
+                          Receive
+                        </button>
+                      ) : null}
+                    </div>
+                    {canReceive ? (
+                      <div
+                        id={`receipt-mobile-${transfer.id}`}
+                        className="mt-4 border-t border-[var(--border)] pt-4"
+                      >
+                        {renderReceiptForm(transfer)}
+                      </div>
                     ) : null}
-                  </div>
-                ) : null}
-              </article>
-            );
-          })
+                  </article>
+                );
+              })}
+            </section>
+          </>
         )}
+        <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            {transfersQuery.data?.pagination.total ?? 0} transfers · Page{" "}
+            {transferPage} of {transferPages}
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={transferPage <= 1 || transfersQuery.isFetching}
+              onClick={() => setTransferPage((page) => page - 1)}
+              className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={
+                transferPage >= transferPages || transfersQuery.isFetching
+              }
+              onClick={() => setTransferPage((page) => page + 1)}
+              className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );

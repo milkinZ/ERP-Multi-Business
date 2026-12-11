@@ -9,10 +9,10 @@ export default function WarehousesPage() {
 	return (
 		<>
 			<PageHeader
-				eyebrow="Tenant application / infrastructure"
+				eyebrow="Tenant application / catalog"
 				title="Warehouses"
-				description="Tenant-scoped warehouse locations backed by the authenticated Warehouse API. Stock and movement state remain owned by Inventory."
-				actions={<StatusBadge tone="info">Backend-authoritative</StatusBadge>}
+				description="Warehouse management for the active tenant, including locations currently exposed by the backend API."
+				actions={<StatusBadge tone="info">Warehouse scope</StatusBadge>}
 			/>
 			<WarehouseWorkspace />
 		</>

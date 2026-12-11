@@ -31,6 +31,7 @@ export class OrdersService {
     const products = await this.ordersRepository.findProductsByIds(
       productIds,
       tenantId,
+      outletId,
     );
 
     if (products.length !== items.length) {

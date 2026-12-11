@@ -2,28 +2,30 @@
 
 import React from "react";
 import {
+  Controller,
   useFieldArray,
   type Control,
   type FieldErrors,
   type UseFormRegister,
 } from "react-hook-form";
 
-import type { Ingredient } from "@/features/erp/ingredients/api/queries";
+import type { InventoryItem } from "@/features/erp/inventory/api/queries";
 import type {
   RecipeFormInput,
   RecipeFormValues,
 } from "@/features/erp/recipes/schemas/recipe.schema";
+import { SearchableCombobox } from "@/features/erp/recipes/components/searchable-combobox";
 
 export function RecipeItemsEditor({
   control,
   register,
   errors,
-  ingredients,
+  inventoryItems,
 }: {
   control: Control<RecipeFormInput, unknown, RecipeFormValues>;
   register: UseFormRegister<RecipeFormInput>;
   errors: FieldErrors<RecipeFormInput>;
-  ingredients: Ingredient[];
+  inventoryItems: InventoryItem[];
 }) {
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
 
@@ -37,26 +39,34 @@ export function RecipeItemsEditor({
             className="rounded-2xl border border-border bg-muted/30 p-3"
           >
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto] sm:items-end">
-              <label className="block text-sm font-medium text-foreground">
-                Ingredient
-                <select
-                  {...register(`items.${index}.inventoryItemId`)}
-                  aria-invalid={Boolean(itemError?.inventoryItemId)}
-                  className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
-                >
-                  <option value="">Select ingredient</option>
-                  {ingredients.map((ingredient) => (
-                    <option key={ingredient.id} value={ingredient.id}>
-                      {ingredient.name} ({ingredient.unit})
-                    </option>
-                  ))}
-                </select>
+              <div className="text-sm font-medium text-foreground">
+                Recipe item
+                <div className="mt-2">
+                  <Controller
+                    control={control}
+                    name={`items.${index}.inventoryItemId`}
+                    render={({ field }) => (
+                      <SearchableCombobox
+                        label="Recipe item"
+                        placeholder="Select recipe item"
+                        items={inventoryItems.map((item) => ({
+                          id: item.id,
+                          label: item.name,
+                          description: `${item.code} · ${item.type} · ${item.unit ?? "no unit"}`,
+                        }))}
+                        value={field.value}
+                        onChange={field.onChange}
+                        ariaInvalid={Boolean(itemError?.inventoryItemId)}
+                      />
+                    )}
+                  />
+                </div>
                 {itemError?.inventoryItemId ? (
                   <span className="mt-1 block text-xs text-destructive">
                     {itemError.inventoryItemId.message}
                   </span>
                 ) : null}
-              </label>
+              </div>
               <label className="block text-sm font-medium text-foreground">
                 Quantity
                 <input
@@ -96,7 +106,7 @@ export function RecipeItemsEditor({
                 type="button"
                 onClick={() => remove(index)}
                 className="h-11 rounded-xl border border-border px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                aria-label={`Remove ingredient row ${index + 1}`}
+                aria-label={`Remove recipe item row ${index + 1}`}
               >
                 Remove
               </button>
@@ -109,7 +119,7 @@ export function RecipeItemsEditor({
         onClick={() => append({ inventoryItemId: "", quantity: 1 })}
         className="rounded-xl border border-dashed border-primary px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary transition hover:bg-primary/10"
       >
-        Add ingredient
+        Add recipe item
       </button>
       {typeof errors.items?.message === "string" ? (
         <p role="alert" className="text-sm text-destructive">

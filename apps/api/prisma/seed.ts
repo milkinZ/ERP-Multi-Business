@@ -439,41 +439,85 @@ async function main() {
 
     const taxSeeds = [
       {
-        code: 'ID-INPUT-TAX-11',
-        name: 'Input tax 11% (demo)',
+        code: 'ID-PPN-MASUKAN-11',
+        name: 'PPN Masukan 11%',
         kind: 'INPUT_TAX' as const,
+        transactionType: 'SUPPLIER_PURCHASE',
+        supplierTaxStatus: 'PKP',
         rate: '0.11',
         withholdingTiming: null,
       },
       {
-        code: 'ID-WHT-2',
-        name: 'Withholding 2% at payment (demo)',
+        code: 'ID-PPN-MASUKAN-11-CN',
+        name: 'PPN Masukan 11% - Nota Kredit',
+        kind: 'INPUT_TAX' as const,
+        transactionType: 'SUPPLIER_CREDIT_NOTE',
+        supplierTaxStatus: 'PKP',
+        rate: '0.11',
+        withholdingTiming: null,
+      },
+      {
+        code: 'ID-PPN-MASUKAN-11-RCN',
+        name: 'PPN Masukan 11% - Retur',
+        kind: 'INPUT_TAX' as const,
+        transactionType: 'SUPPLIER_RETURN_CREDIT_NOTE',
+        supplierTaxStatus: 'PKP',
+        rate: '0.11',
+        withholdingTiming: null,
+      },
+      {
+        code: 'ID-PPH23-2',
+        name: 'PPh Pasal 23 2%',
         kind: 'WITHHOLDING' as const,
+        transactionType: 'SUPPLIER_PURCHASE',
+        supplierTaxStatus: null,
+        rate: '0.02',
+        withholdingTiming: 'PAYMENT' as const,
+      },
+      {
+        code: 'ID-PPH23-2-CN',
+        name: 'PPh Pasal 23 2% - Nota Kredit',
+        kind: 'WITHHOLDING' as const,
+        transactionType: 'SUPPLIER_CREDIT_NOTE',
+        supplierTaxStatus: null,
+        rate: '0.02',
+        withholdingTiming: 'PAYMENT' as const,
+      },
+      {
+        code: 'ID-PPH23-2-RCN',
+        name: 'PPh Pasal 23 2% - Retur',
+        kind: 'WITHHOLDING' as const,
+        transactionType: 'SUPPLIER_RETURN_CREDIT_NOTE',
+        supplierTaxStatus: null,
         rate: '0.02',
         withholdingTiming: 'PAYMENT' as const,
       },
     ];
+    await tx.taxRule.updateMany({
+      where: {
+        tenantId,
+        code: { in: ['ID-INPUT-TAX-11', 'ID-WHT-2'] },
+      },
+      data: { isActive: false },
+    });
     for (const tax of taxSeeds) {
       await tx.taxRule.upsert({
         where: { tenantId_code: { tenantId, code: tax.code } },
         update: {
           ...tax,
           tenantId,
-          transactionType: 'SUPPLIER_PURCHASE',
-          taxCategory: 'FOOD',
-          supplierTaxStatus: 'PKP',
+          taxCategory: null,
           jurisdiction: 'ID-ID',
-          effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+          effectiveFrom: new Date('2022-01-01T00:00:00.000Z'),
+          effectiveTo: null,
           isActive: true,
         },
         create: {
           ...tax,
           tenantId,
-          transactionType: 'SUPPLIER_PURCHASE',
-          taxCategory: 'FOOD',
-          supplierTaxStatus: 'PKP',
+          taxCategory: null,
           jurisdiction: 'ID-ID',
-          effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+          effectiveFrom: new Date('2022-01-01T00:00:00.000Z'),
         },
       });
     }

@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { LoggerModule } from "nestjs-pino";
+import { maskForLogging } from "api/security-masking";
 
 import { JobExecutionHistoryService } from "./operational/job-execution-history.service";
 import { WorkerRegistryService } from "./operational/worker-registry.service";
@@ -13,7 +15,60 @@ import { NotificationDeliveryService } from "./notifications/notification-delive
 import { PlatformOperationsSignalPublisher } from "./operational/platform-operations-signal.publisher";
 
 @Module({
-  imports: [PrismaModule, QueueModule, RedisModule, SharedModule],
+  imports: [
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: process.env.LOG_LEVEL ?? "info",
+        base: {
+          service: "erp-worker",
+          environment:
+            process.env.OBSERVABILITY_ENV ??
+            process.env.NODE_ENV ??
+            "development",
+        },
+        redact: {
+          paths: [
+            "req.headers",
+            "req.url",
+            "req.body",
+            "req.remoteAddress",
+            "req.remotePort",
+            "req.id",
+            "*.email",
+            "*.phone",
+            "*.mobile",
+            "*.address",
+            "*.tenantId",
+            "*.userId",
+            "*.outletId",
+            "*.recipientId",
+            "*.requestId",
+            "*.correlationId",
+            "*.password",
+            "*.secret",
+            "*.token",
+            "*.apiKey",
+          ],
+          censor: "[REDACTED]",
+        },
+        hooks: {
+          logMethod(args, method) {
+            const message = args[1];
+            method.call(
+              this,
+              maskForLogging(args[0]),
+              typeof message === "string" ? maskForLogging(message) : message,
+              ...args.slice(2).map((value) => maskForLogging(value)),
+            );
+          },
+        },
+      },
+    }),
+    PrismaModule,
+    QueueModule,
+    RedisModule,
+    SharedModule,
+  ],
   providers: [
     NotificationDispatchProcessor,
     NotificationEmailSender,

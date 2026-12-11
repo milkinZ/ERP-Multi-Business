@@ -225,7 +225,7 @@ export default function PlatformDashboardPage() {
       </section>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader eyebrow="Tenants" title="Recent tenant records" />
           <div className="mt-4 space-y-3">
             {tenantsQuery.isPending ? (
@@ -271,7 +271,7 @@ export default function PlatformDashboardPage() {
           </div>
         </section>
 
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader
             eyebrow="Subscriptions"
             title="Subscriptions by status"
@@ -307,7 +307,7 @@ export default function PlatformDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader
             eyebrow="Invoices"
             title="Invoice amounts by status and currency"
@@ -368,7 +368,7 @@ export default function PlatformDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader eyebrow="Payment requests" title="Attempts by state" />
           {aggregateQuery.isPending ? (
             <div className="h-20 animate-pulse rounded-2xl bg-[var(--muted)]" />
@@ -401,7 +401,7 @@ export default function PlatformDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)] xl:col-span-2">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5  xl:col-span-2">
           <SectionHeader eyebrow="System health" title="Readiness signals" />
           <div className="mt-4 space-y-3">
             {healthQuery.isPending ? (

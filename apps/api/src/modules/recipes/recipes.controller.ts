@@ -26,6 +26,9 @@ import { PERMISSIONS } from '../rbac/permissions';
 import { UpdateRecipeDto } from './dto/update-recipe.dto';
 import { FeatureModuleGuard } from '../feature-flags/feature-module.guard';
 import { RequireFeatureModule } from '../subscription/plans/feature-module.decorator';
+import { DuplicateRecipeDto } from './dto/duplicate-recipe.dto';
+import { RecipePublicationDto } from './dto/recipe-publication.dto';
+import { RecipePublicationStatus } from '@prisma/client';
 
 @UseGuards(JwtAuthGuard, PermissionGuard, FeatureModuleGuard)
 @Controller('recipes')
@@ -60,6 +63,53 @@ export class RecipesController {
     );
   }
 
+  @Post(':productId/duplicate')
+  @Permissions(PERMISSIONS.RECIPE_CREATE)
+  duplicate(
+    @Param('productId') productId: string,
+    @Body() dto: DuplicateRecipeDto,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.recipesService.duplicate(
+      user.tenantId,
+      user.userId,
+      productId,
+      dto.targetProductId,
+    );
+  }
+
+  @Post(':productId/publish')
+  @Permissions(PERMISSIONS.RECIPE_UPDATE)
+  publish(
+    @Param('productId') productId: string,
+    @Body() dto: RecipePublicationDto,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.recipesService.setPublicationStatus(
+      user.tenantId,
+      user.userId,
+      productId,
+      dto.expectedRevision,
+      RecipePublicationStatus.PUBLISHED,
+    );
+  }
+
+  @Post(':productId/unpublish')
+  @Permissions(PERMISSIONS.RECIPE_UPDATE)
+  unpublish(
+    @Param('productId') productId: string,
+    @Body() dto: RecipePublicationDto,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.recipesService.setPublicationStatus(
+      user.tenantId,
+      user.userId,
+      productId,
+      dto.expectedRevision,
+      RecipePublicationStatus.DRAFT,
+    );
+  }
+
   @Delete(':productId')
   @Permissions(PERMISSIONS.RECIPE_UPDATE)
   archive(@Param('productId') productId: string, @CurrentUser() user: JwtUser) {
@@ -90,6 +140,15 @@ export class RecipesController {
       user.tenantId,
       query,
     );
+  }
+
+  @Get(':productId/cost')
+  @Permissions(PERMISSIONS.RECIPE_READ)
+  estimateCost(
+    @Param('productId') productId: string,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.recipesService.estimateCost(user.tenantId, productId);
   }
 
   @Get(':productId')

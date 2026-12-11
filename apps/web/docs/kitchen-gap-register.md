@@ -4,12 +4,13 @@ Verified against the current `apps/api` Kitchen, Orders, Recipes, Ingredients, I
 
 ## Migration and Rollout Status
 
-The repository contains 65 migrations, including
-`20261031000000_kitchen_station_routing_and_timers`. All 65 migrations were
-applied successfully to the isolated local Docker database `cafe_os_test` at
-`127.0.0.1:5433`; the Kitchen transaction/concurrency integration tests also
-passed against that database. The local development database and production
-were not used by these tests.
+The repository currently contains 86 active migrations. The earlier Kitchen
+snapshot documented 65 migrations and isolated `cafe_os_test` validation,
+including `20261031000000_kitchen_station_routing_and_timers`; that count is
+historical. Kitchen transaction/concurrency integration tests passed against
+the isolated test database used at that time. The local development database
+and production were not used by those tests, and the current production
+schema state remains unverified.
 
 ## Supported Contract
 

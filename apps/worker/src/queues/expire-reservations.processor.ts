@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
-import { Worker, type Job } from "bullmq";
+import { Worker } from "bullmq";
 import { PrismaService } from "../shared/prisma.service";
 
 import { QueueService } from "../queue/queue.service";
@@ -21,8 +21,8 @@ export class ExpireReservationsProcessor implements OnModuleDestroy {
 
     this.worker = new Worker(
       QUEUE_NAME,
-      wrapProcessor("expire-reservations", async (job: Job) => {
-        this.logger.log(`Expire reservations job started id=${job.id}`);
+      wrapProcessor("expire-reservations", async () => {
+        this.logger.log("Expire reservations job started");
 
         const cutoffDate = new Date(Date.now() - 1000 * 60 * 60 * 24);
 
@@ -38,7 +38,9 @@ export class ExpireReservationsProcessor implements OnModuleDestroy {
             `Expire reservations job completed: expired=${count}`,
           );
         } catch (err) {
-          this.logger.error("Expire reservations job failed", err as any);
+          this.logger.error(
+            `Expire reservations job failed (${err instanceof Error ? err.name : "UnknownError"})`,
+          );
           throw err;
         }
       }),

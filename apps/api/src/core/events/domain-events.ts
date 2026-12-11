@@ -7,6 +7,7 @@ export const DOMAIN_EVENTS = {
   PRODUCT_CREATED: 'product.created',
   PRODUCT_UPDATED: 'product.updated',
   PRODUCT_DELETED: 'product.deleted',
+  RECIPE_CHANGED: 'recipe.changed',
 
   // Orders / Sales
   // Legacy event names (existing behavior)
@@ -263,6 +264,23 @@ export type ProductDeletedEvent = BaseDomainEvent<
     productId: string;
     tenantId: string;
     outletId?: string | null;
+  }
+>;
+
+export type RecipeChangedEvent = BaseDomainEvent<
+  typeof DOMAIN_EVENTS.RECIPE_CHANGED,
+  {
+    tenantId: string;
+    productId: string;
+    revision: number;
+    action:
+      | 'created'
+      | 'updated'
+      | 'archived'
+      | 'restored'
+      | 'duplicated'
+      | 'published'
+      | 'unpublished';
   }
 >;
 
@@ -804,6 +822,7 @@ export type DomainEvent =
   | ProductCreatedEvent
   | ProductUpdatedEvent
   | ProductDeletedEvent
+  | RecipeChangedEvent
   | OrderCreatedEvent
   | OrderReservedEvent
   | OrderPaymentSuccessEvent

@@ -32,12 +32,13 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
   const tenantId = session?.tenantId;
+  const outletId = session?.outletId;
   const canReadProducts = hasPermission(session, "product.read");
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
   const productsQuery = useQuery({
     queryKey: tenantId
-      ? productKeys.all(tenantId)
+      ? productKeys.scoped(tenantId, outletId)
       : ["products", "unauthenticated"],
     queryFn: () => getProducts(token as string),
     enabled: Boolean(token && tenantId && canReadProducts),
@@ -111,7 +112,12 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
         }
       />
     );
-  if (!productsQuery.data?.length)
+  const products = (productsQuery.data ?? []).filter((product) =>
+    outletId
+      ? !product.outletId || product.outletId === outletId
+      : !product.outletId,
+  );
+  if (!products.length)
     return (
       <EmptyState
         title="Products are required"
@@ -119,16 +125,13 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
       />
     );
 
-  const products = productsQuery.data;
   const previewTotal = selectedItems.reduce((total, item) => {
     const product = products.find(
       (candidate) => candidate.id === item.productId,
     );
     const quantity = Number(item.quantity);
     return (
-      total +
-      (product?.price ?? 0) *
-        (Number.isFinite(quantity) ? quantity : 0)
+      total + (product?.price ?? 0) * (Number.isFinite(quantity) ? quantity : 0)
     );
   }, 0);
 

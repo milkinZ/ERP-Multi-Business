@@ -1,10 +1,27 @@
-import type { ReactNode } from "react"
-import React from "react"
+"use client";
+
+import type { ReactNode } from "react";
+import React from "react";
+import { usePathname } from "next/navigation";
+import { PreferenceSwitches } from "@/components/layout/preference-switches";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const pageOwnsPreferences =
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname.startsWith("/pricing") ||
+    pathname.startsWith("/products") ||
+    pathname.startsWith("/docs");
+
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(96,165,250,0.22),transparent_26%),linear-gradient(180deg,#edf5ff_0%,#f7faff_100%)]">
+    <div className="relative min-h-dvh bg-[var(--background)]">
+      {!pageOwnsPreferences ? (
+        <div className="absolute right-4 top-4 z-50">
+          <PreferenceSwitches />
+        </div>
+      ) : null}
       {children}
-    </main>
-  )
+    </div>
+  );
 }

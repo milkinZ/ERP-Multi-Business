@@ -22,7 +22,7 @@
 
 ## Verification Evidence (Local/Development)
 
-- Migration `20261026000000_user_role_outlet_management` is applied to local `cafe_os`; Prisma reports all 63 migrations applied.
+- Historical migration snapshot: `20261026000000_user_role_outlet_management` was applied to local `cafe_os`; Prisma reported 63 migrations at that time. The repository now contains 86 active migrations.
 - The local tenant's system Owner role was provisioned with all 78 tenant permissions after explicit user approval; no prior role or password was changed.
 - Authenticated user-role assignment was exercised through the UI/API: the test account changed from Staff to Manager and back to Staff, with both `PUT /users/:id/roles` calls returning `200`.
 - Invitation acceptance created an active Staff account with the requested role and outlet assignment; the test account was later deactivated and left inactive.

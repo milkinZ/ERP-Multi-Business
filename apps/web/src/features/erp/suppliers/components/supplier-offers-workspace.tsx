@@ -159,7 +159,7 @@ export function SupplierOffersWorkspace({
   });
 
   return (
-    <section className="mt-6 space-y-4 rounded-3xl border border-border bg-card p-5">
+    <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-5">
       <div>
         <h2 className="text-lg font-semibold">Supplier item offers</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -277,7 +277,7 @@ export function SupplierOffersWorkspace({
                     !supplier.isActive ||
                     !itemsQuery.data?.length
                   }
-                  className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
+                  className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   {createMutation.isPending ? "Saving offer..." : "Add offer"}
                 </button>

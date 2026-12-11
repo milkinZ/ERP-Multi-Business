@@ -47,6 +47,36 @@ export type WarehouseStockPage = {
   };
 };
 
+export type WarehouseAnalytics = {
+  stockItemCount: number;
+  quantitiesByUnit: Array<{ unit: string; quantity: number }>;
+  movementCount: number;
+  lastMovementAt: string | null;
+  movementsByType: Array<{ type: string; count: number }>;
+};
+
+export type WarehouseValuation = {
+  currencyCode: string | null;
+  status: "NO_STOCK" | "VALUED" | "INCOMPLETE";
+  stockItemCount: number;
+  valuedItemCount: number;
+  unvaluedItemCount: number;
+  totalValue: number | string | null;
+  items: Array<{
+    inventoryItemId: string;
+    code: string;
+    name: string;
+    quantity: number;
+    unit: string | null;
+    valuationMethod:
+      | "FIFO"
+      | "MOVING_WEIGHTED_AVERAGE"
+      | "STANDARD_COST"
+      | null;
+    inventoryValue: number | string | null;
+  }>;
+};
+
 export const warehouseKeys = {
   all: (tenantId: string) => ["warehouses", tenantId] as const,
   detail: (tenantId: string, warehouseId: string) =>
@@ -137,6 +167,26 @@ export function getWarehouseStocks(
   if (query.search) params.set("search", query.search);
   return apiRequest<WarehouseStockPage>(
     `/warehouses/${encodeURIComponent(warehouseId)}/stocks?${params.toString()}`,
+    { headers: { Authorization: ["Bearer", accessToken].join(" ") } },
+  );
+}
+
+export function getWarehouseAnalytics(
+  accessToken: string,
+  warehouseId: string,
+) {
+  return apiRequest<WarehouseAnalytics>(
+    `/warehouses/${encodeURIComponent(warehouseId)}/analytics`,
+    { headers: { Authorization: ["Bearer", accessToken].join(" ") } },
+  );
+}
+
+export function getWarehouseValuation(
+  accessToken: string,
+  warehouseId: string,
+) {
+  return apiRequest<WarehouseValuation>(
+    `/warehouses/${encodeURIComponent(warehouseId)}/valuation`,
     { headers: { Authorization: ["Bearer", accessToken].join(" ") } },
   );
 }

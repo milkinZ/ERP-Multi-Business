@@ -7,6 +7,7 @@ import {
   Histogram,
   collectDefaultMetrics,
 } from 'prom-client';
+import { timingSafeEqual } from 'node:crypto';
 
 import type { ObservabilityConfig } from '../../config/observability.config';
 
@@ -16,6 +17,8 @@ export class MetricsService implements OnModuleDestroy {
   private readonly registry = new Registry();
   private readonly enabled: boolean;
   private readonly path: string;
+  private readonly bearerToken?: string;
+  private readonly environment: string;
 
   // HTTP metrics
   readonly httpRequestDuration: Histogram<string>;
@@ -62,10 +65,13 @@ export class MetricsService implements OnModuleDestroy {
     const observability = this.config.get<ObservabilityConfig>('observability');
     this.enabled = observability?.metrics.enabled ?? true;
     this.path = observability?.metrics.path ?? '/metrics';
+    this.bearerToken = this.config.get<string>('METRICS_BEARER_TOKEN');
+    this.environment = observability?.environment ?? 'development';
 
     this.registry.setDefaultLabels({
       app: 'erp-api',
-      service: 'api',
+      service: 'erp-api',
+      environment: this.environment,
     });
 
     this.httpRequestDuration = new Histogram({
@@ -315,6 +321,17 @@ export class MetricsService implements OnModuleDestroy {
 
   isEnabled(): boolean {
     return this.enabled;
+  }
+
+  isScrapeAuthorized(authorization: string | undefined): boolean {
+    if (!this.bearerToken) return true;
+    const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) return false;
+    const expected = Buffer.from(this.bearerToken);
+    const provided = Buffer.from(token);
+    return (
+      expected.length === provided.length && timingSafeEqual(expected, provided)
+    );
   }
 
   onModuleDestroy() {

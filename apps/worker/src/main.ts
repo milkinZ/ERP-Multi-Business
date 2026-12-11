@@ -1,6 +1,7 @@
 /* Optional OpenTelemetry packages are loaded defensively at runtime. */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-require-imports */
 import { NestFactory } from "@nestjs/core";
+import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
@@ -73,8 +74,9 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create(AppModule, {
-    logger: ["error", "warn", "log"],
+    bufferLogs: true,
   });
+  app.useLogger(app.get(Logger));
 
   app.enableShutdownHooks();
   await app.init();

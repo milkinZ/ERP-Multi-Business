@@ -53,6 +53,7 @@ export type Recipe = {
   tenantId: string;
   productId: string;
   revision: number;
+  publicationStatus: "DRAFT" | "PUBLISHED";
   isActive: boolean;
   archivedAt: string | null;
   createdAt: string;
@@ -68,6 +69,7 @@ export type RecipeSummary = {
   createdAt: string;
   updatedAt: string;
   revision: number;
+  publicationStatus: "DRAFT" | "PUBLISHED";
   isActive: boolean;
   archivedAt: string | null;
   Product: Pick<RecipeProduct, "id" | "name" | "sku" | "isActive">;
@@ -89,6 +91,11 @@ export type RecipeListQuery = {
   limit: number;
   search?: string;
   includeArchived?: boolean;
+  status?: "ACTIVE" | "ARCHIVED" | "ALL";
+  publicationStatus?: "DRAFT" | "PUBLISHED" | "ALL";
+  ingredientId?: string;
+  sortBy?: "productName" | "sku" | "ingredientCount" | "createdAt";
+  sortOrder?: "asc" | "desc";
 };
 
 export type CreateRecipeInput = {
@@ -100,6 +107,31 @@ export type CreateRecipeInput = {
   }>;
 };
 
+export type RecipeCost = {
+  productId: string;
+  recipeId: string;
+  revision: number;
+  basis: "INVENTORY_VALUATION";
+  currencyCode: string | null;
+  isEstimate: true;
+  totalCost: number | null;
+  status: "COMPLETE" | "INCOMPLETE";
+  lines: Array<{
+    inventoryItemId: string;
+    ingredientName: string;
+    quantity: number;
+    recipeUnit: string;
+    inventoryUnit: string;
+    unitCost: number | null;
+    lineCost: number | null;
+    missingReason:
+      | "unit_conversion_unavailable"
+      | "standard_cost_not_configured"
+      | "inventory_valuation_unavailable"
+      | null;
+  }>;
+};
+
 export const recipeKeys = {
   list: (tenantId: string, query: RecipeListQuery) =>
     ["recipes", tenantId, "list", query] as const,
@@ -107,6 +139,8 @@ export const recipeKeys = {
     ["recipes", tenantId, "inventory-item", inventoryItemId, { page }] as const,
   byProduct: (tenantId: string, productId: string) =>
     ["recipes", tenantId, productId] as const,
+  cost: (tenantId: string, productId: string) =>
+    ["recipes", tenantId, productId, "cost"] as const,
 };
 
 export function getRecipes(accessToken: string, query: RecipeListQuery) {
@@ -116,6 +150,12 @@ export function getRecipes(accessToken: string, query: RecipeListQuery) {
   });
   if (query.search) params.set("search", query.search);
   if (query.includeArchived) params.set("includeArchived", "true");
+  if (query.status) params.set("status", query.status);
+  if (query.publicationStatus)
+    params.set("publicationStatus", query.publicationStatus);
+  if (query.ingredientId) params.set("ingredientId", query.ingredientId);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
   return apiRequest<RecipePage>(`/recipes?${params.toString()}`, {
     headers: { Authorization: ["Bearer", accessToken].join(" ") },
   });
@@ -182,6 +222,53 @@ export function restoreRecipe(accessToken: string, productId: string) {
     `/recipes/${encodeURIComponent(productId)}/restore`,
     {
       method: "POST",
+      headers: { Authorization: ["Bearer", accessToken].join(" ") },
+    },
+  );
+}
+
+export function duplicateRecipe(
+  accessToken: string,
+  productId: string,
+  targetProductId: string,
+) {
+  return apiRequest<Recipe>(
+    `/recipes/${encodeURIComponent(productId)}/duplicate`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: ["Bearer", accessToken].join(" "),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ targetProductId }),
+    },
+  );
+}
+
+export function setRecipePublication(
+  accessToken: string,
+  productId: string,
+  publicationStatus: "DRAFT" | "PUBLISHED",
+  expectedRevision: number,
+) {
+  const action = publicationStatus === "PUBLISHED" ? "publish" : "unpublish";
+  return apiRequest<Recipe>(
+    `/recipes/${encodeURIComponent(productId)}/${action}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: ["Bearer", accessToken].join(" "),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ expectedRevision }),
+    },
+  );
+}
+
+export function getRecipeCost(accessToken: string, productId: string) {
+  return apiRequest<RecipeCost>(
+    `/recipes/${encodeURIComponent(productId)}/cost`,
+    {
       headers: { Authorization: ["Bearer", accessToken].join(" ") },
     },
   );

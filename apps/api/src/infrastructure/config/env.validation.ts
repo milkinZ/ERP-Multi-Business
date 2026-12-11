@@ -51,6 +51,7 @@ export const envSchema = z
     // Observability (optional, non-blocking)
     METRICS_ENABLED: z.enum(['true', 'false']).default('true'),
     METRICS_PATH: z.string().default('/metrics'),
+    METRICS_BEARER_TOKEN: z.string().min(1).optional(),
 
     TRACE_ENABLED: z.enum(['true', 'false']).default('false'),
     TRACE_SAMPLING_RATE: z.coerce.number().min(0).max(1).optional(),
@@ -62,17 +63,82 @@ export const envSchema = z
 
     ALERTING_ENABLED: z.enum(['true', 'false']).default('false'),
     ALERT_WEBHOOK_URL: z.string().optional(),
+    ALERT_WEBHOOK_ALLOWED_HOSTS: z.string().optional(),
+    ALERT_WEBHOOK_HMAC_SECRET: z.string().min(32).optional(),
     ALERT_HIGH_ERROR_RATE_THRESHOLD: z.coerce.number().optional(),
     ALERT_HIGH_RESPONSE_TIME_MS: z.coerce.number().optional(),
     ALERT_QUEUE_BACKLOG_THRESHOLD: z.coerce.number().optional(),
     ALERT_OUTBOX_STUCK_THRESHOLD: z.coerce.number().optional(),
 
-    LOG_RETENTION_DURATION_DAYS: z.coerce.number().default(30),
-    LOG_ROTATION_PERIOD: z.string().default('daily'),
-    LOG_COMPRESSION: z.string().default('gzip'),
-    LOG_PATH: z.string().optional(),
+    OBSERVABILITY_ENV: z
+      .string()
+      .regex(/^[A-Za-z0-9_.-]{1,64}$/)
+      .optional(),
+    LOKI_URL: z.string().url().optional(),
+    LOKI_BEARER_TOKEN: z.string().min(1).optional(),
+    LOKI_TENANT_ID: z.string().min(1).optional(),
+    PROMETHEUS_URL: z.string().url().optional(),
+    PROMETHEUS_BEARER_TOKEN: z.string().min(1).optional(),
+    GRAFANA_URL: z.string().url().optional(),
   })
   .superRefine((env, context) => {
+    if (env.NODE_ENV === 'production') {
+      for (const key of [
+        'LOKI_URL',
+        'PROMETHEUS_URL',
+        'GRAFANA_URL',
+      ] as const) {
+        const value = env[key];
+        if (!value) continue;
+        const url = new URL(value);
+        if (url.protocol !== 'https:' || url.username || url.password) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${key} must use HTTPS and must not contain URL credentials in production.`,
+            path: [key],
+          });
+        }
+      }
+    }
+
+    if (env.ALERTING_ENABLED === 'true') {
+      let webhookUrl: URL | undefined;
+      try {
+        webhookUrl = env.ALERT_WEBHOOK_URL
+          ? new URL(env.ALERT_WEBHOOK_URL)
+          : undefined;
+      } catch {
+        webhookUrl = undefined;
+      }
+
+      const allowedHosts = (env.ALERT_WEBHOOK_ALLOWED_HOSTS ?? '')
+        .split(',')
+        .map((host) => host.trim().toLowerCase())
+        .filter(Boolean);
+      if (
+        !webhookUrl ||
+        webhookUrl.protocol !== 'https:' ||
+        webhookUrl.username ||
+        webhookUrl.password ||
+        !allowedHosts.includes(webhookUrl.hostname.toLowerCase())
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            'Enabled alerting requires an HTTPS webhook URL whose exact hostname is in ALERT_WEBHOOK_ALLOWED_HOSTS.',
+          path: ['ALERT_WEBHOOK_URL'],
+        });
+      }
+      if (!env.ALERT_WEBHOOK_HMAC_SECRET) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            'ALERT_WEBHOOK_HMAC_SECRET is required when external alerting is enabled.',
+          path: ['ALERT_WEBHOOK_HMAC_SECRET'],
+        });
+      }
+    }
+
     if (
       Boolean(env.XENDIT_TOKEN_ENCRYPTION_KEYS) !==
       Boolean(env.XENDIT_TOKEN_ENCRYPTION_ACTIVE_KEY_VERSION)

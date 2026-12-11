@@ -8,13 +8,11 @@ replacement `20261012000000_initial_baseline` is retained under
 `prisma/retired-experimental-migrations/20261012/` because applying that
 fresh-schema baseline to a database with the original history would be unsafe.
 
-The repository currently contains 80 active migrations. On 2026-11-04, the
-local `cafe_os` database at `127.0.0.1:5432` was explicitly reset and all 71
-migrations present at that time were applied. That historical local result
-does not establish the current database migration status, production
-deployment, or schema drift. Earlier rehearsal notes in this document refer
-to older migration counts and are historical. Migration status verifies
-migration history, not a schema-diff comparison.
+The repository currently contains 86 active migration directories (snapshot
+2026-11-26). Earlier counts of 62, 65, 71, or 80 migrations and local
+results at those historical points do not establish the current database
+migration status, production deployment, or schema drift. Migration status
+verifies migration history, not a schema-diff comparison.
 
 Do not infer production rollout approval or post-deployment health from a
 local migration-status result. Before a production deployment, review every

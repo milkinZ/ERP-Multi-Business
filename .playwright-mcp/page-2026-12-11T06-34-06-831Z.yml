@@ -1,0 +1,3 @@
+- generic [active] [ref=f5e1]:
+  - generic [ref=f5e2]: Restoring your session...
+  - button "Open Next.js Dev Tools" [ref=f5e8] [cursor=pointer]

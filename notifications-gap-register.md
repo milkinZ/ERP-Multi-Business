@@ -23,14 +23,15 @@ Verified backend contract in the repo:
 
 ### BACKEND CONTRACT GAP
 - No notification detail endpoint exists in the current controller.
-- No notification preferences API exists in the current backend module.
+- Notification preferences are implemented through `GET/PUT /notifications/preferences` and persisted per user/tenant/category/channel.
 - No typed notification enum is enforced at the database layer; the model uses `type: String`.
 - No `notification.*` permission constants exist in the RBAC registry.
 
 ### FRONTEND GAP
 - The `/app/notifications` page, ERP navigation item, query layer, and list/read/delete actions are implemented against the verified endpoints.
 - Pagination metadata is not surfaced as list navigation controls; the UI currently consumes the returned notification data only.
-- No detail or preference-management UI exists because those backend contracts are absent.
+- The notification workspace includes category/channel preference management backed by the preferences API.
+- No notification detail UI exists because the detail endpoint is absent.
 
 ### REALTIME GAP
 - No WebSocket gateway or notification event stream is present in the backend code searched in this repo.

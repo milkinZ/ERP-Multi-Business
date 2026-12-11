@@ -75,6 +75,60 @@ export type SupplierItemOfferPage = {
   };
 };
 
+export type SupplierWorkspaceSummary = {
+  supplier: {
+    id: string;
+    name: string;
+    isActive: boolean;
+    tenantId: string;
+  };
+  purchaseOrderHistory: {
+    data: Array<{
+      id: string;
+      poNumber: string;
+      status: string;
+      totalAmount: number;
+      currencyCode: string | null;
+      createdAt: string;
+      expectedDeliveryDate: string | null;
+      completedAt: string | null;
+      receivedAt: string | null;
+    }>;
+    pagination: { total: number; take: number; hasMore: boolean };
+  };
+  spend: {
+    currencyCode: string | null;
+    purchaseOrderTotal: string;
+    invoiceGross: string;
+    paidAmount: string;
+    creditAmount: string;
+  };
+  balances: {
+    currencyCode: string | null;
+    openInvoices: number;
+    overdueInvoices: number;
+    outstandingBalance: string;
+  };
+  performance: {
+    totalOrders: number;
+    completedOrders: number;
+    openOrders: number;
+    cancelledOrders: number;
+    onTimeDeliveryRate: number | null;
+    receiptCompletionRate: number | null;
+  };
+  inventory: Array<{
+    inventoryItemId: string;
+    code: string | null;
+    name: string | null;
+    unit: string | null;
+    isActive: boolean;
+    orderedQuantity: number;
+    receivedQuantity: number;
+    stockQuantity: number;
+  }>;
+};
+
 export const supplierKeys = {
   all: (tenantId: string) => ["suppliers", tenantId] as const,
   list: (tenantId: string, query: SupplierListQuery) =>
@@ -130,6 +184,13 @@ export async function getSupplier(accessToken: string, supplierId: string) {
     },
   );
   return normalizeSupplier(response);
+}
+
+export function getSupplierWorkspace(accessToken: string, supplierId: string) {
+  return apiRequest<SupplierWorkspaceSummary>(
+    `/suppliers/${encodeURIComponent(supplierId)}/workspace`,
+    { headers: authHeaders(accessToken) },
+  );
 }
 
 export async function createSupplier(

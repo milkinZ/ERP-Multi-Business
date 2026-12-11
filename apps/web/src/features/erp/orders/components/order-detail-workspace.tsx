@@ -149,7 +149,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
 
   if (query.isPending)
     return (
-      <div className="h-64 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+      <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />
     );
   if (query.isError)
     return (
@@ -201,7 +201,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
         ].map(([label, amount]) => (
           <div
             key={label}
-            className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5"
+            className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
           >
             <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
               {label}
@@ -211,7 +211,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
             </p>
           </div>
         ))}
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
             Payment status
           </p>
@@ -221,7 +221,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           </p>
         </div>
       </div>
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold">Order actions</p>
@@ -237,7 +237,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
                 type="button"
                 onClick={() => setPaymentOpen((open) => !open)}
                 disabled={busy}
-                className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
                 {paymentOpen ? "Close payment" : "Record payment"}
               </button>
@@ -307,7 +307,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           </p>
         ) : null}
       </section>
-      <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--panel)]">
+      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
         <div className="border-b border-[var(--border)] p-5">
           <h2 className="text-xl font-semibold">Order items</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">

@@ -25,7 +25,6 @@ const managerPermissionPrefixes = [
   'analytics.',
   'kitchen.',
   'recipe.',
-  'ingredient.',
   'warehouse.',
   'supplier.',
   'stock.',

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   EmptyState,
@@ -25,12 +25,19 @@ import {
   warehouseKeys,
 } from "@/features/erp/warehouses/api/queries";
 import { PurchaseOrderForm } from "@/features/erp/purchase-orders/components/purchase-order-form";
-import { PurchasePriceVarianceReport } from "@/features/erp/purchase-orders/components/purchase-price-variance-report";
 import {
+  cancelPurchaseOrder,
   getPurchaseOrders,
   purchaseOrderKeys,
+  type PurchaseOrder,
   type PurchaseOrderStatus,
+  updatePurchaseOrderStatus,
 } from "@/features/erp/purchase-orders/api/queries";
+import {
+  cancellablePurchaseOrderStatuses,
+  purchaseOrderStatusTransitions,
+  purchaseOrderTransitionLabel,
+} from "@/features/erp/purchase-orders/purchase-order-lifecycle";
 import { hasPermission } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -44,7 +51,6 @@ const statuses: PurchaseOrderStatus[] = [
   "REJECTED",
   "CANCELLED",
 ];
-
 function statusTone(status: PurchaseOrderStatus) {
   if (status === "COMPLETED" || status === "RECEIVED")
     return "success" as const;
@@ -68,16 +74,23 @@ function formatAmount(value: number, currencyCode?: string | null) {
 
 export function PurchaseOrderWorkspace() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
   const tenantId = session?.tenantId;
   const canRead = hasPermission(session, "purchase_order.read");
   const canCreate = hasPermission(session, "purchase_order.create");
+  const canUpdate = hasPermission(session, "purchase_order.update");
+  const canTransition =
+    hasPermission(session, "purchase_order.approve") &&
+    hasPermission(session, "purchase_order.receive");
+  const canReceive = hasPermission(session, "purchase_order.receive");
   const canReadSuppliers = hasPermission(session, "supplier.read");
   const canReadWarehouses = hasPermission(session, "warehouse.read");
   const canReadInventory = hasPermission(session, "inventory.read");
   const [status, setStatus] = useState<PurchaseOrderStatus | "">("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -88,7 +101,8 @@ export function PurchaseOrderWorkspace() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const pageSize = 20;
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   const filters = {
     ...(status ? { status } : {}),
     ...(search ? { search } : {}),
@@ -132,6 +146,59 @@ export function PurchaseOrderWorkspace() {
     enabled: Boolean(token && tenantId && canRead && !invalidDateRange),
     staleTime: 30_000,
   });
+  const statusMutation = useMutation({
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      poNumber: string;
+      status: PurchaseOrderStatus;
+    }) => {
+      if (!token) throw new Error("Authentication required");
+      return updatePurchaseOrderStatus(token, id, status);
+    },
+    retry: 0,
+    onSuccess: async (_, { poNumber, status }) => {
+      if (tenantId) {
+        await queryClient.invalidateQueries({
+          queryKey: purchaseOrderKeys.all(tenantId),
+        });
+      }
+      setActionError(null);
+      setActionMessage(`${poNumber} moved to ${status}.`);
+    },
+    onError: (cause) => {
+      setActionMessage(null);
+      setActionError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to update Purchase Order lifecycle",
+      );
+    },
+  });
+  const cancelMutation = useMutation({
+    mutationFn: ({ id }: { id: string; poNumber: string }) => {
+      if (!token) throw new Error("Authentication required");
+      return cancelPurchaseOrder(token, id);
+    },
+    retry: 0,
+    onSuccess: async (_, { poNumber }) => {
+      if (tenantId) {
+        await queryClient.invalidateQueries({
+          queryKey: purchaseOrderKeys.all(tenantId),
+        });
+      }
+      setActionError(null);
+      setActionMessage(`${poNumber} cancelled.`);
+    },
+    onError: (cause) => {
+      setActionMessage(null);
+      setActionError(
+        cause instanceof Error ? cause.message : "Unable to cancel Purchase Order",
+      );
+    },
+  });
 
   if (!canRead)
     return (
@@ -155,8 +222,8 @@ export function PurchaseOrderWorkspace() {
   )
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-3xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
       </div>
     );
   if (
@@ -186,15 +253,99 @@ export function PurchaseOrderWorkspace() {
   const inventoryItems = inventoryQuery.data ?? [];
   const orders = ordersQuery.data?.data ?? [];
   const pagination = ordersQuery.data?.pagination;
+  const renderOrderActions = (order: PurchaseOrder) => {
+    const canChangeStatus =
+      canTransition && purchaseOrderStatusTransitions[order.status].length > 0;
+    const canReceiveOrder =
+      canReceive &&
+      Boolean(order.warehouseId) &&
+      (order.status === "APPROVED" ||
+        order.status === "PARTIALLY_RECEIVED");
+    const canCancelOrder =
+      canUpdate && cancellablePurchaseOrderStatuses.includes(order.status);
+
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        {canChangeStatus
+          ? purchaseOrderStatusTransitions[order.status].map((nextStatus) => (
+              <button
+                key={nextStatus}
+                type="button"
+                disabled={
+                  statusMutation.isPending || cancelMutation.isPending
+                }
+                onClick={() => {
+                  setActionError(null);
+                  setActionMessage(null);
+                  statusMutation.mutate({
+                    id: order.id,
+                    poNumber: order.poNumber,
+                    status: nextStatus,
+                  });
+                }}
+                className="cursor-pointer text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {statusMutation.isPending &&
+                statusMutation.variables?.id === order.id &&
+                statusMutation.variables.status === nextStatus
+                  ? "Updating..."
+                  : purchaseOrderTransitionLabel(nextStatus)}
+              </button>
+            ))
+          : null}
+        {canReceiveOrder ? (
+          <button
+            type="button"
+            onClick={() =>
+              router.push(
+                `/app/purchase-orders/${order.id}#receive-purchase-order`,
+              )
+            }
+            className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+          >
+            Receive
+          </button>
+        ) : null}
+        {canCancelOrder ? (
+          <button
+            type="button"
+            disabled={statusMutation.isPending || cancelMutation.isPending}
+            onClick={() => {
+              if (
+                !window.confirm(`Cancel Purchase Order ${order.poNumber}?`)
+              ) {
+                return;
+              }
+              setActionError(null);
+              setActionMessage(null);
+              cancelMutation.mutate({
+                id: order.id,
+                poNumber: order.poNumber,
+              });
+            }}
+            className="cursor-pointer text-xs font-semibold text-destructive hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {cancelMutation.isPending &&
+            cancelMutation.variables?.id === order.id
+              ? "Cancelling..."
+              : "Cancel"}
+          </button>
+        ) : null}
+        {!canChangeStatus && !canReceiveOrder && !canCancelOrder ? (
+          <span className="text-xs text-muted-foreground">—</span>
+        ) : null}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-foreground">
+      <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--foreground)]">
             Purchase Order transactions
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             Backend-authoritative supplier orders and lifecycle state.
           </p>
         </div>
@@ -202,7 +353,7 @@ export function PurchaseOrderWorkspace() {
           <button
             type="button"
             onClick={() => setIsCreateOpen((open) => !open)}
-            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
           >
             {isCreateOpen ? "Close form" : "New Purchase Order"}
           </button>
@@ -211,7 +362,7 @@ export function PurchaseOrderWorkspace() {
         )}
       </div>
       {isCreateOpen && canCreate ? (
-        <section className="rounded-3xl border border-border bg-card p-5">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Transaction action"
             title="Create Purchase Order"
@@ -227,14 +378,45 @@ export function PurchaseOrderWorkspace() {
           />
         </section>
       ) : null}
-      <PurchasePriceVarianceReport />
-      <section className="rounded-3xl border border-border bg-card p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <SectionHeader
-            eyebrow="Backend list contract"
-            title="Purchase Orders"
-          />
-          <label className="text-sm font-medium text-foreground">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
+              Purchase Order register
+            </p>
+            <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+              Search, review, and manage supplier orders in this tenant.
+            </p>
+          </div>
+          <form
+            className="flex w-full gap-2 sm:w-auto"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setPage(1);
+              setSearch(searchDraft.trim());
+            }}
+          >
+            <label className="sr-only" htmlFor="purchase-order-search">
+              Search Purchase Orders
+            </label>
+            <input
+              id="purchase-order-search"
+              value={searchDraft}
+              onChange={(event) => setSearchDraft(event.target.value)}
+              maxLength={100}
+              placeholder="PO number or supplier"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
+            />
+            <button
+              type="submit"
+              className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Status
             <select
               value={status}
@@ -242,7 +424,7 @@ export function PurchaseOrderWorkspace() {
                 setPage(1);
                 setStatus(event.target.value as PurchaseOrderStatus | "");
               }}
-              className="mt-2 h-10 rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
               <option value="">All statuses</option>
               {statuses.map((value) => (
@@ -252,26 +434,7 @@ export function PurchaseOrderWorkspace() {
               ))}
             </select>
           </label>
-        </div>
-        <form
-          className="mb-5 flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setPage(1);
-            setSearch(searchDraft.trim());
-          }}
-        >
-          <label className="text-sm font-medium text-foreground">
-            Search
-            <input
-              value={searchDraft}
-              onChange={(event) => setSearchDraft(event.target.value)}
-              maxLength={100}
-              placeholder="PO number or supplier"
-              className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
-            />
-          </label>
-          <label className="text-sm font-medium text-foreground">
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Created from
             <input
               type="date"
@@ -281,10 +444,10 @@ export function PurchaseOrderWorkspace() {
                 setPage(1);
                 setFromDate(event.target.value);
               }}
-              className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             />
           </label>
-          <label className="text-sm font-medium text-foreground">
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Created to
             <input
               type="date"
@@ -294,10 +457,10 @@ export function PurchaseOrderWorkspace() {
                 setPage(1);
                 setToDate(event.target.value);
               }}
-              className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             />
           </label>
-          <label className="text-sm font-medium text-foreground">
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Sort by
             <select
               value={sortBy}
@@ -311,11 +474,10 @@ export function PurchaseOrderWorkspace() {
                       "totalAmount",
                       "poNumber",
                     ] as const
-                  ).find((value) => value === event.target.value) ??
-                    "createdAt",
+                  ).find((value) => value === event.target.value) ?? "createdAt",
                 );
               }}
-              className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
               <option value="createdAt">Created date</option>
               <option value="expectedDeliveryDate">Expected delivery</option>
@@ -323,7 +485,7 @@ export function PurchaseOrderWorkspace() {
               <option value="poNumber">PO number</option>
             </select>
           </label>
-          <label className="text-sm font-medium text-foreground">
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Order
             <select
               value={sortOrder}
@@ -331,22 +493,44 @@ export function PurchaseOrderWorkspace() {
                 setPage(1);
                 setSortOrder(event.target.value === "asc" ? "asc" : "desc");
               }}
-              className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
             </select>
           </label>
-          <button
-            type="submit"
-            className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white"
-          >
-            Search
-          </button>
-        </form>
+          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+            Rows per page
+            <select
+              aria-label="Purchase Order rows per page"
+              value={pageSize}
+              onChange={(event) => {
+                setPage(1);
+                setPageSize(Number(event.target.value));
+              }}
+              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+            >
+              {[10, 20, 50].map((limit) => (
+                <option key={limit} value={limit}>
+                  {limit}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {invalidDateRange ? (
           <p role="alert" className="mb-4 text-sm text-destructive">
             The start date must not be later than the end date.
+          </p>
+        ) : null}
+        {actionMessage ? (
+          <p role="status" className="mb-3 text-sm text-[var(--muted-foreground)]">
+            {actionMessage}
+          </p>
+        ) : null}
+        {actionError ? (
+          <p role="alert" className="mb-3 text-sm text-destructive">
+            {actionError}
           </p>
         ) : null}
         {!orders.length ? (
@@ -355,70 +539,130 @@ export function PurchaseOrderWorkspace() {
             description="The backend returned no Purchase Orders for this tenant and filter."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-muted text-muted-foreground">
-                <tr>
-                  {[
-                    "PO number",
-                    "Supplier",
-                    "Warehouse",
-                    "Total",
-                    "Status",
-                    "Created",
-                  ].map((heading) => (
-                    <th
-                      key={heading}
-                      className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
-                    >
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr
-                    key={order.id}
-                    className="border-t border-border hover:bg-muted/50"
-                  >
-                    <td className="px-4 py-4">
+          <>
+            <div className="mt-4 hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="bg-muted text-muted-foreground">
+                    <tr>
+                      {[
+                        "PO number",
+                        "Supplier",
+                        "Warehouse",
+                        "Total",
+                        "Status",
+                        "Created",
+                        "Actions",
+                      ].map((heading) => (
+                        <th
+                          key={heading}
+                          className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
+                        >
+                          {heading}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((order) => (
+                      <tr
+                        key={order.id}
+                        className="border-t border-border transition-colors hover:bg-muted/50"
+                      >
+                        <td className="px-4 py-4">
+                          <Link
+                            href={`/app/purchase-orders/${order.id}`}
+                            className="font-semibold text-foreground hover:text-primary"
+                          >
+                            {order.poNumber}
+                          </Link>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {order.id}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4 text-muted-foreground">
+                          {order.Supplier?.name ?? order.supplierId}
+                        </td>
+                        <td className="px-4 py-4 text-muted-foreground">
+                          {order.Warehouse?.name ?? order.warehouseId ?? "-"}
+                        </td>
+                        <td className="px-4 py-4 font-medium text-foreground">
+                          {formatAmount(order.totalAmount, order.currencyCode)}
+                        </td>
+                        <td className="px-4 py-4">
+                          <StatusBadge tone={statusTone(order.status)}>
+                            {order.status}
+                          </StatusBadge>
+                        </td>
+                        <td className="px-4 py-4 text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-4">
+                          {renderOrderActions(order)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <section className="mt-4 space-y-3 md:hidden">
+              {orders.map((order) => (
+                <article
+                  key={order.id}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4 transition-colors hover:border-primary"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
                       <Link
                         href={`/app/purchase-orders/${order.id}`}
-                        className="font-semibold text-foreground hover:text-primary"
+                        className="break-words font-semibold text-[var(--foreground)] hover:underline"
                       >
                         {order.poNumber}
                       </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {order.id}
+                      <p className="mt-1 truncate text-xs text-[var(--muted-foreground)]">
+                        {order.Supplier?.name ?? order.supplierId}
                       </p>
-                    </td>
-                    <td className="px-4 py-4 text-muted-foreground">
-                      {order.Supplier?.name ?? order.supplierId}
-                    </td>
-                    <td className="px-4 py-4 text-muted-foreground">
-                      {order.Warehouse?.name ?? order.warehouseId ?? "-"}
-                    </td>
-                    <td className="px-4 py-4 font-medium text-foreground">
-                      {formatAmount(order.totalAmount, order.currencyCode)}
-                    </td>
-                    <td className="px-4 py-4">
-                      <StatusBadge tone={statusTone(order.status)}>
-                        {order.status}
-                      </StatusBadge>
-                    </td>
-                    <td className="px-4 py-4 text-muted-foreground">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                    <StatusBadge tone={statusTone(order.status)}>
+                      {order.status}
+                    </StatusBadge>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-xs">
+                    <div className="min-w-0">
+                      <dt className="text-[var(--muted-foreground)]">
+                        Warehouse
+                      </dt>
+                      <dd className="mt-1 truncate font-medium text-[var(--foreground)]">
+                        {order.Warehouse?.name ?? order.warehouseId ?? "-"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[var(--muted-foreground)]">Total</dt>
+                      <dd className="mt-1 break-words font-medium text-[var(--foreground)]">
+                        {formatAmount(order.totalAmount, order.currencyCode)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--muted-foreground)]">
+                        Created
+                      </dt>
+                      <dd className="mt-1 font-medium text-[var(--foreground)]">
+                        {new Date(order.createdAt).toLocaleDateString()}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3 border-t border-border pt-3">
+                    {renderOrderActions(order)}
+                  </div>
+                </article>
+              ))}
+            </section>
+          </>
         )}
         {pagination ? (
-          <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">
+          <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
+            <span>
               {pagination.total} Purchase Order
               {pagination.total === 1 ? "" : "s"} · Page {page} of{" "}
               {Math.max(pagination.pages, 1)}

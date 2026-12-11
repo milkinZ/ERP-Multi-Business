@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   EmptyState,
@@ -15,10 +15,14 @@ import { hasPermission } from "@/lib/permissions";
 import {
   getHealth,
   getLiveness,
+  getPlatformFailedJobs,
+  getPlatformLogs,
+  getPlatformMachineMetrics,
   getPlatformOperationalTelemetry,
   getPlatformQueues,
   getPlatformSchedulerRuns,
   platformObservabilityKeys,
+  retryPlatformFailedJob,
 } from "@/features/platform/api/queries";
 import { usePlatformRealtime } from "@/features/platform/hooks/use-platform-realtime";
 import { useAuthStore } from "@/stores/auth.store";
@@ -68,6 +72,13 @@ export default function ObservabilityPage() {
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
   const canRead = hasPermission(session, "super-admin.read");
+  const canManageSystem = hasPermission(session, "super-admin.manage.system");
+  const queryClient = useQueryClient();
+  const [retryReasons, setRetryReasons] = React.useState<
+    Record<string, string>
+  >({});
+  const [retryKeys, setRetryKeys] = React.useState<Record<string, string>>({});
+  const [logsSearch, setLogsSearch] = React.useState("");
   const isRealtimeConnected = usePlatformRealtime(canRead);
   const refetchInterval = isRealtimeConnected ? 60_000 : 15_000;
   const telemetryRange = React.useMemo(() => {
@@ -117,6 +128,60 @@ export default function ObservabilityPage() {
     staleTime: 30_000,
     refetchInterval,
   });
+  const logsQuery = useQuery({
+    queryKey: [...platformObservabilityKeys.logs(), logsSearch],
+    queryFn: () => {
+      const to = new Date();
+      return getPlatformLogs(
+        token as string,
+        {
+          from: new Date(to.getTime() - 60 * 60 * 1000).toISOString(),
+          to: to.toISOString(),
+        },
+        logsSearch,
+      );
+    },
+    enabled: Boolean(token && canRead),
+    staleTime: 30_000,
+    refetchInterval,
+  });
+  const machineMetricsQuery = useQuery({
+    queryKey: platformObservabilityKeys.machineMetrics(),
+    queryFn: () => getPlatformMachineMetrics(token as string),
+    enabled: Boolean(token && canRead),
+    staleTime: 30_000,
+    refetchInterval,
+  });
+  const failedJobsQuery = useQuery({
+    queryKey: platformObservabilityKeys.failedJobs(),
+    queryFn: () => getPlatformFailedJobs(token as string),
+    enabled: Boolean(token && canRead),
+    staleTime: 15_000,
+    refetchInterval,
+  });
+  const retryMutation = useMutation({
+    mutationFn: (input: {
+      ref: string;
+      reason: string;
+      idempotencyKey: string;
+    }) =>
+      retryPlatformFailedJob(
+        token as string,
+        input.ref,
+        input.reason,
+        input.idempotencyKey,
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: platformObservabilityKeys.failedJobs(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: platformObservabilityKeys.queues(),
+        }),
+      ]);
+    },
+  });
 
   if (!canRead)
     return (
@@ -165,10 +230,20 @@ export default function ObservabilityPage() {
           </div>
         }
       />
+      <label htmlFor="external-log-search" className="sr-only">
+        Search redacted logs
+      </label>
+      <input
+        id="external-log-search"
+        value={logsSearch}
+        onChange={(event) => setLogsSearch(event.target.value.slice(0, 80))}
+        placeholder="Search message text"
+        className="mb-4 w-full rounded-xl border border-[var(--border)] bg-[var(--panel-alt)] px-3 py-2 text-sm text-[var(--foreground)]"
+      />
 
       <section
         aria-labelledby="system-health-heading"
-        className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]"
+        className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
         <SectionHeader
           title="System health"
@@ -203,7 +278,7 @@ export default function ObservabilityPage() {
 
       <section
         aria-labelledby="scheduler-runs-heading"
-        className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
         <SectionHeader
           title="Scheduler run history"
@@ -287,7 +362,7 @@ export default function ObservabilityPage() {
 
       <section
         aria-labelledby="liveness-heading"
-        className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
         <SectionHeader
           title="Application liveness"
@@ -325,7 +400,7 @@ export default function ObservabilityPage() {
 
       <section
         aria-labelledby="queue-health-heading"
-        className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
         <SectionHeader
           title="Queue health"
@@ -407,8 +482,256 @@ export default function ObservabilityPage() {
       </section>
 
       <section
+        aria-labelledby="machine-metrics-heading"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
+      >
+        <SectionHeader
+          title="Machine metrics"
+          action={
+            machineMetricsQuery.data?.grafanaUrl ? (
+              <a
+                href={machineMetricsQuery.data.grafanaUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-medium text-[var(--primary)]"
+              >
+                Open Grafana
+              </a>
+            ) : (
+              <span className="text-xs text-[var(--muted-foreground)]">
+                Prometheus / node exporter
+              </span>
+            )
+          }
+        />
+        {machineMetricsQuery.isPending ? (
+          <div className="h-24 animate-pulse rounded-2xl bg-[var(--muted)]" />
+        ) : machineMetricsQuery.isError ? (
+          <UnavailableState
+            title="Machine metrics unavailable"
+            description="Configure the existing Prometheus provider and node exporter scrape targets to view host metrics."
+          />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-3">
+            {Object.entries(machineMetricsQuery.data.metrics).map(
+              ([name, series]) => (
+                <article
+                  key={name}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--panel-alt)] p-4"
+                >
+                  <p className="text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+                    {name.replace("Percent", "")}
+                  </p>
+                  {!series.length ? (
+                    <p className="mt-3 text-sm text-[var(--muted-foreground)]">
+                      No node exporter samples
+                    </p>
+                  ) : (
+                    <ul className="mt-3 space-y-2">
+                      {series.map((item, index) => {
+                        const latest = item.values[item.values.length - 1];
+                        return (
+                          <li
+                            key={`${item.instance ?? "node"}-${item.mountpoint ?? index}`}
+                            className="flex items-center justify-between gap-3 text-sm"
+                          >
+                            <span className="truncate text-[var(--muted-foreground)]">
+                              {item.instance ?? "Unknown host"}
+                              {item.mountpoint ? ` · ${item.mountpoint}` : ""}
+                            </span>
+                            <strong className="shrink-0 text-[var(--foreground)]">
+                              {latest?.value === null || latest === undefined
+                                ? "—"
+                                : `${latest.value.toFixed(1)}%`}
+                            </strong>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </article>
+              ),
+            )}
+          </div>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="failed-jobs-heading"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
+      >
+        <SectionHeader
+          title="Failed jobs / DLQ"
+          action={
+            <span className="text-xs text-[var(--muted-foreground)]">
+              Metadata only · one guarded retry per job
+            </span>
+          }
+        />
+        {failedJobsQuery.isPending ? (
+          <div className="h-24 animate-pulse rounded-2xl bg-[var(--muted)]" />
+        ) : failedJobsQuery.isError ? (
+          <UnavailableState
+            title="Failed-job metadata unavailable"
+            description="The protected queue inspection endpoint could not be reached."
+          />
+        ) : !failedJobsQuery.data?.length ? (
+          <EmptyState
+            title="No failed jobs"
+            description="Failed jobs will appear here without their payloads or raw error details."
+          />
+        ) : (
+          <div className="space-y-3">
+            {failedJobsQuery.data.map((job) => (
+              <article
+                key={job.ref}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--panel-alt)] p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-[var(--foreground)]">
+                      {job.queueName} · {job.jobName}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                      Failed {formatDate(job.failedAt)} · attempts{" "}
+                      {job.attemptsMade}/{job.maxAttempts}
+                    </p>
+                  </div>
+                  <StatusBadge tone={job.retryEligible ? "warning" : "neutral"}>
+                    {job.retryEligible ? "Retry eligible" : "Read only"}
+                  </StatusBadge>
+                </div>
+                {job.retryEligible && canManageSystem ? (
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <label
+                      className="sr-only"
+                      htmlFor={`retry-reason-${job.ref}`}
+                    >
+                      Operator retry reason
+                    </label>
+                    <input
+                      id={`retry-reason-${job.ref}`}
+                      value={retryReasons[job.ref] ?? ""}
+                      onChange={(event) =>
+                        setRetryReasons((current) => ({
+                          ...current,
+                          [job.ref]: event.target.value,
+                        }))
+                      }
+                      maxLength={500}
+                      placeholder="Required reason for this manual retry"
+                      className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--foreground)]"
+                    />
+                    <button
+                      type="button"
+                      disabled={
+                        (retryReasons[job.ref]?.trim().length ?? 0) < 5 ||
+                        retryMutation.isPending
+                      }
+                      onClick={() => {
+                        const reason = retryReasons[job.ref]?.trim() ?? "";
+                        if (
+                          !window.confirm(
+                            `Retry ${job.queueName} / ${job.jobName} once? The job payload will not be changed.`,
+                          )
+                        ) {
+                          return;
+                        }
+                        const idempotencyKey =
+                          retryKeys[job.ref] ?? crypto.randomUUID();
+                        setRetryKeys((current) => ({
+                          ...current,
+                          [job.ref]: idempotencyKey,
+                        }));
+                        retryMutation.mutate({
+                          ref: job.ref,
+                          reason,
+                          idempotencyKey,
+                        });
+                      }}
+                      className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {retryMutation.isPending &&
+                      retryMutation.variables?.ref === job.ref
+                        ? "Submitting..."
+                        : "Confirm retry"}
+                    </button>
+                  </div>
+                ) : null}
+              </article>
+            ))}
+            {retryMutation.isError ? (
+              <p role="alert" className="text-sm text-[var(--danger)]">
+                {retryMutation.error instanceof ApiError
+                  ? retryMutation.error.message
+                  : "The manual retry could not be submitted."}
+              </p>
+            ) : null}
+          </div>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="external-logs-heading"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
+      >
+        <SectionHeader
+          title="External logs"
+          action={
+            <span className="text-xs text-[var(--muted-foreground)]">
+              Redacted · last hour · {logsQuery.data?.retentionDays ?? 30}-day
+              retention
+            </span>
+          }
+        />
+        {logsQuery.isPending ? (
+          <div className="h-24 animate-pulse rounded-2xl bg-[var(--muted)]" />
+        ) : logsQuery.isError ? (
+          <UnavailableState
+            title="External logs unavailable"
+            description="Configure Loki or the deployed centralized log provider to enable log search."
+          />
+        ) : !logsQuery.data?.entries.length ? (
+          <EmptyState
+            title="No log entries in this window"
+            description="Only redacted API and worker logs are returned; credentials, payloads, and identifiers are excluded."
+          />
+        ) : (
+          <div className="max-h-[32rem] space-y-2 overflow-auto">
+            {logsQuery.data.entries.map((entry, index) => (
+              <article
+                key={`${entry.timestamp}-${index}`}
+                className="rounded-xl border border-[var(--border)] bg-[var(--panel-alt)] p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    tone={
+                      entry.level === "error" || entry.level === "fatal"
+                        ? "danger"
+                        : "neutral"
+                    }
+                  >
+                    {entry.level}
+                  </StatusBadge>
+                  <span className="text-xs text-[var(--muted-foreground)]">
+                    {entry.service} · {entry.environment}
+                  </span>
+                  <time className="ml-auto text-xs text-[var(--muted-foreground)]">
+                    {formatDate(entry.timestamp)}
+                  </time>
+                </div>
+                <p className="mt-2 break-words font-mono text-xs text-[var(--foreground)]">
+                  {entry.message}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section
         aria-labelledby="historical-telemetry-heading"
-        className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]"
+        className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
         <SectionHeader
           title="Historical telemetry"
@@ -434,7 +757,7 @@ export default function ObservabilityPage() {
               onClick={() => setTelemetryWindowHours(hours)}
               className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
                 telemetryWindowHours === hours
-                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-primary-foreground"
                   : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--panel-alt)]"
               }`}
             >

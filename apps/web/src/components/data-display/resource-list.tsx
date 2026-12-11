@@ -40,20 +40,20 @@ export function ResourceList({ kind }: { kind: "products" | "orders" | "inventor
   })
 
   if (!token) return <EmptyState title="Authentication required" description="Sign in to load tenant-scoped records." />
-  if (query.isPending) return <div className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6"><div className="h-12 animate-pulse rounded-xl bg-[var(--muted)]" /></div>
+  if (query.isPending) return <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6"><div className="h-12 animate-pulse rounded-xl bg-[var(--muted)]" /></div>
   if (query.isError) return <EmptyState title="Unable to load records" description="The API rejected this request or is unavailable. No placeholder data is shown." />
   if (!query.data?.length) return <EmptyState title="No records yet" description="This tenant has no records available for this view." />
 
   const columns = kind === "products" ? ["Product", "SKU", "Price", "Status"] : kind === "orders" ? ["Order", "Customer", "Total", "Status"] : ["Item", "Code", "Type", "Status"]
 
   return (
-    <div className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--panel)] shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
       <div className="overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
             <tr>
               {columns.map((column) => (
-                <th key={column} className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em]">{column}</th>
+                <th key={column} scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em]">{column}</th>
               ))}
             </tr>
           </thead>

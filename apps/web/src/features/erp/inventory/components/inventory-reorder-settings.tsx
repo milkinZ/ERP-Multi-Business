@@ -121,7 +121,7 @@ export function InventoryReorderSettings({
 
   if (rulesQuery.isError) {
     return (
-      <p role="alert" className="mt-4 text-sm text-red-700">
+      <p role="alert" className="mt-4 text-sm text-destructive">
         {rulesQuery.error instanceof ApiError && rulesQuery.error.status === 403
           ? "Your session is not authorized to view inventory reorder rules."
           : "The Inventory API could not return reorder rules."}
@@ -189,7 +189,7 @@ export function InventoryReorderSettings({
           </label>
 
           {warehouseRulesUnavailable ? (
-            <p role="alert" className="text-sm text-amber-800">
+            <p role="alert" className="text-sm text-[var(--warning)]">
               The warehouse.read permission is required to configure
               per-warehouse rules.
             </p>
@@ -304,7 +304,7 @@ export function InventoryReorderSettings({
               </label>
               <button
                 type="button"
-                className="justify-self-start text-sm font-medium text-red-700"
+                className="justify-self-start text-sm font-medium text-destructive"
                 onClick={() =>
                   setRules((current) =>
                     current.filter((_, ruleIndex) => ruleIndex !== index),
@@ -348,7 +348,7 @@ export function InventoryReorderSettings({
             </button>
           )}
           {scope === "PER_WAREHOUSE" && warehousesQuery.isError ? (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-destructive">
               The warehouse list could not be loaded. Reorder rules were not
               saved.
             </p>
@@ -364,15 +364,15 @@ export function InventoryReorderSettings({
               }
               className="rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-semibold text-[var(--panel)] disabled:opacity-50"
             >
-              {saveMutation.isPending ? "Saving..." : "Save reorder policy"}
+              {saveMutation.isPending ? "Saving…" : "Save reorder policy"}
             </button>
             {savedMessage ? (
-              <span role="status" className="text-sm text-green-700">
+              <span role="status" className="text-sm text-success">
                 {savedMessage}
               </span>
             ) : null}
             {saveMutation.isError ? (
-              <span role="alert" className="text-sm text-red-700">
+              <span role="alert" className="text-sm text-destructive">
                 {saveMutation.error instanceof Error
                   ? saveMutation.error.message
                   : "Unable to save reorder rules."}

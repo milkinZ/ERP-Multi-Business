@@ -82,7 +82,7 @@ export function PurchaseOrderForm({
   const offersQuery = useQuery({
     queryKey:
       tenantId && selectedSupplierId
-        ? supplierKeys.offers(tenantId, selectedSupplierId, 0)
+        ? [...supplierKeys.offers(tenantId, selectedSupplierId, 0), "all"]
         : ["suppliers", "offers", "not-selected"],
     queryFn: () =>
       getAllSupplierOffers(

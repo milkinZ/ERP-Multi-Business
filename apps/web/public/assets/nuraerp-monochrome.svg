@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title">
+  <title id="title">NuraERP monochrome logo</title>
+  <g fill="#0B1F44" transform="translate(55 28)">
+    <path d="M145 8 C154 52 169 70 207 82 C169 94 154 112 145 156 C136 112 121 94 83 82 C121 70 136 52 145 8Z"/>
+    <path d="M96 112 C77 120 57 143 39 174 C29 191 22 207 16 224 C52 218 82 207 104 188 C125 170 133 146 126 126 C120 111 108 107 96 112Z"/>
+    <path d="M194 112 C213 120 233 143 251 174 C261 191 268 207 274 224 C238 218 208 207 186 188 C165 170 157 146 164 126 C170 111 182 107 194 112Z"/>
+  </g>
+  <text x="390" y="218" font-family="Inter, Manrope, 'Segoe UI', Arial, sans-serif" font-size="126" font-weight="650" letter-spacing="-5" fill="#0B1F44">Nura<tspan font-weight="400">ERP</tspan></text>
+</svg>

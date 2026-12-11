@@ -6,6 +6,10 @@
   "private": true,
   "license": "UNLICENSED",
   "exports": {
+    "./security-masking": {
+      "types": "./src/infrastructure/observability/security-masking.ts",
+      "default": "./dist/src/infrastructure/observability/security-masking.js"
+    },
     "./reservation.repository": {
       "types": "./src/modules/inventory/reservation.repository.ts",
       "default": "./dist/src/modules/inventory/reservation.repository.js"

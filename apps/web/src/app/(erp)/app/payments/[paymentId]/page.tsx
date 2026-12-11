@@ -46,7 +46,7 @@ export default function PaymentDetailPage() {
   }
 
   if (query.isPending) {
-    return <div className="h-48 animate-pulse rounded-3xl border border-border bg-[var(--panel)]" />
+    return <div className="h-48 animate-pulse rounded-xl border border-border bg-[var(--panel)]" />
   }
 
   if (query.isError) {
@@ -74,43 +74,43 @@ export default function PaymentDetailPage() {
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Order</p>
           <p className="mt-2 break-all font-medium">{payment.SalesOrder?.orderNumber ?? payment.orderId}</p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Amount</p>
           <p className="mt-2 text-2xl font-semibold">{formatAmount(payment.amount)}</p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Method</p>
           <p className="mt-2 font-medium">{payment.method}</p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Paid at</p>
           <p className="mt-2 font-medium">{payment.paidAt ? new Date(payment.paidAt).toLocaleString() : "—"}</p>
         </div>
       </section>
 
       <section className="mt-6 grid gap-4 md:grid-cols-2">
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Reference</p>
           <p className="mt-2 break-all font-medium">{payment.referenceNumber ?? "No backend reference returned"}</p>
         </div>
-        <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Tenant</p>
           <p className="mt-2 break-all font-medium">{payment.tenantId}</p>
         </div>
       </section>
 
-      <section className="mt-6 rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Order state</p>
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">
           {payment.SalesOrder ? `Order status: ${payment.SalesOrder.status ?? "Unknown"}` : "Order relationship is not returned by the backend for this payment."}
         </p>
       </section>
 
-      <section className="mt-6 rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
+      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <p className="text-xs uppercase tracking-[0.18em] text-[var(--primary)]">Backend contract note</p>
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">
           Refunds are not supported by the current payment backend contract. Successful payment state is authoritative and order/payment consistency is driven by the backend transaction.

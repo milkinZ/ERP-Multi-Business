@@ -54,7 +54,7 @@
 
 ## Latest Validation (2026-10-25)
 
-- Configurable reorder policy schema validated; migration `20261024000000_inventory_reorder_rules` and the subsequent Kitchen migration are applied to `cafe_os_order_lifecycle_test`. The test database passes migration-status and schema-drift checks for all 62 migrations. Production `cafe_os` migration/schema status is unknown and it was not accessed.
+- Configurable reorder policy schema and historical migration evidence are recorded. The repository currently contains 86 active migrations; historical migration deployments and test-database counts do not establish the current production `cafe_os` migration/schema state.
 - Focused inventory availability/reorder PostgreSQL integration passes 8 tests; HTTP tenant-isolation E2E passes 10 tests, including foreign-tenant item and warehouse denial.
 - API and web TypeScript checks and monorepo lint pass. API, web, and worker production builds pass independently; Turbo reported 3/3 tasks successful in the root build, but its wrapper remained running after the summary and was stopped.
 
@@ -77,7 +77,7 @@
 
 ### BACKEND CONTRACT GAP
 
-- No inventory item create/update/delete UI contract.
+- Inventory item create/update/deactivate, movement reversal, and dedicated frontend forms/actions are implemented. Deletion remains deactivate-oriented to preserve history.
 - Reservation remains an internal order-processing mechanism; availability is exposed through `GET /inventory/items/:inventoryItemId/availability`. Configurable reorder rules and alerts/suggestions are available through tenant-scoped `GET`/`PUT /inventory/items/:inventoryItemId/reorder-rules`; no automatic PO creation occurs.
 - No dedicated permissions for stock-in versus adjustment versus waste; all mutations use `inventory.adjust`.
 - Legacy FIFO valuation reconstructs remaining layers from reconciled movement history, PO prices, transfer shipment allocations, and reservation-release allocations linked to their original FIFO layers. Moving-average valuation replays linked transfer and reservation costs for both scopes. Remaining gaps: movements without a provable cost or original FIFO layer link require opening cost. Opening cost for an untraceable moving-average balance is a single unit cost for that location.

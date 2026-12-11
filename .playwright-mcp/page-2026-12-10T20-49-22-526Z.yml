@@ -1,0 +1,28 @@
+- generic [ref=f2e4]:
+  - generic [ref=f2e5]:
+    - generic [ref=f2e6]:
+      - paragraph [ref=f2e7]: NuraERP
+      - heading "Kelola aktivitas bisnis dari satu workspace." [level=1] [ref=f2e8]
+    - generic [ref=f2e9]:
+      - generic [ref=f2e10]:
+        - paragraph [ref=f2e11]: Workspace operasional terhubung
+        - paragraph [ref=f2e12]: Hubungkan pekerjaan penjualan, persediaan, dan keuangan dalam alur kerja yang lebih jelas.
+      - generic [ref=f2e13]:
+        - paragraph [ref=f2e14]: Konteks bisnis terjaga
+        - paragraph [ref=f2e15]: Gunakan outlet aktif, peran, dan izin agar tim bekerja sesuai tanggung jawabnya.
+  - generic [ref=f2e17]:
+    - paragraph [ref=f2e18]: Selamat datang kembali
+    - heading "Masuk ke NuraERP" [level=2] [ref=f2e19]
+    - paragraph [ref=f2e20]: Masuk menggunakan akun bisnis Anda. Akses workspace mengikuti peran dan izin yang diberikan.
+    - generic [ref=f2e21]:
+      - generic [ref=f2e22]:
+        - text: Email
+        - textbox "Email" [ref=f2e23]
+      - generic [ref=f2e24]:
+        - text: Kata sandi
+        - textbox "Kata sandi" [ref=f2e25]
+      - button "Masuk" [ref=f2e26]
+    - paragraph [ref=f2e27]:
+      - text: Bisnis baru?
+      - link "Buat workspace" [ref=f2e28] [cursor=pointer]:
+        - /url: /register

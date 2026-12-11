@@ -13,7 +13,7 @@
 
 ## Verification Evidence (Local/Development)
 
-- Migration `20261026000000_user_role_outlet_management` is applied to local `cafe_os`; Prisma reports all 63 migrations applied.
+- Historical migration snapshot: `20261026000000_user_role_outlet_management` was applied to local `cafe_os`; Prisma reported 63 migrations at that time. The repository now contains 86 active migrations.
 - Outlet assignment update returned `200`; the test account was verified with both Outlet Malang and Outlet Tulungagung.
 - Authenticated outlet switching returned `200`; the accessible outlet list contained both assignments, the refresh token rotated, and the fresh access token reported the selected outlet.
 - Deactivating the test account revoked all active sessions and refresh tokens. The test account is left inactive.

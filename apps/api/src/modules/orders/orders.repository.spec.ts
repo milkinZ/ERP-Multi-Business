@@ -47,6 +47,7 @@ describe('OrdersRepository', () => {
       },
       data: { status: 'CANCELLED' },
     });
+
     expect(releaseReservation).toHaveBeenCalledWith(tx);
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -54,6 +55,42 @@ describe('OrdersRepository', () => {
       }),
     );
     expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('limits order products to tenant-wide and current-outlet assignments', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    repository = new OrdersRepository(
+      { product: { findMany } } as never,
+      { getForTenant: jest.fn() } as never,
+    );
+
+    await repository.findProductsByIds(['product-a'], 'tenant-a', 'outlet-a');
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['product-a'] },
+        tenantId: 'tenant-a',
+        OR: [{ outletId: null }, { outletId: 'outlet-a' }],
+      },
+    });
+  });
+
+  it('does not allow tenant-wide orders to use outlet-only products', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    repository = new OrdersRepository(
+      { product: { findMany } } as never,
+      { getForTenant: jest.fn() } as never,
+    );
+
+    await repository.findProductsByIds(['product-a'], 'tenant-a', null);
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['product-a'] },
+        tenantId: 'tenant-a',
+        outletId: null,
+      },
+    });
   });
 
   it('rolls back cancellation when reservation release fails', async () => {

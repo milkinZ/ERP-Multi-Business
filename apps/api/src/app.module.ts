@@ -9,7 +9,6 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { KitchenModule } from './modules/kitchen/kitchen.module';
-import { IngredientsModule } from './modules/ingredients/ingredients.module';
 import { RecipesModule } from './modules/recipes/recipes.module';
 import { WarehouseModule } from './modules/warehouse/warehouse.module';
 import { SupplierModule } from './modules/supplier/supplier.module';
@@ -56,7 +55,6 @@ import { FinanceModule } from './modules/finance/finance.module';
     PaymentsModule,
     AnalyticsModule,
     KitchenModule,
-    IngredientsModule,
     RecipesModule,
     WarehouseModule,
     SupplierModule,

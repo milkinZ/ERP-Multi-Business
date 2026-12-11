@@ -93,10 +93,10 @@ export default function PlatformBillingPage() {
 				<button type="button" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:opacity-50">{exportMutation.isPending ? "Preparing CSV..." : "Export CSV"}</button>
 				{exportMutation.isError ? <p role="alert" className="text-sm text-[var(--danger)]">{exportMutation.error instanceof ApiError ? exportMutation.error.message : "Invoice export failed."}</p> : null}
 			</section>
-			{query.isPending ? <div className="h-56 animate-pulse rounded-3xl bg-[var(--muted)]" /> : query.isError ? (
+			{query.isPending ? <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" /> : query.isError ? (
 				<UnavailableState title="Unable to load invoices" description={query.error instanceof ApiError && query.error.status === 403 ? "This platform session is not authorized to read invoices." : "The platform invoice API could not be reached."} />
 			) : !query.data?.data.length ? <EmptyState title="No invoices found" description="The platform API returned no invoices for the selected filters." /> : (
-				<section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
+				<section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
 					<SectionHeader eyebrow="Invoice directory" title="Tenant invoices" />
 					<div className="mt-4 space-y-3">{query.data.data.map((invoice) => <InvoiceRow key={invoice.id} invoice={invoice} />)}</div>
 					<div className="mt-5 flex items-center justify-between">

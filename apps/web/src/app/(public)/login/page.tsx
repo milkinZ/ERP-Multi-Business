@@ -7,7 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PreferenceSwitches } from "@/components/layout/preference-switches";
 import { apiRequest } from "@/lib/api/client";
+import { usePreferences } from "@/providers/preferences-provider";
 import { useAuthStore } from "@/stores/auth.store";
 
 const loginSchema = z.object({
@@ -19,6 +22,7 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = usePreferences();
   const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const status = useAuthStore((state) => state.status);
   const [error, setError] = useState<string | null>(null);
@@ -48,80 +52,92 @@ export default function LoginPage() {
       await useAuthStore.getState().hydrate();
       router.push("/app/dashboard");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to sign in");
+      setError(t(cause instanceof Error ? cause.message : "Unable to sign in"));
     }
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6 py-12">
-      <div className="grid w-full overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_24px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="hidden bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.18),transparent_32%),linear-gradient(180deg,#0b3b78_0%,#10213e_100%)] p-10 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
+    <div className="mx-auto flex min-h-dvh max-w-6xl items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="grid w-full overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="hidden bg-[var(--primary-soft)] p-8 text-foreground lg:flex lg:flex-col lg:justify-between xl:p-10">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-blue-100/80">
-              ERP Multi-Business
-            </p>
-            <h1 className="mt-6 text-4xl font-semibold tracking-tight">
-              Operate every business line from one control surface.
+            <h1 className="max-w-[18ch] text-4xl font-semibold tracking-tight">
+              {t("Kelola aktivitas bisnis dari satu workspace.")}
             </h1>
           </div>
-          <div className="space-y-4 text-sm text-blue-100/85">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="font-semibold text-white">
-                Platform + tenant separation
-              </p>
-              <p className="mt-1">
-                Backend permissions keep platform administration distinct from
-                ERP user access.
-              </p>
+          <dl className="divide-y divide-border">
+            <div className="py-4 first:pt-0">
+              <dt className="font-semibold">
+                {t("Workspace operasional terhubung")}
+              </dt>
+              <dd className="mt-1 text-sm leading-6 text-muted-foreground">
+                {t("Hubungkan pekerjaan penjualan, persediaan, dan keuangan dalam alur kerja yang lebih jelas.")}
+              </dd>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="font-semibold text-white">Operational visibility</p>
-              <p className="mt-1">
-                Track health, tenants, inventory, orders, and subscriptions from
-                a single experience.
-              </p>
+            <div className="py-4 last:pb-0">
+              <dt className="font-semibold">{t("Konteks bisnis terjaga")}</dt>
+              <dd className="mt-1 text-sm leading-6 text-muted-foreground">
+                {t("Gunakan outlet aktif, peran, dan izin agar tim bekerja sesuai tanggung jawabnya.")}
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
 
-        <div className="p-6 sm:p-8 lg:p-10">
+        <div className="p-6 sm:p-9 lg:p-10">
           <div className="mx-auto max-w-md">
-            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">
-              Welcome back
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">
-              Sign in
+            <div className="mb-5 flex justify-end">
+              <PreferenceSwitches />
+            </div>
+            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
+              {t("Masuk ke NuraERP")}
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Use your tenant credentials. Platform access remains separate and
-              permission-driven by the backend.
+            <p className="mt-2 text-pretty text-sm text-muted-foreground">
+              {t("Masuk menggunakan akun bisnis Anda. Akses workspace mengikuti peran dan izin yang diberikan.")}
             </p>
 
             <form onSubmit={handleSubmit(submit)} className="mt-8 space-y-5">
               <label className="block text-sm font-medium text-foreground">
-                Email
-                <input
+                {t("Email")}
+                <Input
                   {...register("email")}
+                  id="email"
                   type="email"
-                  className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                  autoComplete="email"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  className="mt-2"
                 />
                 {errors.email && (
-                  <span className="mt-1 block text-xs text-destructive">
-                    {errors.email.message}
+                  <span
+                    id="email-error"
+                    role="alert"
+                    className="mt-1 block text-xs text-destructive"
+                  >
+                    {t(errors.email.message ?? "")}
                   </span>
                 )}
               </label>
 
               <label className="block text-sm font-medium text-foreground">
-                Password
-                <input
+                {t("Password")}
+                <Input
                   {...register("password")}
+                  id="password"
                   type="password"
-                  className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password ? "password-error" : undefined
+                  }
+                  className="mt-2"
                 />
                 {errors.password && (
-                  <span className="mt-1 block text-xs text-destructive">
-                    {errors.password.message}
+                  <span
+                    id="password-error"
+                    role="alert"
+                    className="mt-1 block text-xs text-destructive"
+                  >
+                    {t(errors.password.message ?? "")}
                   </span>
                 )}
               </label>
@@ -137,27 +153,27 @@ export default function LoginPage() {
                 className="mt-2 w-full"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Signing in..." : "Sign in"}
+                {isSubmitting ? t("Sedang masuk…") : t("Sign in")}
               </Button>
             </form>
             <p className="mt-6 text-center text-sm text-muted-foreground">
-              New business?{" "}
+              {t("Bisnis baru?")}{" "}
               <Link
                 href="/register"
                 className="font-semibold text-primary hover:underline"
               >
-                Create a workspace
+                {t("Buat workspace")}
               </Link>
             </p>
-            <p className="mt-3 text-center text-sm text-muted-foreground">
-              Platform operator?{" "}
+            {/* <p className="mt-3 text-center text-sm text-muted-foreground">
+              Operator?{" "}
               <Link
                 href="/platform/login"
                 className="font-semibold text-primary hover:underline"
               >
-                Sign in with organization SSO
+                Masuk melalui SSO
               </Link>
-            </p>
+            </p> */}
           </div>
         </div>
       </div>

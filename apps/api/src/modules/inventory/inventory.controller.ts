@@ -9,6 +9,8 @@ import {
   Headers,
   BadRequestException,
   Put,
+  Patch,
+  Delete,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { InventoryService } from './inventory.service';
@@ -21,6 +23,9 @@ import { PERMISSIONS } from '../rbac/permissions';
 import { Permissions } from '../../common/decorator/permissions.decorator';
 import { WasteDto } from './dto/waste.dto';
 import { InventoryItemListQueryDto } from './dto/inventory-item-list.dto';
+import { CreateInventoryItemDto } from './dto/create-inventory-item.dto';
+import { UpdateInventoryItemDto } from './dto/update-inventory-item.dto';
+import { ReverseInventoryMovementDto } from './dto/reverse-inventory-movement.dto';
 import { WarehouseTransferService } from './warehouse-transfer.service';
 import { CreateWarehouseTransferDto } from './dto/create-warehouse-transfer.dto';
 import { ReceiveWarehouseTransferDto } from './dto/receive-warehouse-transfer.dto';
@@ -104,6 +109,33 @@ export class InventoryController {
     return this.inventoryService.history(user.tenantId, query);
   }
 
+  @Post('history/:inventoryMovementId/reverse')
+  @Permissions(PERMISSIONS.INVENTORY_ADJUST)
+  reverseMovement(
+    @Param('inventoryMovementId') inventoryMovementId: string,
+    @Body() dto: ReverseInventoryMovementDto,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.inventoryService.reverseMovement(
+      user.tenantId,
+      inventoryMovementId,
+      user.userId,
+      dto,
+    );
+  }
+
+  @Get('movements/:inventoryMovementId')
+  @Permissions(PERMISSIONS.INVENTORY_READ)
+  findMovement(
+    @Param('inventoryMovementId') inventoryMovementId: string,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.inventoryService.findMovement(
+      user.tenantId,
+      inventoryMovementId,
+    );
+  }
+
   @Get('items')
   @Permissions(PERMISSIONS.INVENTORY_READ)
   items(
@@ -111,6 +143,41 @@ export class InventoryController {
     @Query() query: InventoryItemListQueryDto,
   ) {
     return this.inventoryService.listInventoryItems(user.tenantId, query);
+  }
+
+  @Post('items')
+  @Permissions(PERMISSIONS.INVENTORY_ADJUST)
+  createItem(
+    @Body() dto: CreateInventoryItemDto,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.inventoryService.createInventoryItem(user.tenantId, dto);
+  }
+
+  @Patch('items/:inventoryItemId')
+  @Permissions(PERMISSIONS.INVENTORY_ADJUST)
+  updateItem(
+    @Param('inventoryItemId') inventoryItemId: string,
+    @Body() dto: UpdateInventoryItemDto,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.inventoryService.updateInventoryItem(
+      user.tenantId,
+      inventoryItemId,
+      dto,
+    );
+  }
+
+  @Delete('items/:inventoryItemId')
+  @Permissions(PERMISSIONS.INVENTORY_ADJUST)
+  removeItem(
+    @Param('inventoryItemId') inventoryItemId: string,
+    @CurrentUser() user: JwtUser,
+  ) {
+    return this.inventoryService.deactivateInventoryItem(
+      user.tenantId,
+      inventoryItemId,
+    );
   }
 
   @Get('history/:inventoryItemId')

@@ -71,4 +71,12 @@ export class WarehouseService {
   ) {
     return this.warehouseRepository.listStocks(warehouseId, tenantId, query);
   }
+
+  getAnalytics(warehouseId: string, tenantId: string) {
+    return this.warehouseRepository.getAnalytics(warehouseId, tenantId);
+  }
+
+  getValuation(warehouseId: string, tenantId: string) {
+    return this.warehouseRepository.getValuation(warehouseId, tenantId);
+  }
 }

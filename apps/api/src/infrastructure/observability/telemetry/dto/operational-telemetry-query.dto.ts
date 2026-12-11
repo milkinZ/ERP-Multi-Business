@@ -1,4 +1,12 @@
-import { IsDateString, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class OperationalTelemetryQueryDto {
@@ -16,4 +24,9 @@ export class OperationalTelemetryQueryDto {
   @Min(1)
   @Max(100)
   take = 50;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
 }

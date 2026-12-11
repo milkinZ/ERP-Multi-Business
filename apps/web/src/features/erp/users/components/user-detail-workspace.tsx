@@ -159,7 +159,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
     );
   }
   if (userQuery.isPending) {
-    return <div className="h-72 animate-pulse rounded-3xl bg-muted" />;
+    return <div className="h-72 animate-pulse rounded-xl bg-muted" />;
   }
   if (userQuery.isError || !userQuery.data) {
     const description =
@@ -197,7 +197,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
       >
         Back to users
       </Link>
-      <section className="flex flex-col justify-between gap-4 rounded-3xl border border-border bg-card p-6 sm:flex-row sm:items-center">
+      <section className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Tenant user
@@ -242,7 +242,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {canManage ? (
-            <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+            <section className="space-y-4 rounded-xl border border-border bg-card p-5">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
                   Tenant roles
@@ -310,9 +310,9 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                       selectedRoleIds === null
                     }
                     onClick={() => rolesMutation.mutate(currentRoleIds)}
-                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                   >
-                    {rolesMutation.isPending ? "Saving..." : "Save roles"}
+                    {rolesMutation.isPending ? "Saving…" : "Save roles"}
                   </button>
                 </>
               )}
@@ -320,7 +320,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
           ) : null}
 
           {canManageOutlets ? (
-            <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+            <section className="space-y-4 rounded-xl border border-border bg-card p-5">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
                   Outlet access
@@ -406,10 +406,10 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                           currentTenantWideNotificationAccess,
                       })
                     }
-                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                   >
                     {outletsMutation.isPending
-                      ? "Saving..."
+                      ? "Saving…"
                       : "Save outlet access"}
                   </button>
                 </>

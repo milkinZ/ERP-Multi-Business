@@ -5,6 +5,7 @@ import { ProductsRepository } from './products.repository';
 
 describe('ProductsRepository.createFromDto', () => {
   const tenantFindUnique = jest.fn();
+  const outletFindFirst = jest.fn();
   const productFindFirst = jest.fn();
   const productCreate = jest.fn();
   const inventoryItemCreate = jest.fn();
@@ -15,6 +16,7 @@ describe('ProductsRepository.createFromDto', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     tenantFindUnique.mockResolvedValue({ businessType: BusinessType.RETAIL });
+    outletFindFirst.mockResolvedValue({ id: 'outlet-a' });
     productFindFirst.mockResolvedValue(null);
     productCreate.mockResolvedValue({ id: 'product-a' });
     inventoryItemCreate.mockResolvedValue({ id: 'inventory-a' });
@@ -22,6 +24,7 @@ describe('ProductsRepository.createFromDto', () => {
       Promise.resolve(
         callback({
           tenant: { findUnique: tenantFindUnique },
+          outlet: { findFirst: outletFindFirst },
           product: { findFirst: productFindFirst, create: productCreate },
           inventoryItem: { create: inventoryItemCreate },
           inventoryStock: { create: inventoryStockCreate },
@@ -67,6 +70,7 @@ describe('ProductsRepository.createFromDto', () => {
           select: {
             id: true,
             isActive: true,
+            publicationStatus: true,
             revision: true,
             _count: { select: { RecipeItem: true } },
           },
@@ -104,12 +108,67 @@ describe('ProductsRepository.createFromDto', () => {
           select: {
             id: true,
             isActive: true,
+            publicationStatus: true,
             revision: true,
             _count: { select: { RecipeItem: true } },
           },
         },
       },
     });
+  });
+
+  it('creates a product only for an active outlet in its tenant', async () => {
+    await repository.createFromDto({
+      tenantId: 'tenant-a',
+      name: 'Outlet item',
+      price: 250,
+      outletId: 'outlet-a',
+    });
+
+    expect(outletFindFirst).toHaveBeenCalledWith({
+      where: { id: 'outlet-a', tenantId: 'tenant-a', deletedAt: null },
+      select: { id: true },
+    });
+    expect(productCreate).toHaveBeenCalledWith({
+      data: {
+        name: 'Outlet item',
+        description: undefined,
+        sku: undefined,
+        kitchenCategory: null,
+        kitchenPrepTimeMinutes: null,
+        price: 250,
+        tenantId: 'tenant-a',
+        outletId: 'outlet-a',
+        stockMode: ProductStockMode.INVENTORY_ITEM,
+        inventoryItemId: 'inventory-a',
+      },
+      include: {
+        InventoryItem: { select: { id: true, isActive: true, unit: true } },
+        Recipe: {
+          select: {
+            id: true,
+            isActive: true,
+            publicationStatus: true,
+            revision: true,
+            _count: { select: { RecipeItem: true } },
+          },
+        },
+      },
+    });
+  });
+
+  it('rejects outlet assignments outside the active tenant outlet set', async () => {
+    outletFindFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      repository.createFromDto({
+        tenantId: 'tenant-a',
+        name: 'Invalid outlet item',
+        price: 250,
+        outletId: 'outlet-foreign',
+      }),
+    ).rejects.toThrow('Outlet is not active in this tenant');
+    expect(productCreate).not.toHaveBeenCalled();
   });
 
   it('rejects recipe stock mode for non-cafe tenants', async () => {

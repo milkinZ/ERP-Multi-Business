@@ -1,60 +1,331 @@
-import Link from "next/link"
-import React from "react"
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Boxes,
+  ChartNoAxesCombined,
+  Check,
+  ClipboardCheck,
+  LockKeyhole,
+  Layers3,
+  ListChecks,
+  ShoppingBag,
+  Store,
+} from "lucide-react";
+import { PublicPageShell } from "@/components/public/public-site";
+import { usePreferences } from "@/providers/preferences-provider";
+
+const benefits = [
+  {
+    icon: ShoppingBag,
+    title: "Operasional dalam satu alur",
+    description:
+      "Hubungkan produk, pesanan, dan aktivitas layanan agar tim memiliki gambaran kerja yang lebih konsisten.",
+  },
+  {
+    icon: Boxes,
+    title: "Persediaan lebih tertata",
+    description:
+      "Kelola stok, bahan, gudang, supplier, dan pembelian sesuai modul yang aktif di bisnis Anda.",
+  },
+  {
+    icon: ChartNoAxesCombined,
+    title: "Informasi untuk mengambil langkah",
+    description:
+      "Gunakan ringkasan operasional dan analitik untuk memahami kondisi bisnis dari data yang tercatat.",
+  },
+];
+
+const highlights = [
+  "Modul mengikuti kebutuhan dan paket bisnis",
+  "Akses tim mengikuti peran dan izin",
+  "Konteks outlet yang lebih terarah",
+];
+
+const customerOutcomes = [
+  {
+    icon: Layers3,
+    title: "Workspace bisnis yang siap digunakan",
+    description:
+      "Kelola katalog, pesanan, outlet, serta pekerjaan harian di satu ruang kerja.",
+  },
+  {
+    icon: ListChecks,
+    title: "Modul yang relevan untuk tim",
+    description:
+      "Pilih cakupan persediaan, pembelian, keuangan, dan analitik sesuai paket yang tersedia.",
+  },
+  {
+    icon: LockKeyhole,
+    title: "Akses berdasarkan tanggung jawab",
+    description:
+      "Atur pengguna dan peran agar setiap anggota tim melihat kemampuan yang sesuai dengan izinnya.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Catatan operasional yang tertata",
+    description:
+      "Ikuti status, aktivitas, notifikasi, dan riwayat yang tersedia untuk membantu koordinasi.",
+  },
+];
+
+const differentiators = [
+  {
+    title: "Dirancang untuk pekerjaan nyata",
+    description:
+      "NuraERP menghubungkan aktivitas yang saling berkaitan—dari katalog dan pesanan hingga stok dan pembelian—dalam alur yang mudah diikuti.",
+  },
+  {
+    title: "Mulai dari kebutuhan, berkembang bertahap",
+    description:
+      "Pahami paket dan modul yang tersedia, mulai dengan cakupan yang sesuai, lalu sesuaikan pilihan ketika kebutuhan operasional berubah.",
+  },
+  {
+    title: "Konteks bisnis tetap terjaga",
+    description:
+      "Workspace, outlet aktif, peran, dan izin membantu tim bekerja dengan konteks yang tepat.",
+  },
+];
 
 export default function Page() {
+  const { t } = usePreferences();
+
   return (
-    <main className="min-h-screen overflow-hidden">
-      <section className="relative isolate border-b border-[var(--border)] px-6 pb-20 pt-6 sm:px-10 lg:px-16">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_76%_18%,rgba(37,99,235,0.24),transparent_26%),linear-gradient(135deg,#edf5ff_0%,#f8fbff_52%,#dcecff_100%)]" />
-        <nav className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--platform)] text-xs font-bold tracking-[0.16em] text-white">ERP</span>
-            <span className="text-sm font-bold tracking-[0.14em] text-[var(--foreground)]">MULTI-BUSINESS</span>
-          </Link>
-          <div className="flex items-center gap-3 text-sm font-semibold">
-            <a href="#capabilities" className="hidden text-[var(--muted-foreground)] transition hover:text-[var(--foreground)] sm:inline">Capabilities</a>
-            <a href="/login" className="rounded-lg border border-[var(--border)] bg-white/70 px-4 py-2 text-[var(--foreground)] transition hover:border-[var(--primary)]">Sign in</a>
-          </div>
-        </nav>
-
-        <div className="mx-auto grid max-w-7xl gap-14 pb-8 pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-28">
+    <PublicPageShell>
+      <section className="border-b border-[var(--border)]">
+        <div className="mx-auto grid max-w-7xl gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:pb-24">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--primary)]">One operating layer for every business line</p>
-            <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[0.98] tracking-[-0.04em] text-[var(--foreground)] sm:text-7xl">Run the work behind the growth.</h1>
-            <p className="mt-7 max-w-xl text-lg leading-8 text-[var(--muted-foreground)]">ERP Multi-Business brings tenant operations, platform administration, orders, inventory, and catalog workflows into one focused control surface.</p>
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <a href="/register" className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-white shadow-[0_12px_28px_rgba(29,78,216,0.24)] transition hover:-translate-y-0.5">Create an account</a>
-              <a href="#capabilities" className="rounded-xl border border-[var(--border)] bg-white/70 px-5 py-3 text-sm font-bold text-[var(--foreground)] transition hover:border-[var(--primary)]">Explore the platform</a>
+            <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.035em] text-[var(--foreground)] sm:text-6xl">
+              {t("Lebih jelas mengelola bisnis. Lebih siap untuk")}{" "}
+              <span className="text-[var(--primary)]">{t("bertumbuh.")}</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-[var(--muted-foreground)] sm:text-lg">
+              {t("NuraERP membantu Anda menghubungkan penjualan, persediaan, pembelian, dan keuangan dalam satu workspace. Kurangi pekerjaan yang terpencar dan bantu tim memahami apa yang perlu dikerjakan.")}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                href="/register"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90"
+              >
+                {t("Mulai dengan NuraERP")}
+                <ArrowRight aria-hidden="true" size={16} />
+              </Link>
+              <Link
+                href="/products"
+                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--panel)] px-5 text-sm font-medium text-[var(--foreground)] transition hover:border-[var(--primary)]"
+              >
+                {t("Lihat modul NuraERP")}
+              </Link>
             </div>
-            <p className="mt-5 text-xs text-[var(--muted-foreground)]">Built for teams that need operational clarity without losing business context.</p>
+            <ul className="mt-7 grid gap-2.5 text-sm text-[var(--muted-foreground)] sm:grid-cols-2">
+              {highlights.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check
+                    aria-hidden="true"
+                    size={16}
+                    className="mt-0.5 shrink-0 text-[var(--success)]"
+                  />
+                  <span>{t(item)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="relative rounded-[28px] border border-white/80 bg-[rgba(255,255,255,0.72)] p-4 shadow-[0_30px_90px_rgba(15,23,42,0.14)] backdrop-blur">
-            <div className="rounded-[22px] border border-[var(--border)] bg-[var(--panel)] p-5">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-5">
-                <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--primary)]">Operations snapshot</p><p className="mt-1 text-lg font-semibold">Northstar workspace</p></div>
-                <span className="h-3 w-3 rounded-full bg-[var(--success)] shadow-[0_0_0_5px_var(--success-soft)]" />
+          <div className="relative">
+            <section
+              aria-label={t("Pratinjau workspace")}
+              className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel)]"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+                <p className="text-sm font-semibold text-[var(--foreground)]">
+                  {t("Area kerja yang saling terhubung")}
+                </p>
+                <span className="rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-xs font-medium text-[var(--success)]">
+                  {t("Multi-bisnis")}
+                </span>
               </div>
-              <div className="grid gap-3 py-5 sm:grid-cols-3">
-                {["Orders", "Products", "Inventory"].map((label, index) => <div key={label} className="rounded-xl bg-[var(--panel-alt)] p-3"><p className="text-xs text-[var(--muted-foreground)]">{label}</p><p className="mt-2 text-xl font-semibold">{["128", "2,430", "94%"][index]}</p><p className="mt-1 text-[10px] font-semibold text-[var(--success)]">Live workspace view</p></div>)}
+              <div className="grid gap-x-8 gap-y-4 p-4 sm:grid-cols-2 sm:p-5">
+                {[
+                  {
+                    icon: ShoppingBag,
+                    title: "Penjualan & layanan",
+                    detail: "Pesanan · Produk · Dapur",
+                  },
+                  {
+                    icon: Boxes,
+                    title: "Persediaan",
+                    detail: "Stok · Resep · Gudang",
+                  },
+                  {
+                    icon: ChartNoAxesCombined,
+                    title: "Keuangan",
+                    detail: "Tagihan · Pembayaran · Jurnal",
+                  },
+                  {
+                    icon: Store,
+                    title: "Tim & outlet",
+                    detail: "Outlet · Pengguna · Peran",
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.title}
+                      className="flex min-w-0 items-start gap-3 border-b border-[var(--border)] py-3 last:border-b-0 sm:border-b-0"
+                    >
+                      <span className="mt-0.5 inline-flex shrink-0 text-[var(--primary)]">
+                        <Icon aria-hidden="true" size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[var(--foreground)]">
+                          {t(item.title)}
+                        </p>
+                        <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
+                          {t(item.detail)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="rounded-xl bg-[var(--platform)] p-4 text-white"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Control plane</p><p className="mt-2 text-lg font-semibold">Tenant and platform scopes stay distinct.</p><p className="mt-2 text-sm leading-6 text-blue-100">Keep daily operations close while administration remains permission-driven.</p></div>
-            </div>
+              <div className="border-t border-[var(--border)] px-5 py-4">
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  {t("Ikuti aktivitas operasional dengan konteks outlet dan akses yang sesuai.")}
+                </p>
+              </div>
+            </section>
           </div>
         </div>
       </section>
 
-      <section id="capabilities" className="mx-auto max-w-7xl px-6 py-20 sm:px-10 lg:px-16">
-        <div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--primary)]">The operating model</p><h2 className="mt-4 text-4xl font-semibold tracking-tight">Less tab switching. More informed action.</h2><p className="mt-4 text-base leading-7 text-[var(--muted-foreground)]">The product is organized around the places work actually happens, with clear boundaries between tenant operations and platform control.</p></div>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {[{ number: "01", title: "Tenant operations", text: "Work with catalog, orders, inventory, and the daily workflows that keep each business moving." }, { number: "02", title: "Platform control", text: "Keep cross-tenant administration, readiness, and platform visibility in a separate control plane." }, { number: "03", title: "Authoritative access", text: "Session context, permissions, and tenant scope come from the backend that owns the rules." }].map((item) => <article key={item.number} className="border-t-2 border-[var(--primary)] pt-5"><p className="text-xs font-bold tracking-[0.2em] text-[var(--primary)]">{item.number}</p><h3 className="mt-5 text-xl font-semibold">{item.title}</h3><p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)]">{item.text}</p></article>)}
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+        <div className="max-w-2xl">
+          <h2 className="text-balance text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+            {t("Bukan sekadar mencatat—bantu tim bergerak dengan arah yang sama.")}
+          </h2>
+          <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)]">
+            {t("NuraERP menyatukan informasi dan aktivitas bisnis agar pekerjaan sehari-hari lebih mudah dipahami, dikoordinasikan, dan ditindaklanjuti.")}
+          </p>
+        </div>
+        <ul className="mt-9 grid divide-y divide-[var(--border)] md:grid-cols-3 md:divide-y-0 md:gap-8">
+          {benefits.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li
+                key={item.title}
+                className="py-5 md:border-t md:border-[var(--border)] md:py-6"
+              >
+                <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--foreground)]">
+                  <Icon
+                    aria-hidden="true"
+                    size={17}
+                    className="shrink-0 text-[var(--primary)]"
+                  />
+                  <span>{t(item.title)}</span>
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+                  {t(item.description)}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="border-y border-[var(--border)] bg-[var(--panel)]">
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+          <div className="max-w-2xl">
+            <h2 className="text-balance text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+              {t("Perangkat kerja untuk mengelola bisnis dengan lebih teratur.")}
+            </h2>
+            <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)]">
+              {t("Mulai dengan fondasi operasional, lalu gunakan modul tambahan sesuai paket dan izin yang diberikan kepada tim.")}
+            </p>
+          </div>
+          <ul className="mt-9 grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:gap-x-8 sm:divide-y-0">
+            {customerOutcomes.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li
+                  key={item.title}
+                  className="flex gap-3 py-5 sm:border-t sm:border-[var(--border)]"
+                >
+                  <span className="mt-0.5 inline-flex shrink-0 text-[var(--primary)]">
+                    <Icon aria-hidden="true" size={18} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                      {t(item.title)}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+                      {t(item.description)}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
 
-      <section className="border-y border-[var(--border)] bg-[var(--platform)] px-6 py-16 text-white sm:px-10 lg:px-16"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 md:flex-row md:items-center"><div><p className="text-[10px] font-bold uppercase tracking-[0.28em] text-blue-200">Ready when your operation is</p><h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight">Start with the workspace your backend already understands.</h2></div><a href="/register" className="inline-flex shrink-0 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[var(--platform)] transition hover:bg-blue-50">Get started</a></div></section>
-      <footer className="mx-auto flex max-w-7xl justify-between px-6 py-8 text-xs text-[var(--muted-foreground)] sm:px-10 lg:px-16"><span>ERP Multi-Business</span><span>Tenant operations and platform administration</span></footer>
-    </main>
-  )
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+          <div>
+            <h2 className="text-balance text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+              {t("Fokus pada alur, bukan kerumitan.")}
+            </h2>
+            <p className="mt-4 text-sm leading-6 text-[var(--muted-foreground)]">
+              {t("Setiap bisnis punya cara kerja sendiri. NuraERP membantu mengorganisirnya dengan area kerja dan akses yang lebih jelas.")}
+            </p>
+            <Link
+              href="/docs"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--primary)] hover:underline"
+            >
+              {t("Pelajari cara kerja NuraERP")}
+              <ArrowRight aria-hidden="true" size={15} />
+            </Link>
+          </div>
+          <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            {differentiators.map((item) => (
+              <li
+                key={item.title}
+                className="py-5"
+              >
+                <div>
+                  <h3 className="text-base font-semibold text-[var(--foreground)]">
+                    {t(item.title)}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+                    {t(item.description)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="border-y border-[var(--border)] bg-[var(--panel)]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_auto] md:items-center">
+          <div>
+            <h2 className="text-balance text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+              {t("Temukan paket dan modul untuk bisnis Anda.")}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted-foreground)]">
+              {t("Tinjau harga, batas penggunaan, dan cakupan modul sebelum membuat workspace.")}
+            </p>
+          </div>
+          <Link
+            href="/pricing"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border)] px-5 text-sm font-semibold text-[var(--foreground)] transition hover:border-[var(--primary)]"
+          >
+            {t("Lihat harga")}
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
+        </div>
+      </section>
+    </PublicPageShell>
+  );
 }
-
-

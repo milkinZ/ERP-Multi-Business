@@ -6,9 +6,11 @@ import {
 } from '@nestjs/common';
 import {
   InventoryValuationMethod,
+  InventoryItemType,
   MovingAverageScope,
   Prisma,
 } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { BaseRepository } from '../../core/database/repositories/base.repository';
 import { PrismaService } from '../../core/database/prisma.service';
 import {
@@ -21,6 +23,8 @@ import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { WasteDto } from './dto/waste.dto';
 import { InventoryHistoryListQueryDto } from './dto/inventory-history-list.dto';
 import { InventoryItemListQueryDto } from './dto/inventory-item-list.dto';
+import { CreateInventoryItemDto } from './dto/create-inventory-item.dto';
+import { UpdateInventoryItemDto } from './dto/update-inventory-item.dto';
 import { ConfigureInventoryValuationDto } from './dto/configure-inventory-valuation.dto';
 import { InventoryCostingService } from './inventory-costing.service';
 import { ACTIVE_RESERVATION_REF } from './reservation.repository';
@@ -878,6 +882,109 @@ export class InventoryRepository extends BaseRepository {
     });
   }
 
+  async createInventoryItem(tenantId: string, dto: CreateInventoryItemDto) {
+    const code =
+      dto.code?.trim() || `INV-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const name = dto.name.trim();
+    const unit = dto.unit?.trim() || null;
+
+    if (dto.type === InventoryItemType.INGREDIENT && !unit) {
+      throw new BadRequestException(
+        'Ingredient inventory items require a unit',
+      );
+    }
+
+    try {
+      return await this.prisma.inventoryItem.create({
+        data: {
+          tenantId,
+          code,
+          name,
+          description: dto.description?.trim() || null,
+          unit,
+          type: dto.type,
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'An inventory item with this code already exists',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async updateInventoryItem(
+    tenantId: string,
+    inventoryItemId: string,
+    dto: UpdateInventoryItemDto,
+  ) {
+    const current = await this.prisma.inventoryItem.findFirst({
+      where: { id: inventoryItemId, tenantId, isActive: true },
+      select: { id: true, type: true, unit: true },
+    });
+    if (!current) return null;
+
+    const type = dto.type ?? current.type;
+    const unit =
+      dto.unit === undefined ? current.unit : dto.unit?.trim() || null;
+    if (type === InventoryItemType.INGREDIENT && !unit) {
+      throw new BadRequestException(
+        'Ingredient inventory items require a unit',
+      );
+    }
+
+    const data: Prisma.InventoryItemUpdateManyMutationInput = {
+      ...(dto.code !== undefined ? { code: dto.code.trim() } : {}),
+      ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+      ...(dto.description !== undefined
+        ? { description: dto.description?.trim() || null }
+        : {}),
+      ...(dto.unit !== undefined ? { unit } : {}),
+      ...(dto.type !== undefined ? { type: dto.type } : {}),
+    };
+    if (dto.code !== undefined && !data.code) {
+      throw new BadRequestException('Inventory item code must not be empty');
+    }
+    if (dto.name !== undefined && !data.name) {
+      throw new BadRequestException('Inventory item name must not be empty');
+    }
+
+    try {
+      const result = await this.prisma.inventoryItem.updateMany({
+        where: { id: inventoryItemId, tenantId, isActive: true },
+        data,
+      });
+      if (result.count !== 1) return null;
+      return this.prisma.inventoryItem.findFirst({
+        where: { id: inventoryItemId, tenantId },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'An inventory item with this code already exists',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async deactivateInventoryItem(tenantId: string, inventoryItemId: string) {
+    const result = await this.prisma.inventoryItem.updateMany({
+      where: { id: inventoryItemId, tenantId, isActive: true },
+      data: { isActive: false },
+    });
+    if (result.count !== 1) return null;
+    return { id: inventoryItemId, isActive: false };
+  }
+
   async create(item: InventoryItemProps) {
     const persisted = await this.prisma.inventoryItem.create({
       data: {
@@ -1097,17 +1204,174 @@ export class InventoryRepository extends BaseRepository {
     warehouseId: string,
   ): Promise<void> {
     const [item, warehouse] = await Promise.all([
-      tx.inventoryItem.findFirst({ where: { id: inventoryItemId, tenantId } }),
+      tx.inventoryItem.findFirst({
+        where: { id: inventoryItemId, tenantId },
+      }),
       tx.warehouse.findFirst({ where: { id: warehouseId, tenantId } }),
     ]);
     if (!item || !warehouse) {
       throw new BadRequestException('Inventory resource not found');
+    }
+    if (!item.isActive) {
+      throw new BadRequestException(
+        'Inactive inventory items cannot receive new inventory movements',
+      );
     }
     if (!warehouse.isActive) {
       throw new BadRequestException(
         'Inactive warehouses cannot receive new inventory movements',
       );
     }
+  }
+
+  async reverseMovement(
+    tenantId: string,
+    inventoryMovementId: string,
+    userId: string,
+    note?: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "InventoryMovement"
+        WHERE "id" = ${inventoryMovementId} AND "tenantId" = ${tenantId}
+        FOR UPDATE
+      `;
+      if (locked.length !== 1) {
+        throw new NotFoundException('Inventory movement not found');
+      }
+
+      const original = await tx.inventoryMovement.findFirst({
+        where: { id: inventoryMovementId, tenantId },
+      });
+      if (!original) {
+        throw new NotFoundException('Inventory movement not found');
+      }
+      const isManualMovement =
+        original.type === InventoryMovementType.STOCK_IN ||
+        original.type === InventoryMovementType.ADJUSTMENT ||
+        original.type === InventoryMovementType.WASTE;
+      if (
+        !isManualMovement ||
+        original.referenceType !== null ||
+        original.referenceId !== null
+      ) {
+        throw new BadRequestException(
+          'Only unlinked manual stock-in, adjustment, or waste movements can be reversed',
+        );
+      }
+
+      const existingReversal = await tx.inventoryMovement.findFirst({
+        where: {
+          tenantId,
+          referenceType: 'MANUAL_REVERSAL',
+          referenceId: original.id,
+        },
+        select: { id: true },
+      });
+      if (existingReversal) {
+        return tx.inventoryMovement.findUniqueOrThrow({
+          where: { id: existingReversal.id },
+        });
+      }
+      if (!original.warehouseId) {
+        throw new BadRequestException(
+          'A warehouse is required to reverse this inventory movement',
+        );
+      }
+
+      const originalEffect =
+        original.type === InventoryMovementType.WASTE
+          ? -original.quantity
+          : original.quantity;
+      const quantity = -originalEffect;
+      if (!Number.isFinite(quantity) || quantity === 0) {
+        throw new BadRequestException(
+          'This inventory movement has no reversible quantity',
+        );
+      }
+
+      await this.assertTenantStockScope(
+        tx,
+        tenantId,
+        original.inventoryItemId,
+        original.warehouseId,
+      );
+      await this.costing.lockItem(tx, tenantId, original.inventoryItemId);
+
+      const stock = await tx.inventoryStock.findFirst({
+        where: {
+          warehouseId: original.warehouseId,
+          inventoryItemId: original.inventoryItemId,
+        },
+      });
+      const beforeQuantity = stock?.quantity ?? 0;
+      const afterQuantity = beforeQuantity + quantity;
+      if (afterQuantity < 0) {
+        throw new BadRequestException(
+          'Insufficient stock to reverse this inventory movement',
+        );
+      }
+
+      if (stock) {
+        await tx.inventoryStock.update({
+          where: { id: stock.id },
+          data: { quantity: afterQuantity },
+        });
+      } else {
+        await tx.inventoryStock.create({
+          data: {
+            warehouseId: original.warehouseId,
+            inventoryItemId: original.inventoryItemId,
+            quantity: afterQuantity,
+            updatedAt: new Date(),
+          },
+        });
+      }
+
+      const reversal = await tx.inventoryMovement.create({
+        data: {
+          tenantId,
+          warehouseId: original.warehouseId,
+          inventoryItemId: original.inventoryItemId,
+          type: InventoryMovementType.ADJUSTMENT,
+          quantity,
+          beforeQuantity,
+          afterQuantity,
+          note: note?.trim()
+            ? `Reversal of ${original.id}: ${note.trim()}`
+            : `Reversal of inventory movement ${original.id}`,
+          createdById: userId,
+          referenceType: 'MANUAL_REVERSAL',
+          referenceId: original.id,
+        },
+      });
+
+      if (quantity > 0) {
+        await this.costing.receive(tx, {
+          tenantId,
+          inventoryItemId: original.inventoryItemId,
+          warehouseId: original.warehouseId,
+          quantity,
+          unitCost: original.unitCost?.toNumber(),
+          sourceType: 'MANUAL_REVERSAL',
+          sourceReferenceId: original.id,
+          movementId: reversal.id,
+        });
+      } else {
+        await this.costing.issue(tx, {
+          tenantId,
+          inventoryItemId: original.inventoryItemId,
+          warehouseId: original.warehouseId,
+          quantity: Math.abs(quantity),
+          movementId: reversal.id,
+        });
+      }
+
+      return tx.inventoryMovement.findUniqueOrThrow({
+        where: { id: reversal.id },
+      });
+    });
   }
 
   async history(tenantId: string, query: InventoryHistoryListQueryDto) {
@@ -1120,6 +1384,32 @@ export class InventoryRepository extends BaseRepository {
     query: InventoryHistoryListQueryDto,
   ) {
     return this.listMovementHistory(tenantId, query, inventoryItemId);
+  }
+
+  async findMovement(tenantId: string, inventoryMovementId: string) {
+    const movement = await this.prisma.inventoryMovement.findFirst({
+      where: { id: inventoryMovementId, tenantId },
+      include: {
+        InventoryItem: {
+          select: { id: true, name: true, code: true, type: true, unit: true },
+        },
+        Warehouse: { select: { id: true, name: true, code: true } },
+        User: { select: { id: true, email: true } },
+      },
+    });
+    if (!movement) {
+      throw new NotFoundException('Inventory movement not found');
+    }
+
+    const reversedBy = await this.prisma.inventoryMovement.findFirst({
+      where: {
+        tenantId,
+        referenceType: 'MANUAL_REVERSAL',
+        referenceId: inventoryMovementId,
+      },
+      select: { id: true },
+    });
+    return { ...movement, reversedByMovementId: reversedBy?.id ?? null };
   }
 
   private async listMovementHistory(
@@ -1183,6 +1473,9 @@ export class InventoryRepository extends BaseRepository {
           referenceId: true,
           referenceType: true,
           warehouseId: true,
+          unit: true,
+          unitCost: true,
+          totalCost: true,
           InventoryItem: {
             select: { id: true, name: true, code: true, type: true },
           },
@@ -1199,9 +1492,25 @@ export class InventoryRepository extends BaseRepository {
       }),
       this.prisma.inventoryMovement.count({ where }),
     ]);
+    const reversals = data.length
+      ? await this.prisma.inventoryMovement.findMany({
+          where: {
+            tenantId,
+            referenceType: 'MANUAL_REVERSAL',
+            referenceId: { in: data.map((movement) => movement.id) },
+          },
+          select: { id: true, referenceId: true },
+        })
+      : [];
+    const reversedById = new Map(
+      reversals.map((reversal) => [reversal.referenceId, reversal.id]),
+    );
 
     return {
-      data,
+      data: data.map((movement) => ({
+        ...movement,
+        reversedByMovementId: reversedById.get(movement.id) ?? null,
+      })),
       pagination: {
         page,
         limit,
@@ -1626,6 +1935,11 @@ export class InventoryRepository extends BaseRepository {
 
     const where: Prisma.InventoryItemWhereInput = {
       tenantId,
+      ...(query.status === undefined || query.status === 'ACTIVE'
+        ? { isActive: true }
+        : query.status === 'INACTIVE'
+          ? { isActive: false }
+          : {}),
       ...(query.type ? { type: query.type } : {}),
       ...(warehouseId ? { InventoryStock: { some: { warehouseId } } } : {}),
       ...(search

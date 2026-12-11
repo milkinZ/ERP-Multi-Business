@@ -146,7 +146,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
     );
   if (query.isPending)
     return (
-      <div className="h-72 animate-pulse rounded-[24px] bg-[var(--muted)]" />
+      <div className="h-72 animate-pulse rounded-xl bg-[var(--muted)]" />
     );
   if (query.isError) {
     const message =
@@ -180,7 +180,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
           </StatusBadge>
         }
       />
-      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--panel)] p-6">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <dl className="grid gap-5 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
@@ -308,7 +308,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                   onClick={() =>
                     autopayMutation.mutate(selectedAutopayChannel)
                   }
-                  className="mt-3 rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className="mt-3 rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   {autopayMutation.isPending
                     ? "Starting setup..."

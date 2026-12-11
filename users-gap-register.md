@@ -28,7 +28,7 @@
 
 ## Verification Evidence (Local/Development)
 
-- Migration `20261026000000_user_role_outlet_management` was applied to local `cafe_os` at `127.0.0.1:5432`; Prisma reports all 63 migrations applied. Existing local refresh tokens and sessions were revoked by design.
+- Historical migration snapshot: `20261026000000_user_role_outlet_management` was applied to local `cafe_os` at `127.0.0.1:5432` and Prisma reported 63 migrations at that time. Existing local refresh tokens and sessions were revoked by design. This is not the current 86-migration repository state.
 - To unblock local testing, the user explicitly approved assigning the system Owner role to an existing active account in local `cafe_os`. The assignment is verified with all 78 Owner permissions; existing roles and password were preserved.
 - The API now uses `WEB_BASE_URL=http://localhost:3001` in the local `.env`, matching the running web app. Mailpit at `127.0.0.1:8025` received the real invitation; the emailed link targeted port `3001`.
 - The full API bootstrap responds at `127.0.0.1:9867`: health and CSRF return `200`, public registration returns `410`, invalid invitation tokens return `400`, and a reused accepted token returns `401`.
