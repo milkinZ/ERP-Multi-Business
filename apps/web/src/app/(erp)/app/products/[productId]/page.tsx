@@ -1,4 +1,13 @@
 "use client";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 
 import React from "react";
 import Link from "next/link";
@@ -186,7 +195,7 @@ export default function ProductDetailPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Catalog record" title="Product information" />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -230,10 +239,10 @@ export default function ProductDetailPage() {
             {product.description?.trim() || "No description has been added."}
           </p>
         </div>
-      </section>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
           <SectionHeader eyebrow="Stock link" title="Inventory" />
           {product.stockMode !== "INVENTORY_ITEM" ? (
             <p className="text-sm leading-6 text-[var(--muted-foreground)]">
@@ -293,9 +302,9 @@ export default function ProductDetailPage() {
               description="This product is configured to track finished goods, but no inventory item is connected."
             />
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
           <SectionHeader eyebrow="Recipe setup" title="Ingredients" />
           {product.stockMode !== "RECIPE" ? (
             <p className="text-sm leading-6 text-[var(--muted-foreground)]">
@@ -319,33 +328,33 @@ export default function ProductDetailPage() {
               </div>
               {recipe.RecipeItem?.length ? (
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="text-xs text-[var(--muted-foreground)]">
-                      <tr>
-                        <th className="pb-2 pr-4 font-medium">Ingredient</th>
-                        <th className="pb-2 pr-4 font-medium">Quantity</th>
-                        <th className="pb-2 font-medium">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className="min-w-full text-left text-sm">
+                    <TableHeader className="text-xs text-[var(--muted-foreground)]">
+                      <TableRow>
+                        <TableHead className="pb-2 pr-4 font-medium">Ingredient</TableHead>
+                        <TableHead className="pb-2 pr-4 font-medium">Quantity</TableHead>
+                        <TableHead className="pb-2 font-medium">Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {recipe.RecipeItem.map((item) => (
-                        <tr
+                        <TableRow
                           key={item.id}
                           className="border-t border-[var(--border)]"
                         >
-                          <td className="py-3 pr-4">
+                          <TableCell className="py-3 pr-4">
                             <span className="font-medium text-[var(--foreground)]">
                               {item.InventoryItem.name}
                             </span>
                             <span className="mt-1 block text-xs text-[var(--muted-foreground)]">
                               {item.InventoryItem.code}
                             </span>
-                          </td>
-                          <td className="py-3 pr-4 text-[var(--foreground)]">
+                          </TableCell>
+                          <TableCell className="py-3 pr-4 text-[var(--foreground)]">
                             {formatQuantity(item.quantity)}{" "}
                             {item.unit || item.InventoryItem.unit || ""}
-                          </td>
-                          <td className="py-3">
+                          </TableCell>
+                          <TableCell className="py-3">
                             <StatusBadge
                               tone={
                                 item.InventoryItem.isActive
@@ -357,11 +366,11 @@ export default function ProductDetailPage() {
                                 ? "Available"
                                 : "Inactive"}
                             </StatusBadge>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               ) : (
                 <EmptyState
@@ -379,10 +388,10 @@ export default function ProductDetailPage() {
               Manage recipes
             </Link>
           ) : null}
-        </section>
+        </Card>
       </div>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Preparation flow" title="Kitchen routing" />
         <dl className="mb-5 grid gap-4 sm:grid-cols-2">
           <div>
@@ -408,7 +417,7 @@ export default function ProductDetailPage() {
           New order items use this category and preparation target to route to a
           Kitchen station and track preparation time.
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

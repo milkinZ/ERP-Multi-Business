@@ -1,4 +1,7 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -181,7 +184,7 @@ export function InventoryValuationSettings({
   });
 
   return (
-    <section className="mt-6 max-w-4xl space-y-5 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+    <Card className="mt-6 max-w-4xl space-y-5 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <div>
         <h2 className="text-lg font-semibold">Inventory valuation</h2>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
@@ -197,7 +200,7 @@ export function InventoryValuationSettings({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">
           Valuation method
-          <select
+          <Select
             value={method}
             onChange={(event) =>
               setMethod(event.target.value as InventoryValuationMethod | "")
@@ -211,12 +214,12 @@ export function InventoryValuationSettings({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {method === "MOVING_WEIGHTED_AVERAGE" ? (
           <label className="text-sm font-medium">
             Average cost pool
-            <select
+            <Select
               value={scope}
               onChange={(event) =>
                 setScope(event.target.value as MovingAverageScope | "")
@@ -227,13 +230,13 @@ export function InventoryValuationSettings({
               <option value="">Select a scope</option>
               <option value="PER_WAREHOUSE">Per item per warehouse</option>
               <option value="PER_ITEM">Per item across all warehouses</option>
-            </select>
+            </Select>
           </label>
         ) : null}
         {method === "STANDARD_COST" ? (
           <label className="text-sm font-medium">
             Standard unit cost
-            <input
+            <Input
               value={standardCost}
               onChange={(event) => setStandardCost(event.target.value)}
               type="number"
@@ -272,7 +275,7 @@ export function InventoryValuationSettings({
                 <span>
                   {label} · {requiredQuantity} units
                 </span>
-                <input
+                <Input
                   value={openingCosts[key] ?? ""}
                   onChange={(event) =>
                     setOpeningCosts((current) => ({
@@ -324,6 +327,6 @@ export function InventoryValuationSettings({
           {errorMessage}
         </p>
       ) : null}
-    </section>
+    </Card>
   );
 }

@@ -1,4 +1,7 @@
 "use client";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 import React, { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -177,7 +180,7 @@ export function ProductForm({
     >
       <label className="block text-sm font-medium text-[var(--foreground)]">
         Name
-        <input
+        <Input
           {...register("name")}
           aria-invalid={Boolean(errors.name)}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
@@ -193,7 +196,7 @@ export function ProductForm({
         <span className="font-normal text-[var(--muted-foreground)]">
           (optional)
         </span>
-        <input
+        <Input
           {...register("sku")}
           aria-invalid={Boolean(errors.sku)}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
@@ -208,7 +211,7 @@ export function ProductForm({
         Outlet scope
         {canReadOutlets ? (
           <>
-            <select
+            <Select
               {...register("outletId")}
               disabled={
                 Boolean(outletId) ||
@@ -232,7 +235,7 @@ export function ProductForm({
                   {outlet.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {outletsQuery.isError ? (
               <span
                 role="alert"
@@ -281,7 +284,7 @@ export function ProductForm({
         <>
           <label className="block text-sm font-medium text-[var(--foreground)]">
             Stock policy
-            <select
+            <Select
               {...register("stockMode")}
               className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
             >
@@ -294,7 +297,7 @@ export function ProductForm({
                 </option>
               ) : null}
               <option value="UNTRACKED">Do not track stock</option>
-            </select>
+            </Select>
             <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
               {stockMode === "RECIPE"
                 ? "An active recipe with valid ingredients is required before this menu item can be sold."
@@ -306,7 +309,7 @@ export function ProductForm({
           {stockMode === "INVENTORY_ITEM" ? (
             <label className="block text-sm font-medium text-[var(--foreground)]">
               Inventory unit
-              <input
+              <Input
                 {...register("inventoryUnit")}
                 maxLength={32}
                 placeholder="PCS"
@@ -324,7 +327,7 @@ export function ProductForm({
       )}
       <label className="block text-sm font-medium text-[var(--foreground)]">
         Price
-        <input
+        <Input
           {...register("price", { valueAsNumber: true })}
           type="number"
           min="0"
@@ -346,7 +349,7 @@ export function ProductForm({
         <span className="font-normal text-[var(--muted-foreground)]">
           (optional)
         </span>
-        <select
+        <Select
           {...register("kitchenCategory")}
           aria-invalid={Boolean(errors.kitchenCategory)}
           disabled={
@@ -373,7 +376,7 @@ export function ProductForm({
               {category}
             </option>
           ))}
-        </select>
+        </Select>
         {kitchenCategoriesQuery.isPending && canReadKitchen ? (
           <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
             Loading Kitchen categories...
@@ -419,7 +422,7 @@ export function ProductForm({
         <span className="font-normal text-[var(--muted-foreground)]">
           (optional)
         </span>
-        <input
+        <Input
           {...register("kitchenPrepTimeMinutes", {
             setValueAs: (value) => (value === "" ? undefined : Number(value)),
           })}
@@ -443,7 +446,7 @@ export function ProductForm({
         <span className="font-normal text-[var(--muted-foreground)]">
           (optional)
         </span>
-        <textarea
+        <Textarea
           {...register("description")}
           rows={3}
           className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"

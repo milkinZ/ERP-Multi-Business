@@ -1,4 +1,8 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -180,7 +184,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
           </StatusBadge>
         }
       />
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <dl className="grid gap-5 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
@@ -270,7 +274,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                 </p>
                 <label className="mt-3 block text-xs text-[var(--muted-foreground)]">
                   Approved payment channel
-                  <select
+                  <Select
                     value={selectedAutopayChannel}
                     onChange={(event) => setAutopayChannel(event.target.value)}
                     className="mt-1 block rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--foreground)]"
@@ -280,10 +284,10 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         {channel}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="mt-3 flex items-start gap-2 text-xs text-[var(--foreground)]">
-                  <input
+                  <Input
                     type="checkbox"
                     checked={autopayConsent}
                     onChange={(event) =>
@@ -298,7 +302,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                     charges at any time.
                   </span>
                 </label>
-                <button
+                <Button
                   type="button"
                   disabled={
                     !autopayConsent ||
@@ -313,7 +317,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                   {autopayMutation.isPending
                     ? "Starting setup..."
                     : "Consent and set up autopay"}
-                </button>
+                </Button>
                 {autopayMutation.data ? (
                   <div
                     role="status"
@@ -405,7 +409,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <label className="text-xs text-[var(--muted-foreground)]">
                 Amount in cents
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={remainingRefundable}
@@ -417,7 +421,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
               </label>
               <label className="text-xs text-[var(--muted-foreground)]">
                 Reason
-                <select
+                <Select
                   value={refundReason}
                   onChange={(event) => setRefundReason(event.target.value)}
                   className="mt-1 block rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--foreground)]"
@@ -427,9 +431,9 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                   </option>
                   <option value="DUPLICATE">Duplicate</option>
                   <option value="FRAUDULENT">Fraudulent</option>
-                </select>
+                </Select>
               </label>
-              <button
+              <Button
                 type="button"
                 disabled={
                   !Number.isSafeInteger(Number(refundAmount)) ||
@@ -448,7 +452,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                 className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:opacity-50"
               >
                 {refundMutation.isPending ? "Submitting..." : "Request refund"}
-              </button>
+              </Button>
             </div>
             {refundMutation.isError ? (
               <p role="alert" className="mt-3 text-sm text-[var(--danger)]">
@@ -465,7 +469,7 @@ export function InvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         >
           Back to billing
         </Link>
-      </section>
+      </Card>
     </>
   );
 }

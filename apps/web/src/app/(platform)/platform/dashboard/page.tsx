@@ -1,4 +1,13 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -225,7 +234,7 @@ export default function PlatformDashboardPage() {
       </section>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader eyebrow="Tenants" title="Recent tenant records" />
           <div className="mt-4 space-y-3">
             {tenantsQuery.isPending ? (
@@ -269,9 +278,9 @@ export default function PlatformDashboardPage() {
               />
             ) : null}
           </div>
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader
             eyebrow="Subscriptions"
             title="Subscriptions by status"
@@ -305,9 +314,9 @@ export default function PlatformDashboardPage() {
               ))}
             </div>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader
             eyebrow="Invoices"
             title="Invoice amounts by status and currency"
@@ -330,45 +339,45 @@ export default function PlatformDashboardPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
-                    <th className="px-3 py-3">Status</th>
-                    <th className="px-3 py-3">Currency</th>
-                    <th className="px-3 py-3">Invoices</th>
-                    <th className="px-3 py-3">Amount (minor)</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="min-w-full text-left text-sm">
+                <TableHeader>
+                  <TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+                    <TableHead className="px-3 py-3">Status</TableHead>
+                    <TableHead className="px-3 py-3">Currency</TableHead>
+                    <TableHead className="px-3 py-3">Invoices</TableHead>
+                    <TableHead className="px-3 py-3">Amount (minor)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {aggregate.invoices.byStatusAndCurrency.map((entry) => (
-                    <tr
+                    <TableRow
                       key={`${entry.status}-${entry.currency}`}
                       className="border-b border-[var(--border)] last:border-0"
                     >
-                      <th
+                      <TableHead
                         scope="row"
                         className="px-3 py-3 font-medium text-[var(--foreground)]"
                       >
                         {entry.status}
-                      </th>
-                      <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                      </TableHead>
+                      <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                         {entry.currency}
-                      </td>
-                      <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                         {entry.count}
-                      </td>
-                      <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                         {entry.amountCents.toLocaleString("en-US")}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
           <SectionHeader eyebrow="Payment requests" title="Attempts by state" />
           {aggregateQuery.isPending ? (
             <div className="h-20 animate-pulse rounded-2xl bg-[var(--muted)]" />
@@ -399,9 +408,9 @@ export default function PlatformDashboardPage() {
               ))}
             </div>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5  xl:col-span-2">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5  xl:col-span-2">
           <SectionHeader eyebrow="System health" title="Readiness signals" />
           <div className="mt-4 space-y-3">
             {healthQuery.isPending ? (
@@ -440,7 +449,7 @@ export default function PlatformDashboardPage() {
               </div>
             ) : null}
           </div>
-        </section>
+        </Card>
       </div>
     </>
   );

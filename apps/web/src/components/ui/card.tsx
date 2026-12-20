@@ -2,15 +2,37 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-function Card({
-  className,
-  ...props
-}: React.ComponentProps<"section">) {
+type CardProps =
+  | ({ as: "div" } & React.ComponentProps<"div">)
+  | ({ as?: "section" } & React.ComponentProps<"section">);
+
+function omitAs<T extends { as?: unknown }>(props: T): Omit<T, "as"> {
+  const result = { ...props };
+  delete result.as;
+  return result;
+}
+
+function Card(props: CardProps) {
+  const className = cn(
+    "rounded-xl border border-border bg-card",
+    props.className,
+  );
+
+  if (props.as === "div") {
+    return (
+      <div
+        {...omitAs(props)}
+        data-slot="card"
+        className={className}
+      />
+    );
+  }
+
   return (
     <section
+      {...omitAs(props)}
       data-slot="card"
-      className={cn("rounded-xl border border-border bg-card", className)}
-      {...props}
+      className={className}
     />
   );
 }

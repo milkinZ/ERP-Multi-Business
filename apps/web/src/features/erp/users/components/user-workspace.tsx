@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -194,17 +211,17 @@ export function UserWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-border bg-card p-5">
+      <Card className="rounded-xl border border-border bg-card p-5">
         <p className="text-sm font-semibold text-foreground">Tenant users</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Invite users by email, assign tenant roles and outlets, and suspend
           accounts. Passwords and invitation tokens are never returned by the
           API.
         </p>
-      </section>
+      </Card>
 
       {canManage ? (
-        <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
             <h2 className="text-base font-semibold text-foreground">
               Invite a user
@@ -237,7 +254,7 @@ export function UserWorkspace() {
             >
               <label className="block text-sm font-medium text-foreground">
                 Email
-                <input
+                <Input
                   required
                   type="email"
                   value={email}
@@ -255,7 +272,7 @@ export function UserWorkspace() {
                       key={role.id}
                       className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm"
                     >
-                      <input
+                      <Input
                         type="checkbox"
                         checked={roleIds.includes(role.id)}
                         onChange={(event) =>
@@ -285,7 +302,7 @@ export function UserWorkspace() {
                         key={outlet.id}
                         className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm"
                       >
-                        <input
+                        <Input
                           type="checkbox"
                           checked={outletIds.includes(outlet.id)}
                           onChange={(event) =>
@@ -302,7 +319,7 @@ export function UserWorkspace() {
                   </div>
                 </fieldset>
               ) : null}
-              <button
+              <Button
                 type="submit"
                 disabled={
                   inviteMutation.isPending || !email || roleIds.length === 0
@@ -312,7 +329,7 @@ export function UserWorkspace() {
                 {inviteMutation.isPending
                   ? "Sending invitation..."
                   : "Send invitation"}
-              </button>
+              </Button>
             </form>
           ) : null}
           {invitationsQuery.isError ? (
@@ -339,19 +356,19 @@ export function UserWorkspace() {
                       {invitation.roles.map((role) => role.name).join(", ")}
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
                     disabled={revokeMutation.isPending}
                     onClick={() => revokeMutation.mutate(invitation.id)}
                     className="text-xs font-semibold text-destructive hover:underline"
                   >
                     Revoke
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
           ) : null}
-        </section>
+        </Card>
       ) : null}
 
       {error ? (
@@ -365,7 +382,7 @@ export function UserWorkspace() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="block flex-1 text-sm font-medium text-foreground">
           Search users
-          <input
+          <Input
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -376,7 +393,7 @@ export function UserWorkspace() {
         </label>
         <label className="block text-sm font-medium text-foreground">
           Status
-          <select
+          <Select
             value={status ?? "ALL"}
             onChange={(event) => {
               setStatus(
@@ -391,7 +408,7 @@ export function UserWorkspace() {
             <option value="ALL">All</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
-          </select>
+          </Select>
         </label>
       </div>
 
@@ -401,11 +418,11 @@ export function UserWorkspace() {
           description="No users match the current search and status filters."
         />
       ) : (
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <Card className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-muted text-muted-foreground">
-                <tr>
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader className="bg-muted text-muted-foreground">
+                <TableRow>
                   {[
                     "User",
                     "Status",
@@ -414,22 +431,22 @@ export function UserWorkspace() {
                     "Created",
                     "Actions",
                   ].map((heading) => (
-                    <th
+                    <TableHead
                       key={heading}
                       className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                     >
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {users.map((user) => (
-                  <tr
+                  <TableRow
                     key={user.id}
                     className="border-t border-border transition-colors hover:bg-muted/50"
                   >
-                    <td className="px-4 py-4">
+                    <TableCell className="px-4 py-4">
                       <Link
                         href={`/app/users/${user.id}`}
                         className="font-semibold text-foreground hover:text-primary"
@@ -439,13 +456,13 @@ export function UserWorkspace() {
                       <p className="mt-1 text-xs text-muted-foreground">
                         {user.id}
                       </p>
-                    </td>
-                    <td className="px-4 py-4">
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
                       <StatusBadge tone={user.isActive ? "success" : "neutral"}>
                         {user.isActive ? "Active" : "Inactive"}
                       </StatusBadge>
-                    </td>
-                    <td className="px-4 py-4">
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
                       <div className="flex flex-wrap gap-1.5">
                         {user.roles.length ? (
                           user.roles.map((role) => (
@@ -457,25 +474,24 @@ export function UserWorkspace() {
                           <span className="text-muted-foreground">-</span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-4 py-4 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-muted-foreground">
                       {user.outlets.length
                         ? user.outlets.map((outlet) => outlet.name).join(", ")
                         : "-"}
-                    </td>
-                    <td className="px-4 py-4 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-muted-foreground">
                       {formatDate(user.createdAt)}
-                    </td>
-                    <td className="px-4 py-4">
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
                       <div className="flex gap-3">
-                        <Link
+                        <TableActionLink
                           href={`/app/users/${user.id}`}
-                          className="text-xs font-semibold uppercase tracking-[0.14em] text-primary hover:underline"
                         >
                           Manage
-                        </Link>
+                        </TableActionLink>
                         {canManage && user.id !== session?.userId ? (
-                          <button
+                          <TableActionButton
                             type="button"
                             disabled={statusMutation.isPending}
                             onClick={() =>
@@ -484,43 +500,27 @@ export function UserWorkspace() {
                                 isActive: !user.isActive,
                               })
                             }
-                            className="text-xs font-semibold text-destructive hover:underline"
+                            className="text-destructive"
                           >
                             {user.isActive ? "Deactivate" : "Activate"}
-                          </button>
+                          </TableActionButton>
                         ) : null}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-muted-foreground">
             <span>{pagination?.total ?? 0} users</span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((value) => value - 1)}
-                className="rounded-lg border border-border px-3 py-1 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="px-2 py-1">
-                {page} / {Math.max(1, pagination?.totalPages ?? 1)}
-              </span>
-              <button
-                type="button"
-                disabled={page >= (pagination?.totalPages ?? 1)}
-                onClick={() => setPage((value) => value + 1)}
-                className="rounded-lg border border-border px-3 py-1 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination
+              page={page}
+              pageCount={Math.max(1, pagination?.totalPages ?? 1)}
+              onPageChange={setPage}
+            />
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );

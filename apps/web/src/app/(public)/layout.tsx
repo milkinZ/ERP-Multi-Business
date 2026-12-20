@@ -10,6 +10,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   const pageOwnsPreferences =
     pathname === "/" ||
     pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/platform/login" ||
     pathname.startsWith("/pricing") ||
     pathname.startsWith("/products") ||
     pathname.startsWith("/docs");

@@ -1,4 +1,14 @@
 "use client";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -253,7 +263,7 @@ export default function RecipeDetailPage() {
             </StatusBadge>
             {canUpdate && recipe.isActive ? (
               <>
-                <button
+                <Button
                   type="button"
                   disabled={publicationMutation.isPending}
                   onClick={() =>
@@ -271,15 +281,15 @@ export default function RecipeDetailPage() {
                   {recipe.publicationStatus === "PUBLISHED"
                     ? "Unpublish"
                     : "Publish"}
-                </button>
+                </Button>
                 {canCreate && canReadProducts ? (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setIsDuplicateOpen((open) => !open)}
                     className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
                   >
                     {isDuplicateOpen ? "Close duplicate" : "Duplicate"}
-                  </button>
+                  </Button>
                 ) : null}
                 <Link
                   href={`/app/recipes/${recipe.productId}/edit`}
@@ -287,7 +297,7 @@ export default function RecipeDetailPage() {
                 >
                   Edit recipe
                 </Link>
-                <button
+                <Button
                   type="button"
                   disabled={statusMutation.isPending}
                   onClick={() => {
@@ -305,10 +315,10 @@ export default function RecipeDetailPage() {
                   className="rounded-xl hover:cursor-pointer border border-destructive/30 px-4 py-2 text-sm font-semibold text-destructive hover:bg-[var(--muted)] disabled:opacity-50"
                 >
                   Archive
-                </button>
+                </Button>
               </>
             ) : canUpdate ? (
-              <button
+              <Button
                 type="button"
                 disabled={statusMutation.isPending}
                 onClick={() =>
@@ -320,7 +330,7 @@ export default function RecipeDetailPage() {
                 className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
               >
                 Restore recipe
-              </button>
+              </Button>
             ) : null}
             <Link
               href="/app/recipes"
@@ -339,7 +349,7 @@ export default function RecipeDetailPage() {
       ) : null}
 
       {isDuplicateOpen && canCreate && canReadProducts && recipe.isActive ? (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
           <SectionHeader
             eyebrow="Composition action"
             title="Duplicate recipe"
@@ -382,7 +392,7 @@ export default function RecipeDetailPage() {
                   />
                 </div>
               </label>
-              <button
+              <Button
                 type="submit"
                 disabled={
                   !duplicateTargetId ||
@@ -397,13 +407,13 @@ export default function RecipeDetailPage() {
                 {duplicateMutation.isPending
                   ? "Duplicating..."
                   : "Create draft copy"}
-              </button>
+              </Button>
               <p className="text-xs text-[var(--muted-foreground)]">
                 Existing target recipes are never overwritten.
               </p>
             </form>
           )}
-        </section>
+        </Card>
       ) : null}
 
       <section className="grid gap-4 md:grid-cols-3">
@@ -445,7 +455,7 @@ export default function RecipeDetailPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Catalog record" title="Recipe information" />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -481,40 +491,40 @@ export default function RecipeDetailPage() {
             </dd>
           </div>
         </dl>
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Composition" title="Recipe items" />
         {recipe.RecipeItem.length ? (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="text-xs text-[var(--muted-foreground)]">
-                <tr>
-                  <th className="pb-2 pr-4 font-medium">Item</th>
-                  <th className="pb-2 pr-4 font-medium">Type</th>
-                  <th className="pb-2 pr-4 font-medium">Quantity</th>
-                  <th className="pb-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader className="text-xs text-[var(--muted-foreground)]">
+                <TableRow>
+                  <TableHead className="pb-2 pr-4 font-medium">Item</TableHead>
+                  <TableHead className="pb-2 pr-4 font-medium">Type</TableHead>
+                  <TableHead className="pb-2 pr-4 font-medium">Quantity</TableHead>
+                  <TableHead className="pb-2 font-medium">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {recipe.RecipeItem.map((item) => (
-                  <tr key={item.id} className="border-t border-[var(--border)]">
-                    <td className="py-3 pr-4">
+                  <TableRow key={item.id} className="border-t border-[var(--border)]">
+                    <TableCell className="py-3 pr-4">
                       <span className="font-medium text-[var(--foreground)]">
                         {item.InventoryItem.name}
                       </span>
                       <span className="mt-1 block text-xs text-[var(--muted-foreground)]">
                         {item.InventoryItem.code}
                       </span>
-                    </td>
-                    <td className="py-3 pr-4 text-[var(--foreground)]">
+                    </TableCell>
+                    <TableCell className="py-3 pr-4 text-[var(--foreground)]">
                       {item.InventoryItem.type}
-                    </td>
-                    <td className="py-3 pr-4 text-[var(--foreground)]">
+                    </TableCell>
+                    <TableCell className="py-3 pr-4 text-[var(--foreground)]">
                       {formatQuantity(item.quantity)}{" "}
                       {item.unit || item.InventoryItem.unit || ""}
-                    </td>
-                    <td className="py-3">
+                    </TableCell>
+                    <TableCell className="py-3">
                       <StatusBadge
                         tone={
                           item.InventoryItem.isActive ? "success" : "warning"
@@ -522,11 +532,11 @@ export default function RecipeDetailPage() {
                       >
                         {item.InventoryItem.isActive ? "Active" : "Inactive"}
                       </StatusBadge>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ) : (
           <EmptyState
@@ -534,9 +544,9 @@ export default function RecipeDetailPage() {
             description="This recipe does not contain any ingredients or supplies yet."
           />
         )}
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader
           eyebrow="Estimated recipe-item cost"
           title="Inventory valuation"
@@ -590,7 +600,7 @@ export default function RecipeDetailPage() {
             </ul>
           </>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

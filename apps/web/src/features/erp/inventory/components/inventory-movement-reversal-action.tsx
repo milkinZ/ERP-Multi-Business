@@ -1,7 +1,11 @@
 "use client";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Input } from "@/components/ui/input";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -81,12 +85,11 @@ export function InventoryMovementReversalAction({
     return (
       <p className="text-xs text-[var(--muted-foreground)]">
         Reversed ·{" "}
-        <Link
+        <TableActionLink
           href={`/app/inventory/movements/${reversalId}`}
-          className="font-semibold text-[var(--primary)] hover:underline"
         >
           View reversal
-        </Link>
+        </TableActionLink>
       </p>
     );
   }
@@ -95,18 +98,18 @@ export function InventoryMovementReversalAction({
   return (
     <div className="mt-2">
       {!confirming ? (
-        <button
+        <TableActionButton
           type="button"
           onClick={() => setConfirming(true)}
-          className="text-xs font-semibold text-[var(--primary)] hover:underline"
+          className="text-[var(--primary)]"
         >
           Reverse with adjustment
-        </button>
+        </TableActionButton>
       ) : (
         <div className="space-y-2">
           <label className="block text-xs font-medium text-[var(--muted-foreground)]">
             Reason (optional)
-            <input
+            <Input
               value={note}
               maxLength={500}
               onChange={(event) => setNote(event.target.value)}
@@ -121,22 +124,22 @@ export function InventoryMovementReversalAction({
             </p>
           ) : null}
           <div className="flex gap-2">
-            <button
+            <TableActionButton
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate()}
-              className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+              className="text-[var(--primary)]"
             >
               {mutation.isPending ? "Reversing..." : "Confirm reversal"}
-            </button>
-            <button
+            </TableActionButton>
+            <TableActionButton
               type="button"
               disabled={mutation.isPending}
               onClick={() => setConfirming(false)}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold"
+              className="text-[var(--foreground)]"
             >
               Cancel
-            </button>
+            </TableActionButton>
           </div>
         </div>
       )}

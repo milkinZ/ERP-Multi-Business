@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -183,7 +200,7 @@ export function RecipeWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm font-semibold text-foreground">
@@ -195,21 +212,21 @@ export function RecipeWorkspace() {
           </div>
         </div>
         {canCreate ? (
-          <button
+          <Button
             type="button"
             disabled={!products.length || !recipeInventoryItems.length}
             onClick={() => setIsCreateOpen((open) => !open)}
             className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isCreateOpen ? "Close form" : "New recipe"}
-          </button>
+          </Button>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
-      </section>
+      </Card>
 
       {isCreateOpen && canCreate ? (
-        <section className="rounded-xl border border-border bg-card p-5">
+        <Card className="rounded-xl border border-border bg-card p-5">
           <SectionHeader eyebrow="Composition action" title="Create recipe" />
           <RecipeForm
             products={products}
@@ -219,10 +236,10 @@ export function RecipeWorkspace() {
               router.push(`/app/recipes/${productId}`);
             }}
           />
-        </section>
+        </Card>
       ) : null}
 
-      <section className="rounded-xl border border-border bg-card p-5">
+      <Card className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
@@ -243,7 +260,7 @@ export function RecipeWorkspace() {
             <label className="sr-only" htmlFor="recipe-search">
               Search recipes
             </label>
-            <input
+            <Input
               id="recipe-search"
               value={recipeSearchDraft}
               onChange={(event) => setRecipeSearchDraft(event.target.value)}
@@ -251,18 +268,18 @@ export function RecipeWorkspace() {
               placeholder="Search product or SKU"
               className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         <div className="mt-3 grid gap-3 grid-cols-2 lg:grid-cols-5">
           <label className="text-xs font-medium text-muted-foreground">
             Recipe status
-            <select
+            <Select
               value={recipeStatus}
               onChange={(event) => {
                 setRecipeStatus(event.target.value as typeof recipeStatus);
@@ -273,11 +290,11 @@ export function RecipeWorkspace() {
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="ARCHIVED">Archived</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-muted-foreground">
             Publication
-            <select
+            <Select
               value={publicationStatus}
               onChange={(event) => {
                 setPublicationStatus(
@@ -290,7 +307,7 @@ export function RecipeWorkspace() {
               <option value="ALL">All</option>
               <option value="DRAFT">Draft</option>
               <option value="PUBLISHED">Published</option>
-            </select>
+            </Select>
           </label>
           <div className="text-xs font-medium text-muted-foreground">
             Recipe item
@@ -312,7 +329,7 @@ export function RecipeWorkspace() {
           </div>
           <label className="text-xs font-medium text-muted-foreground">
             Sort by
-            <select
+            <Select
               value={sortBy}
               onChange={(event) => {
                 setSortBy(event.target.value as typeof sortBy);
@@ -324,11 +341,11 @@ export function RecipeWorkspace() {
               <option value="productName">Product</option>
               <option value="sku">SKU</option>
               <option value="ingredientCount">Recipe item count</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-muted-foreground">
             Direction
-            <select
+            <Select
               value={sortOrder}
               onChange={(event) => {
                 setSortOrder(event.target.value as typeof sortOrder);
@@ -338,7 +355,7 @@ export function RecipeWorkspace() {
             >
               <option value="asc">Ascending</option>
               <option value="desc">Descending</option>
-            </select>
+            </Select>
           </label>
         </div>
         {recipesQuery.isPending ? (
@@ -360,9 +377,9 @@ export function RecipeWorkspace() {
           <>
             <section className="mt-4 hidden overflow-hidden rounded-2xl border border-border md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-muted text-muted-foreground">
+                    <TableRow>
                       {[
                         "Product",
                         "SKU",
@@ -372,38 +389,38 @@ export function RecipeWorkspace() {
                         "Created",
                         "Action",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {recipesQuery.data.data.map((entry) => (
-                      <tr key={entry.id} className="border-t border-border">
-                        <td className="px-4 py-3 font-medium">
+                      <TableRow key={entry.id} className="border-t border-border">
+                        <TableCell className="px-4 py-3 font-medium">
                           <Link
                             href={`/app/recipes/${entry.productId}`}
                             className="hover:underline"
                           >
                             {entry.Product.name}
                           </Link>
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-3 text-muted-foreground">
                           {entry.Product.sku ?? "-"}
-                        </td>
-                        <td className="px-4 py-3">{entry._count.RecipeItem}</td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="px-4 py-3">{entry._count.RecipeItem}</TableCell>
+                        <TableCell className="px-4 py-3">
                           <StatusBadge
                             tone={entry.isActive ? "success" : "neutral"}
                           >
                             {entry.isActive ? "Active" : "Archived"}
                           </StatusBadge>
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
                           <StatusBadge
                             tone={
                               entry.publicationStatus === "PUBLISHED"
@@ -415,21 +432,20 @@ export function RecipeWorkspace() {
                               ? "Published"
                               : "Draft"}
                           </StatusBadge>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                           {new Date(entry.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             {canUpdate ? (
                               <>
-                                <Link
+                                <TableActionLink
                                   href={`/app/recipes/${entry.productId}/edit`}
-                                  className="text-xs font-semibold text-primary hover:underline"
                                 >
                                   Edit
-                                </Link>
-                                <button
+                                </TableActionLink>
+                                <TableActionButton
                                   type="button"
                                   disabled={
                                     !entry.isActive || archiveMutation.isPending
@@ -443,25 +459,24 @@ export function RecipeWorkspace() {
                                       archiveMutation.mutate(entry.productId);
                                     }
                                   }}
-                                  className="font-semibold text-destructive hover:cursor-pointer hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="text-destructive disabled:cursor-not-allowed"
                                 >
                                   Archive
-                                </button>
+                                </TableActionButton>
                               </>
                             ) : (
-                              <Link
+                              <TableActionLink
                                 href={`/app/recipes/${entry.productId}`}
-                                className="font-semibold text-primary hover:underline"
                               >
                                 View
-                              </Link>
+                              </TableActionLink>
                             )}
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </section>
             <section className="mt-4 space-y-3 md:hidden">
@@ -509,13 +524,12 @@ export function RecipeWorkspace() {
                   <div className="mt-3 border-t border-border pt-3 flex flex-wrap gap-3">
                     {canUpdate ? (
                       <>
-                        <Link
+                        <TableActionLink
                           href={`/app/recipes/${entry.productId}/edit`}
-                          className="text-xs font-semibold text-primary hover:underline"
                         >
                           Edit
-                        </Link>
-                        <button
+                        </TableActionLink>
+                        <TableActionButton
                           type="button"
                           disabled={
                             !entry.isActive || archiveMutation.isPending
@@ -529,25 +543,24 @@ export function RecipeWorkspace() {
                               archiveMutation.mutate(entry.productId);
                             }
                           }}
-                          className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                          className="text-destructive disabled:cursor-not-allowed"
                         >
                           Archive
-                        </button>
+                        </TableActionButton>
                       </>
                     ) : (
-                      <Link
+                      <TableActionLink
                         href={`/app/recipes/${entry.productId}`}
-                        className="text-xs font-semibold text-primary hover:underline"
                       >
                         View
-                      </Link>
+                      </TableActionLink>
                     )}
-                    <Link
+                    <TableActionLink
                       href={`/app/recipes/${entry.productId}`}
-                      className="ml-auto text-xs font-semibold hover:underline"
+                      className="ml-auto"
                     >
                       View details
-                    </Link>
+                    </TableActionLink>
                   </div>
                 </article>
               ))}
@@ -555,35 +568,21 @@ export function RecipeWorkspace() {
             <div className="mt-4 flex flex-col items-start justify-between gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center">
               <span className="text-muted-foreground">
                 {recipesQuery.data.pagination.total} recipe
-                {recipesQuery.data.pagination.total === 1 ? "" : "s"} · Page{" "}
-                {recipesQuery.data.pagination.page} of{" "}
-                {Math.max(recipesQuery.data.pagination.totalPages, 1)}
+                {recipesQuery.data.pagination.total === 1 ? "" : "s"}
               </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={recipePage <= 1 || recipesQuery.isFetching}
-                  onClick={() => setRecipePage((page) => page - 1)}
-                  className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={
-                    recipePage >= recipesQuery.data.pagination.totalPages ||
-                    recipesQuery.isFetching
-                  }
-                  onClick={() => setRecipePage((page) => page + 1)}
-                  className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
+              <Pagination
+                page={recipePage}
+                pageCount={Math.max(
+                  recipesQuery.data.pagination.totalPages,
+                  1,
+                )}
+                onPageChange={setRecipePage}
+                disabled={recipesQuery.isFetching}
+              />
             </div>
           </>
         )}
-      </section>
+      </Card>
 
       {!products.length ? (
         <EmptyState

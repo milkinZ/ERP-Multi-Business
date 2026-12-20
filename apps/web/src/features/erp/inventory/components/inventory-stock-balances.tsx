@@ -1,4 +1,13 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -95,7 +104,7 @@ export function InventoryStockBalances({
     balancesQuery.data;
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+    <Card className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <SectionHeader
         eyebrow="Inventory availability"
         title="Balances by location"
@@ -139,9 +148,9 @@ export function InventoryStockBalances({
         />
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-              <tr>
+          <Table className="min-w-full text-left text-sm">
+            <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+              <TableRow>
                 {[
                   "Warehouse",
                   "Code",
@@ -150,49 +159,49 @@ export function InventoryStockBalances({
                   "Reserved",
                   "Available",
                 ].map((heading) => (
-                  <th
+                  <TableHead
                     key={heading}
                     className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
                   >
                     {heading}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {balances.map((balance) => (
-                <tr
+                <TableRow
                   key={balance.warehouseId ?? "unassigned"}
                   className="border-t border-[var(--border)]"
                 >
-                  <td className="px-3 py-3">
+                  <TableCell className="px-3 py-3">
                     {balance.warehouse?.name ?? "Unassigned location"}
-                  </td>
-                  <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                     {balance.warehouse?.code ?? "—"}
-                  </td>
-                  <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                     {balance.warehouse?.outletId ?? "—"}
-                  </td>
-                  <td className="px-3 py-3 font-medium">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-medium">
                     {balance.onHandQuantity}
                     {item.unit ? ` ${item.unit}` : ""}
-                  </td>
-                  <td className="px-3 py-3">
+                  </TableCell>
+                  <TableCell className="px-3 py-3">
                     {balance.reservedQuantity}
                     {item.unit ? ` ${item.unit}` : ""}
-                  </td>
-                  <td className="px-3 py-3 font-medium">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-medium">
                     {balance.availableQuantity}
                     {item.unit ? ` ${item.unit}` : ""}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       <InventoryReorderSettings inventoryItemId={inventoryItemId} />
-    </section>
+    </Card>
   );
 }

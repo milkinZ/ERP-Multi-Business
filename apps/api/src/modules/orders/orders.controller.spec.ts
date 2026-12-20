@@ -45,7 +45,8 @@ describe('OrdersController', () => {
     updateStatus.mockResolvedValue({ id: 'order-a' });
     const user = { tenantId: 'tenant-a', outletId: 'outlet-a' } as never;
 
-    await controller.findAll(user);
+    const query = { status: 'COMPLETED', skip: 20, take: 10 } as never;
+    await controller.findAll(user, query);
     await controller.findOne('order-a', user);
     await controller.updateStatus(
       'order-a',
@@ -53,7 +54,7 @@ describe('OrdersController', () => {
       user,
     );
 
-    expect(findAll).toHaveBeenCalledWith(user);
+    expect(findAll).toHaveBeenCalledWith(user, query);
     expect(findOne).toHaveBeenCalledWith('order-a', user);
     expect(updateStatus).toHaveBeenCalledWith('order-a', user, 'CANCELLED');
   });

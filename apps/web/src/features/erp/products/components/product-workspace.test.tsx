@@ -10,6 +10,10 @@ import {
 } from "@/features/erp/products/api/queries";
 import { ProductWorkspace } from "./product-workspace";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({ t: (text: string) => text }),
+}));
+
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -116,7 +120,7 @@ describe("ProductWorkspace catalog controls", () => {
       page: 1,
       limit: 10,
       search: "",
-      status: "ACTIVE",
+      status: "ALL",
     });
 
     fireEvent.change(screen.getByLabelText("Search products"), {
@@ -129,23 +133,23 @@ describe("ProductWorkspace catalog controls", () => {
         page: 1,
         limit: 10,
         search: "milk",
-        status: "ACTIVE",
+        status: "ALL",
       }),
     );
 
     await waitFor(() =>
       expect(
-        (screen.getByRole("button", { name: "Next" }) as HTMLButtonElement)
+        (screen.getByRole("button", { name: "Next page" }) as HTMLButtonElement)
           .disabled,
       ).toBe(false),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() =>
       expect(getProducts).toHaveBeenCalledWith("test-token", {
         page: 2,
         limit: 10,
         search: "milk",
-        status: "ACTIVE",
+        status: "ALL",
       }),
     );
   });

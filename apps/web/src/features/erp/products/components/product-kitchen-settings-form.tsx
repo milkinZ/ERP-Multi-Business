@@ -1,4 +1,5 @@
 "use client";
+import { Input } from "@/components/ui/input";
 
 import React, { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -82,7 +83,7 @@ export function ProductKitchenSettingsForm({ product }: { product: Product }) {
     >
       <label className="block text-sm font-medium text-foreground">
         Kitchen category
-        <input
+        <Input
           value={category}
           maxLength={64}
           onChange={(event) => setCategory(event.target.value)}
@@ -91,7 +92,7 @@ export function ProductKitchenSettingsForm({ product }: { product: Product }) {
       </label>
       <label className="block text-sm font-medium text-foreground">
         Preparation target (minutes)
-        <input
+        <Input
           type="number"
           min="1"
           max="1440"

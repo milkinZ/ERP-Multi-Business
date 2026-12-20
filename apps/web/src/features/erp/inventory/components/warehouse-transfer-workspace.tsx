@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -692,7 +709,7 @@ export function WarehouseTransferWorkspace() {
                 <span className="font-normal text-[var(--muted-foreground)]">
                   · {remaining} remaining
                 </span>
-                <input
+                <Input
                   type="number"
                   max={remaining}
                   step="any"
@@ -720,7 +737,7 @@ export function WarehouseTransferWorkspace() {
         </div>
         <label className="text-sm font-medium text-[var(--foreground)]">
           Receipt note
-          <input
+          <Input
             maxLength={500}
             value={receiptNotes[transfer.id] ?? ""}
             disabled={receiptPending || isMutating || Boolean(storageError)}
@@ -733,7 +750,7 @@ export function WarehouseTransferWorkspace() {
             className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3"
           />
         </label>
-        <button
+        <Button
           type="submit"
           disabled={isMutating || Boolean(storageError)}
           className="h-10 w-full rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
@@ -744,7 +761,7 @@ export function WarehouseTransferWorkspace() {
             : receiptPending
               ? "Retry receipt"
               : "Record receipt"}
-        </button>
+        </Button>
       </form>
     );
   };
@@ -767,7 +784,7 @@ export function WarehouseTransferWorkspace() {
           {storageError}
         </p>
       ) : null}
-      <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card as="div" className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--foreground)]">
             Warehouse transfer workspace
@@ -777,7 +794,7 @@ export function WarehouseTransferWorkspace() {
           </p>
         </div>
         {canAdjust ? (
-          <button
+          <Button
             type="button"
             onClick={() => setIsCreateOpen((open) => !open)}
             aria-expanded={isCreateOpen}
@@ -785,13 +802,13 @@ export function WarehouseTransferWorkspace() {
             className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
           >
             {isCreateOpen ? "Close form" : "New transfer"}
-          </button>
+          </Button>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
-      </div>
+      </Card>
       {isCreateOpen && canAdjust ? (
-        <section
+        <Card
           id="warehouse-transfer-create"
           className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
         >
@@ -818,7 +835,7 @@ export function WarehouseTransferWorkspace() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-medium">
                   Source warehouse
-                  <select
+                  <Select
                     required
                     value={sourceWarehouseId}
                     disabled={
@@ -835,11 +852,11 @@ export function WarehouseTransferWorkspace() {
                         {warehouse.name} ({warehouse.code})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-sm font-medium">
                   Destination warehouse
-                  <select
+                  <Select
                     required
                     value={destinationWarehouseId}
                     disabled={
@@ -860,7 +877,7 @@ export function WarehouseTransferWorkspace() {
                         {warehouse.name} ({warehouse.code})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
               <div className="space-y-3">
@@ -871,7 +888,7 @@ export function WarehouseTransferWorkspace() {
                   >
                     <label className="text-sm font-medium">
                       Inventory item
-                      <select
+                      <Select
                         required
                         value={line.inventoryItemId}
                         disabled={
@@ -906,11 +923,11 @@ export function WarehouseTransferWorkspace() {
                             {item.unit ?? "unit not set"})
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label className="text-sm font-medium">
                       Quantity
-                      <input
+                      <Input
                         required
                         type="number"
                         min="0.1"
@@ -931,7 +948,7 @@ export function WarehouseTransferWorkspace() {
                         className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                       />
                     </label>
-                    <button
+                    <Button
                       type="button"
                       aria-label={`Remove transfer line ${index + 1}`}
                       disabled={
@@ -948,10 +965,10 @@ export function WarehouseTransferWorkspace() {
                       className="self-end rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40"
                     >
                       Remove
-                    </button>
+                    </Button>
                   </div>
                 ))}
-                <button
+                <Button
                   type="button"
                   disabled={
                     lines.length >= 100 ||
@@ -972,11 +989,11 @@ export function WarehouseTransferWorkspace() {
                   className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40"
                 >
                   Add item
-                </button>
+                </Button>
               </div>
               <label className="block text-sm font-medium">
                 Transfer note (optional)
-                <input
+                <Input
                   maxLength={500}
                   value={transferNote}
                   disabled={
@@ -986,7 +1003,7 @@ export function WarehouseTransferWorkspace() {
                   className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
                 />
               </label>
-              <button
+              <Button
                 type="submit"
                 disabled={isMutating || Boolean(storageError)}
                 className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
@@ -996,13 +1013,13 @@ export function WarehouseTransferWorkspace() {
                   : pendingCreate
                     ? "Retry transfer"
                     : "Create transfer"}
-              </button>
+              </Button>
             </form>
           )}
-        </section>
+        </Card>
       ) : null}
 
-      <section
+      <Card
         id="warehouse-transfer-list"
         className="rounded-xl border border-border bg-card p-5"
       >
@@ -1025,7 +1042,7 @@ export function WarehouseTransferWorkspace() {
             <label className="sr-only" htmlFor="warehouse-transfer-search">
               Search transfers
             </label>
-            <input
+            <Input
               id="warehouse-transfer-search"
               value={transferSearch}
               maxLength={100}
@@ -1036,18 +1053,18 @@ export function WarehouseTransferWorkspace() {
               placeholder="Search warehouse, item, or transfer"
               className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         <div className="mt-3 grid gap-3 grid-cols-2">
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Status
-            <select
+            <Select
               aria-label="Transfer status"
               value={transferStatus}
               onChange={(event) => {
@@ -1072,11 +1089,11 @@ export function WarehouseTransferWorkspace() {
               <option value="PARTIALLY_RECEIVED">Partially received</option>
               <option value="RECEIVED">Received</option>
               <option value="CANCELLED">Cancelled</option>
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Rows per page
-            <select
+            <Select
               aria-label="Transfer rows per page"
               value={transferPageSize}
               onChange={(event) => {
@@ -1090,7 +1107,7 @@ export function WarehouseTransferWorkspace() {
                   {size}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {!visibleTransfers.length ? (
@@ -1112,9 +1129,9 @@ export function WarehouseTransferWorkspace() {
           <>
             <section className="mt-4 hidden overflow-hidden rounded-2xl border border-[var(--border)] md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                    <TableRow>
                       {[
                         "Route",
                         "Items",
@@ -1123,16 +1140,16 @@ export function WarehouseTransferWorkspace() {
                         "Created",
                         "Actions",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {visibleTransfers.map((transfer) => {
                       const canShip =
                         canAdjust && transfer.status === "PENDING";
@@ -1150,11 +1167,11 @@ export function WarehouseTransferWorkspace() {
                       );
                       return (
                         <React.Fragment key={transfer.id}>
-                          <tr
+                          <TableRow
                             id={`transfer-${transfer.id}`}
                             className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                           >
-                            <td className="px-4 py-4">
+                            <TableCell className="px-4 py-4">
                               <Link
                                 href={`/app/inventory/transfers/${transfer.id}`}
                                 className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]"
@@ -1165,8 +1182,8 @@ export function WarehouseTransferWorkspace() {
                               <p className="mt-1 max-w-xs truncate text-xs text-[var(--muted-foreground)]">
                                 {transfer.note ?? transfer.id}
                               </p>
-                            </td>
-                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                            </TableCell>
+                            <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                               {transfer.Items.length} item
                               {transfer.Items.length === 1 ? "" : "s"}
                               <p className="mt-1 max-w-xs truncate text-xs">
@@ -1176,28 +1193,27 @@ export function WarehouseTransferWorkspace() {
                                     item.inventoryItemId,
                                 ).join(", ")}
                               </p>
-                            </td>
-                            <td className="px-4 py-4 font-medium text-[var(--foreground)]">
+                            </TableCell>
+                            <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
                               {requested} / {received}
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               <StatusBadge tone={statusTone(transfer.status)}>
                                 {transfer.status.replaceAll("_", " ")}
                               </StatusBadge>
-                            </td>
-                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                            </TableCell>
+                            <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                               {new Date(transfer.createdAt).toLocaleString()}
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               <div className="flex flex-wrap gap-3">
-                                <Link
+                                <TableActionLink
                                   href={`/app/inventory/transfers/${transfer.id}`}
-                                  className="text-xs font-semibold text-[var(--primary)] hover:underline"
                                 >
                                   Details
-                                </Link>
+                                </TableActionLink>
                                 {canShip ? (
-                                  <button
+                                  <TableActionButton
                                     type="button"
                                     disabled={
                                       isMutating || Boolean(storageError)
@@ -1205,16 +1221,16 @@ export function WarehouseTransferWorkspace() {
                                     onClick={() =>
                                       shipMutation.mutate(transfer.id)
                                     }
-                                    className="text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+                                    className="text-[var(--primary)]"
                                   >
                                     {shipMutation.isPending &&
                                     shipMutation.variables === transfer.id
                                       ? "Shipping..."
                                       : "Ship"}
-                                  </button>
+                                  </TableActionButton>
                                 ) : null}
                                 {canAdjust && transfer.status === "PENDING" ? (
-                                  <button
+                                  <TableActionButton
                                     type="button"
                                     disabled={
                                       isMutating || Boolean(storageError)
@@ -1222,13 +1238,13 @@ export function WarehouseTransferWorkspace() {
                                     onClick={() =>
                                       cancelMutation.mutate(transfer.id)
                                     }
-                                    className="text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+                                    className="text-[var(--danger)]"
                                   >
                                     Cancel
-                                  </button>
+                                  </TableActionButton>
                                 ) : null}
                                 {canReceive ? (
-                                  <a
+                                  <TableActionLink
                                     href="#"
                                     onClick={(event) => {
                                       event.preventDefault();
@@ -1241,30 +1257,30 @@ export function WarehouseTransferWorkspace() {
                                           block: "center",
                                         });
                                     }}
-                                    className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                                    className="text-[var(--primary)]"
                                   >
                                     Receive
-                                  </a>
+                                  </TableActionLink>
                                 ) : null}
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                           {canReceive ? (
-                            <tr className="border-t border-[var(--border)] bg-[var(--muted)]/20">
-                              <td
+                            <TableRow className="border-t border-[var(--border)] bg-[var(--muted)]/20">
+                              <TableCell
                                 id={`receipt-desktop-${transfer.id}`}
                                 colSpan={6}
                                 className="px-4 py-4"
                               >
                                 {renderReceiptForm(transfer)}
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           ) : null}
                         </React.Fragment>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </section>
             <section className="mt-4 space-y-3 md:hidden">
@@ -1325,37 +1341,36 @@ export function WarehouseTransferWorkspace() {
                       </p>
                     </Link>
                     <div className="mt-3 border-t border-border pt-3 flex flex-wrap gap-3">
-                      <Link
+                      <TableActionLink
                         href={`/app/inventory/transfers/${transfer.id}`}
-                        className="text-xs font-semibold text-[var(--primary)] hover:underline"
                       >
                         Details
-                      </Link>
+                      </TableActionLink>
                       {canShip ? (
-                        <button
+                        <TableActionButton
                           type="button"
                           disabled={isMutating || Boolean(storageError)}
                           onClick={() => shipMutation.mutate(transfer.id)}
-                          className="text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+                          className="text-[var(--primary)]"
                         >
                           {shipMutation.isPending &&
                           shipMutation.variables === transfer.id
                             ? "Shipping..."
                             : "Ship"}
-                        </button>
+                        </TableActionButton>
                       ) : null}
                       {canAdjust && transfer.status === "PENDING" ? (
-                        <button
+                        <TableActionButton
                           type="button"
                           disabled={isMutating || Boolean(storageError)}
                           onClick={() => cancelMutation.mutate(transfer.id)}
-                          className="text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-50"
+                          className="text-[var(--danger)]"
                         >
                           Cancel
-                        </button>
+                        </TableActionButton>
                       ) : null}
                       {canReceive ? (
-                        <button
+                        <TableActionButton
                           type="button"
                           onClick={() =>
                             document
@@ -1365,10 +1380,10 @@ export function WarehouseTransferWorkspace() {
                                 block: "center",
                               })
                           }
-                          className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                          className="text-[var(--primary)]"
                         >
                           Receive
-                        </button>
+                        </TableActionButton>
                       ) : null}
                     </div>
                     {canReceive ? (
@@ -1386,32 +1401,15 @@ export function WarehouseTransferWorkspace() {
           </>
         )}
         <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            {transfersQuery.data?.pagination.total ?? 0} transfers · Page{" "}
-            {transferPage} of {transferPages}
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={transferPage <= 1 || transfersQuery.isFetching}
-              onClick={() => setTransferPage((page) => page - 1)}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={
-                transferPage >= transferPages || transfersQuery.isFetching
-              }
-              onClick={() => setTransferPage((page) => page + 1)}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
+          <span>{transfersQuery.data?.pagination.total ?? 0} transfers</span>
+          <Pagination
+            page={transferPage}
+            pageCount={transferPages}
+            onPageChange={setTransferPage}
+            disabled={transfersQuery.isFetching}
+          />
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

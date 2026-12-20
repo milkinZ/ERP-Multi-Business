@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import type { ReactNode } from "react";
 import { translateText } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+import type { Locale, TranslationValues } from "@/lib/i18n";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -23,7 +23,7 @@ type PreferencesContextValue = {
   setTheme: (theme: ThemePreference) => void;
   toggleLocale: () => void;
   toggleTheme: () => void;
-  t: (text: string) => string;
+  t: (text: string, values?: TranslationValues) => string;
 };
 
 const localeStorageKey = "nuraerp-locale";
@@ -38,7 +38,7 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   setTheme: () => undefined,
   toggleLocale: () => undefined,
   toggleTheme: () => undefined,
-  t: (text) => translateText(text, "id"),
+  t: (text, values) => translateText(text, "id", values),
 });
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
@@ -103,7 +103,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       root.style.colorScheme = resolved;
       document
         .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-        ?.setAttribute("content", resolved === "dark" ? "#101821" : "#f6f8fb");
+        ?.setAttribute("content", resolved === "dark" ? "#0b1424" : "#f3f6fb");
     };
 
     applyPreferences();
@@ -121,7 +121,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTheme,
       toggleLocale,
       toggleTheme,
-      t: (text) => translateText(text, locale),
+      t: (text, values) => translateText(text, locale, values),
     }),
     [
       locale,

@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -114,10 +131,10 @@ export function ProductWorkspace() {
     );
   if (query.isPending)
     return (
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
+      <Card as="div" className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <div className="h-12 animate-pulse rounded-xl bg-[var(--muted)]" />
         <div className="mt-3 h-12 animate-pulse rounded-xl bg-[var(--muted)]" />
-      </div>
+      </Card>
     );
   if (query.isError) {
     const message =
@@ -131,7 +148,7 @@ export function ProductWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-[var(--foreground)]">
             Product workspace
@@ -141,7 +158,7 @@ export function ProductWorkspace() {
           </p>
         </div>
         {canCreate ? (
-          <button
+          <Button
             type="button"
             onClick={() => {
               setIsCreateOpen((open) => !open);
@@ -150,13 +167,13 @@ export function ProductWorkspace() {
             className="inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             {isCreateOpen ? "Close form" : "New product"}
-          </button>
+          </Button>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
-      </section>
+      </Card>
       {isCreateOpen && canCreate ? (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader eyebrow="Catalog action" title="Create product" />
           {stockConfiguration.data ? (
             <ProductForm
@@ -178,9 +195,9 @@ export function ProductWorkspace() {
                 : "Loading stock policy..."}
             </p>
           )}
-        </section>
+        </Card>
       ) : null}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
@@ -204,7 +221,7 @@ export function ProductWorkspace() {
             <label className="sr-only" htmlFor="product-search">
               Search products
             </label>
-            <input
+            <Input
               id="product-search"
               value={searchInput}
               maxLength={100}
@@ -212,18 +229,18 @@ export function ProductWorkspace() {
               placeholder="Search product, SKU, or description"
               className="h-10 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         <div className="mt-3 grid gap-3 grid-cols-2">
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Status
-            <select
+            <Select
               aria-label="Product status"
               value={filters.status}
               onChange={(event) =>
@@ -238,11 +255,11 @@ export function ProductWorkspace() {
               <option value="ALL">All statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Archived</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Rows per page
-            <select
+            <Select
               aria-label="Rows per page"
               value={filters.limit}
               onChange={(event) =>
@@ -259,7 +276,7 @@ export function ProductWorkspace() {
                   {limit}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {actionError ? (
@@ -292,9 +309,9 @@ export function ProductWorkspace() {
           <div className="mt-4">
             <section className="hidden overflow-hidden rounded-2xl border border-border md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                    <TableRow>
                       {[
                         "Product",
                         "Outlet scope",
@@ -304,16 +321,16 @@ export function ProductWorkspace() {
                         "Status",
                         "Actions",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {query.data.data.map((product) => {
                       const recipeReady = Boolean(
                         product.Recipe?.isActive &&
@@ -343,11 +360,11 @@ export function ProductWorkspace() {
                       const canManageInCurrentOutlet =
                         !outletId || product.outletId === outletId;
                       return (
-                        <tr
+                        <TableRow
                           key={product.id}
                           className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                         >
-                          <td className="px-4 py-4">
+                          <TableCell className="px-4 py-4">
                             <Link
                               href={`/app/products/${product.id}`}
                               className="font-semibold text-foreground hover:underline"
@@ -359,17 +376,17 @@ export function ProductWorkspace() {
                                 {product.description}
                               </p>
                             ) : null}
-                          </td>
-                          <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                             {product.outletId ?? "All outlets"}
-                          </td>
-                          <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                             {product.sku ?? "-"}
-                          </td>
-                          <td className="px-4 py-4 font-medium text-[var(--foreground)]">
+                          </TableCell>
+                          <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
                             {formatPrice(product.price)}
-                          </td>
-                          <td className="px-4 py-4">
+                          </TableCell>
+                          <TableCell className="px-4 py-4">
                             <p>{policyLabel}</p>
                             {product.stockMode === "RECIPE" &&
                               recipeNeedsPublishing ? (
@@ -392,8 +409,8 @@ export function ProductWorkspace() {
                                 {ready ? "Ready" : "Stock link invalid"}
                               </StatusBadge>
                             )}
-                          </td>
-                          <td className="px-4 py-4">
+                          </TableCell>
+                          <TableCell className="px-4 py-4">
                             <StatusBadge
                               tone={
                                 product.isActive === false
@@ -405,8 +422,8 @@ export function ProductWorkspace() {
                                 ? "Inactive"
                                 : "Active"}
                             </StatusBadge>
-                          </td>
-                          <td className="px-4 py-4">
+                          </TableCell>
+                          <TableCell className="px-4 py-4">
                             {pendingDeleteProductId === product.id ? (
                               <div className="space-y-2">
                                 <p className="text-xs text-[var(--muted-foreground)]">
@@ -414,63 +431,61 @@ export function ProductWorkspace() {
                                   and inventory will be retained.
                                 </p>
                                 <div className="flex gap-2">
-                                  <button
+                                  <TableActionButton
                                     type="button"
                                     disabled={deleteMutation.isPending}
                                     onClick={() =>
                                       deleteMutation.mutate(product.id)
                                     }
-                                    className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15 disabled:opacity-50"
+                                    className="text-destructive"
                                   >
                                     {deleteMutation.isPending
                                       ? "Deleting…"
                                       : "Confirm"}
-                                  </button>
-                                  <button
+                                  </TableActionButton>
+                                  <TableActionButton
                                     type="button"
                                     disabled={deleteMutation.isPending}
                                     onClick={() =>
                                       setPendingDeleteProductId(null)
                                     }
-                                    className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold"
                                   >
                                     Cancel
-                                  </button>
+                                  </TableActionButton>
                                 </div>
                               </div>
                             ) : (
                               <div className="flex gap-3">
                                 {canUpdate && canManageInCurrentOutlet ? (
-                                  <Link
+                                  <TableActionLink
                                     href={`/app/products/${product.id}/edit`}
-                                    className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     Edit
-                                  </Link>
+                                  </TableActionLink>
                                 ) : null}
                                 {canDelete &&
                                   canManageInCurrentOutlet &&
                                   product.isActive !== false ? (
-                                  <button
+                                  <TableActionButton
                                     type="button"
                                     onClick={() => {
                                       setPendingDeleteProductId(product.id);
                                       setActionError(null);
                                       setActionMessage(null);
                                     }}
-                                    className="text-xs font-semibold text-[var(--danger)] hover:cursor-pointer hover:underline"
+                                    className="text-[var(--danger)]"
                                   >
                                     Delete
-                                  </button>
+                                  </TableActionButton>
                                 ) : null}
                               </div>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </section>
             <section className="mt-4 space-y-3 md:hidden">
@@ -568,57 +583,55 @@ export function ProductWorkspace() {
                             inventory will be retained.
                           </p>
                           <div className="flex gap-2">
-                            <button
+                            <TableActionButton
                               type="button"
                               disabled={deleteMutation.isPending}
                               onClick={() => deleteMutation.mutate(product.id)}
-                              className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15 disabled:opacity-50"
+                              className="text-destructive"
                             >
                               {deleteMutation.isPending
                                 ? "Deleting…"
                                 : "Confirm"}
-                            </button>
-                            <button
+                            </TableActionButton>
+                            <TableActionButton
                               type="button"
                               disabled={deleteMutation.isPending}
                               onClick={() => setPendingDeleteProductId(null)}
-                              className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold"
                             >
                               Cancel
-                            </button>
+                            </TableActionButton>
                           </div>
                         </div>
                       ) : (
                         <>
                           {canUpdate && canManageInCurrentOutlet ? (
-                            <Link
+                            <TableActionLink
                               href={`/app/products/${product.id}/edit`}
-                              className="text-xs font-semibold text-primary hover:underline"
                             >
                               Edit
-                            </Link>
+                            </TableActionLink>
                           ) : null}
                           {canDelete &&
                             canManageInCurrentOutlet &&
                             product.isActive !== false ? (
-                            <button
+                            <TableActionButton
                               type="button"
                               onClick={() => {
                                 setPendingDeleteProductId(product.id);
                                 setActionError(null);
                                 setActionMessage(null);
                               }}
-                              className="text-xs hover:cursor-pointer font-semibold text-[var(--danger)] hover:underline"
+                              className="text-[var(--danger)]"
                             >
                               Remove
-                            </button>
+                            </TableActionButton>
                           ) : null}
-                          <Link
+                          <TableActionLink
                             href={`/app/products/${product.id}`}
-                            className="ml-auto text-xs font-semibold hover:underline"
+                            className="ml-auto"
                           >
                             View details
-                          </Link>
+                          </TableActionLink>
                         </>
                       )}
                     </div>
@@ -627,42 +640,19 @@ export function ProductWorkspace() {
               })}
             </section>
             <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                {query.data.pagination.total} products · Page {filters.page} of{" "}
-                {pageCount}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={filters.page <= 1 || query.isFetching}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      page: current.page - 1,
-                    }))
-                  }
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={filters.page >= pageCount || query.isFetching}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      page: current.page + 1,
-                    }))
-                  }
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
+              <span>{query.data.pagination.total} products</span>
+              <Pagination
+                page={filters.page}
+                pageCount={pageCount}
+                onPageChange={(page) =>
+                  setFilters((current) => ({ ...current, page }))
+                }
+                disabled={query.isFetching}
+              />
             </div>
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,4 +1,7 @@
 "use client"
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { DateRangePicker } from "@/components/ui/date-picker";
 
 import React, { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -153,7 +156,7 @@ export default function DashboardPage() {
         actions={
           <label className="flex min-w-40 flex-col gap-1 text-xs font-medium text-[var(--muted-foreground)]">
             {t("Reporting period")}
-            <select
+            <Select
               value={period}
               onChange={(event) => setPeriod(event.target.value as DashboardPeriod)}
               className="h-10 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
@@ -163,36 +166,24 @@ export default function DashboardPage() {
               <option value="90d">{t("Last 90 days")}</option>
               <option value="custom">{t("Custom range")}</option>
               <option value="all">{t("All history")}</option>
-            </select>
+            </Select>
           </label>
         }
       />
 
       {period === "custom" ? (
-        <div className="mb-4 grid max-w-xl gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--muted-foreground)]">
-            {t("Start date")}
-            <input
-              type="date"
-              value={customStart}
-              max={customEnd || undefined}
-              onChange={(event) => setCustomStart(event.target.value)}
-              aria-invalid={isRangeInvalid}
-              className="h-10 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--muted-foreground)]">
-            {t("End date")}
-            <input
-              type="date"
-              value={customEnd}
-              min={customStart || undefined}
-              onChange={(event) => setCustomEnd(event.target.value)}
-              aria-invalid={isRangeInvalid}
-              className="h-10 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
-            />
-          </label>
-        </div>
+        <DateRangePicker
+          startId="dashboard-custom-start"
+          endId="dashboard-custom-end"
+          startLabel={t("Start date")}
+          endLabel={t("End date")}
+          startValue={customStart}
+          endValue={customEnd}
+          ariaInvalid={isRangeInvalid}
+          onStartValueChange={setCustomStart}
+          onEndValueChange={setCustomEnd}
+          className="mb-4 max-w-xl"
+        />
       ) : null}
 
       {periodDescription ? (
@@ -232,7 +223,7 @@ export default function DashboardPage() {
           </section>
 
           <div className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">
-            <section className="rounded-xl border border-border bg-card p-5">
+            <Card className="rounded-xl border border-border bg-card p-5">
               <SectionHeader title={t("Order and payment status")} />
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <MetricCard title={t("Completed orders")} value={String(summary.completedOrders)} detail={t("Completed status count")} tone="success" />
@@ -240,9 +231,9 @@ export default function DashboardPage() {
                 <MetricCard title={t("Cancelled orders")} value={String(summary.cancelledOrders)} detail={t("Cancelled status count")} tone="danger" />
                 <MetricCard title={t("Total payments")} value={String(summary.totalPayments)} detail={t("Payment transactions in scope")} tone="info" />
               </div>
-            </section>
+            </Card>
 
-            <section className="rounded-xl border border-border bg-card p-5">
+            <Card className="rounded-xl border border-border bg-card p-5">
               <SectionHeader title={t("Top products")} />
               {topProducts.length ? (
                 <div className="mt-4 space-y-3">
@@ -261,7 +252,7 @@ export default function DashboardPage() {
                   {t("No top-product data is available from the backend for the active scope.")}
                 </div>
               )}
-            </section>
+            </Card>
           </div>
         </>
       ) : null}

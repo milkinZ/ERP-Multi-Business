@@ -1,4 +1,16 @@
 "use client"
+import { Pagination } from "@/components/ui/pagination";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
@@ -114,7 +126,7 @@ export function SubscriptionWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--primary)]">Current subscription</p>
@@ -130,16 +142,16 @@ export function SubscriptionWorkspace() {
           <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">Ended</dt><dd className="mt-2 text-sm text-[var(--foreground)]">{formatDate(subscription.endedAt)}</dd></div>
           <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">Plan ID</dt><dd className="mt-2 break-all text-sm text-[var(--foreground)]">{subscription.planId}</dd></div>
         </dl>
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--primary)]">Billing relationship</p>
         <h2 className="mt-2 text-xl font-semibold text-[var(--foreground)]">Invoices and billing actions</h2>
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">Invoice records and supported billing actions remain in the Billing module. No unsupported plan-management controls are shown here.</p>
         <Link href="/app/billing" className="mt-4 inline-flex rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]">Open billing</Link>
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Modular subscription" title="Optional modules" />
         <p className="mb-4 text-sm text-[var(--muted-foreground)]">
           Select paid modules in addition to your package. Additions and removals take effect at the next renewal; the monthly amount shown is an estimate based on current catalog prices.
@@ -156,7 +168,7 @@ export function SubscriptionWorkspace() {
                   module.isIncluded || selectedModuleIds.includes(module.id)
                 return (
                   <label key={module.id} className="flex items-center gap-3 py-3 text-sm">
-                    <input
+                    <Input
                       type="checkbox"
                       checked={checked}
                       disabled={
@@ -214,7 +226,7 @@ export function SubscriptionWorkspace() {
               </p>
             ) : null}
             {canUpdate ? (
-              <button
+              <Button
                 type="button"
                 disabled={
                   updateModules.isPending ||
@@ -229,38 +241,35 @@ export function SubscriptionWorkspace() {
                 className="mt-4 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
               >
                 {updateModules.isPending ? "Saving…" : "Schedule module changes"}
-              </button>
+              </Button>
             ) : null}
           </>
         )}
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Lifecycle history" title="Subscription changes" />
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">A tenant-scoped record of lifecycle and plan events, including timestamp, actor type, and safe event metadata.</p>
         {historyQuery.isPending ? <div className="mt-4 h-24 animate-pulse rounded-2xl bg-[var(--muted)]" /> : historyQuery.isError ? <UnavailableState title="Subscription history unavailable" description="The history API could not be reached. Current subscription state remains available above." /> : !historyQuery.data?.data.length ? <EmptyState title="No history recorded" description="No subscription lifecycle events have been recorded for this subscription." /> : (
           <>
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead><tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">{["Event", "Actor", "Occurred", "Safe metadata"].map((heading) => <th key={heading} className="px-3 py-3">{heading}</th>)}</tr></thead>
-                <tbody>{historyQuery.data.data.map((event) => <tr key={event.id} className="border-b border-[var(--border)] last:border-0">
-                  <th scope="row" className="px-3 py-3 font-medium text-[var(--foreground)]">{event.eventType}</th>
-                  <td className="px-3 py-3 text-[var(--muted-foreground)]">{event.actorType}{event.actorUserId ? ` · ${event.actorUserId}` : ""}</td>
-                  <td className="px-3 py-3 text-[var(--muted-foreground)]">{formatDate(event.createdAt)}</td>
-                  <td className="max-w-sm px-3 py-3 text-[var(--muted-foreground)]">{Object.entries(event.metadata).map(([key, value]) => `${key}: ${String(value)}`).join(" · ") || "-"}</td>
-                </tr>)}</tbody>
-              </table>
+              <Table className="min-w-full text-left text-sm">
+                <TableHeader><TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">{["Event", "Actor", "Occurred", "Safe metadata"].map((heading) => <TableHead key={heading} className="px-3 py-3">{heading}</TableHead>)}</TableRow></TableHeader>
+                <TableBody>{historyQuery.data.data.map((event) => <TableRow key={event.id} className="border-b border-[var(--border)] last:border-0">
+                  <TableHead scope="row" className="px-3 py-3 font-medium text-[var(--foreground)]">{event.eventType}</TableHead>
+                  <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">{event.actorType}{event.actorUserId ? ` · ${event.actorUserId}` : ""}</TableCell>
+                  <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">{formatDate(event.createdAt)}</TableCell>
+                  <TableCell className="max-w-sm px-3 py-3 text-[var(--muted-foreground)]">{Object.entries(event.metadata).map(([key, value]) => `${key}: ${String(value)}`).join(" · ") || "-"}</TableCell>
+                </TableRow>)}</TableBody>
+              </Table>
             </div>
             <div className="mt-3 flex items-center justify-between text-sm text-[var(--muted-foreground)]">
               <span>{historySkip + 1}-{Math.min(historySkip + historyQuery.data.data.length, historyQuery.data.total)} of {historyQuery.data.total}</span>
-              <div className="flex gap-2">
-                <button type="button" disabled={historySkip === 0} onClick={() => setHistorySkip((value) => Math.max(0, value - 50))} className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40">Previous</button>
-                <button type="button" disabled={historySkip + historyQuery.data.data.length >= historyQuery.data.total} onClick={() => setHistorySkip((value) => value + 50)} className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40">Next</button>
-              </div>
+              <Pagination page={Math.floor(historySkip / 50) + 1} pageCount={Math.max(1, Math.ceil(historyQuery.data.total / 50))} onPageChange={(nextPage) => setHistorySkip((nextPage - 1) * 50)} disabled={historyQuery.isFetching} />
             </div>
           </>
         )}
-      </section>
+      </Card>
     </div>
   )
 }

@@ -2,10 +2,18 @@
 
 import React from "react";
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Menu } from "lucide-react";
 import { PreferenceSwitches } from "@/components/layout/preference-switches";
 import { usePreferences } from "@/providers/preferences-provider";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const links = [
   { href: "/products", label: "Produk" },
@@ -20,28 +28,38 @@ export function PublicHeader() {
     <header className="shrink-0 border-b border-[var(--border)] bg-[var(--panel)]/90">
       <nav
         aria-label={t("Main navigation")}
-        className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8"
+        className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-5 py-3.5 sm:gap-3 sm:px-8"
       >
-        <Link href="/" className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-xs font-bold tracking-wide text-[var(--primary-foreground)]">
-            N
-          </span>
-          <span className="text-sm font-semibold tracking-tight text-[var(--foreground)]">
+        <Link
+          href="/"
+          aria-label="NuraERP"
+          className="flex min-h-11 items-center gap-2.5"
+        >
+          <Image
+            src="/assets/nuraerp-app-icon.svg"
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            priority
+            className="h-9 w-9 rounded-xl"
+          />
+          <span className="hidden text-base font-semibold tracking-tight text-[var(--foreground)] sm:inline">
             NuraERP
           </span>
         </Link>
-        <div className="order-3 flex w-full items-center justify-center gap-5 sm:order-none sm:w-auto sm:gap-6">
+        <div className="hidden items-center justify-center gap-6 sm:flex">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-[var(--muted-foreground)] transition hover:text-[var(--foreground)]"
+              className="min-h-11 py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors duration-150 hover:text-[var(--foreground)]"
             >
               {t(link.label)}
             </Link>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-2 sm:flex">
           <PreferenceSwitches />
           <Link
             href="/login"
@@ -57,6 +75,36 @@ export function PublicHeader() {
             <ArrowRight aria-hidden="true" size={15} />
           </Link>
         </div>
+        <div className="flex items-center gap-1 sm:hidden">
+          <PreferenceSwitches />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t("Open navigation")}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              >
+                <Menu aria-hidden="true" size={18} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {links.map((link) => (
+                <DropdownMenuItem key={link.href} asChild>
+                  <Link href={link.href}>{t(link.label)}</Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/login">{t("Sign in")}</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/register" className="font-semibold text-[var(--primary)]">
+                  {t("Get started")}
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </nav>
     </header>
   );
@@ -69,7 +117,20 @@ export function PublicFooter() {
     <footer className="border-t border-[var(--border)] bg-[var(--panel)]">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-7 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div>
-          <p className="font-semibold text-[var(--foreground)]">NuraERP</p>
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 font-semibold text-[var(--foreground)]"
+          >
+            <Image
+              src="/assets/nuraerp-app-icon.svg"
+              alt=""
+              aria-hidden="true"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-lg"
+            />
+            NuraERP
+          </Link>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
             {t("Business operations in one workspace.")}
           </p>

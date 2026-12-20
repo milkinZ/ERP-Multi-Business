@@ -1,4 +1,6 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 import React, { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import type { InventoryItem } from "@/features/erp/inventory/api/queries";
 import type { Supplier } from "@/features/erp/suppliers/api/queries";
 import {
@@ -78,6 +81,7 @@ export function PurchaseOrderForm({
       })) ?? [{ inventoryItemId: "", quantity: 1, unitPrice: 0 }],
     },
   });
+  const expectedDeliveryDateRegistration = register("expectedDeliveryDate");
   const selectedSupplierId = watch("supplierId");
   const offersQuery = useQuery({
     queryKey:
@@ -149,7 +153,7 @@ export function PurchaseOrderForm({
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block text-sm font-medium text-foreground">
           Supplier
-          <select
+          <Select
             {...register("supplierId")}
             className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
           >
@@ -160,7 +164,7 @@ export function PurchaseOrderForm({
                 {supplier.isActive ? "" : " (inactive historical supplier)"}
               </option>
             ))}
-          </select>
+          </Select>
           {errors.supplierId ? (
             <span className="mt-1 block text-xs text-destructive">
               {errors.supplierId.message}
@@ -172,7 +176,7 @@ export function PurchaseOrderForm({
           <span className="font-normal text-muted-foreground">
             (optional until receiving)
           </span>
-          <select
+          <Select
             {...register("warehouseId")}
             className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
           >
@@ -183,21 +187,22 @@ export function PurchaseOrderForm({
                 {warehouse.isActive ? "" : " (inactive historical warehouse)"}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="block text-sm font-medium text-foreground">
-          Expected delivery date
-          <input
-            {...register("expectedDeliveryDate")}
-            type="date"
+        <DatePicker
+            id="expected-delivery-date"
+            label="Expected delivery date"
+            name={expectedDeliveryDateRegistration.name}
+            onBlur={expectedDeliveryDateRegistration.onBlur}
+            onChange={expectedDeliveryDateRegistration.onChange}
+            inputRef={expectedDeliveryDateRegistration.ref}
             className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
           />
-        </label>
         <label className="block text-sm font-medium text-foreground">
           Notes
-          <textarea
+          <Textarea
             {...register("notes")}
             rows={2}
             className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-ring"

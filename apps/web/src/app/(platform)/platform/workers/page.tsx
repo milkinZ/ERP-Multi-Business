@@ -1,4 +1,5 @@
 "use client";
+import { Card } from "@/components/ui/card";
 
 import React from "react";
 import Link from "next/link";
@@ -231,7 +232,7 @@ export default function PlatformWorkersPage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--primary)]">
           Supported visibility
         </p>
@@ -248,7 +249,7 @@ export default function PlatformWorkersPage() {
         >
           Open observability
         </Link>
-      </section>
+      </Card>
     </>
   );
 }

@@ -1,4 +1,16 @@
 "use client";
+import { Pagination } from "@/components/ui/pagination";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { TableActionLink } from "@/components/data-display/table-actions";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -201,24 +213,24 @@ export default function SupplierDetailPage() {
               </Link>
             ) : null}
             {canUpdate ? (
-              <button
+              <Button
                 type="button"
                 disabled={statusMutation.isPending}
                 onClick={() => statusMutation.mutate(!supplier.isActive)}
                 className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
               >
                 {supplier.isActive ? "Deactivate" : "Reactivate"}
-              </button>
+              </Button>
             ) : null}
             {canDelete ? (
-              <button
+              <Button
                 type="button"
                 onClick={confirmDelete}
                 disabled={deleteMutation.isPending}
                 className="rounded-xl hover:cursor-pointer border border-[var(--danger)] px-4 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--muted)] disabled:opacity-50"
               >
                 Remove supplier
-              </button>
+              </Button>
             ) : null}
             <Link
               href="/app/suppliers"
@@ -248,7 +260,7 @@ export default function SupplierDetailPage() {
         </p>
       ) : null}
       <>
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
           <SectionHeader eyebrow="Master data" title="Supplier information" />
           <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
             <div>
@@ -310,18 +322,18 @@ export default function SupplierDetailPage() {
               </dd>
             </div>
           </dl>
-        </section>
+        </Card>
         <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {workspaceQuery.isPending ? (
             <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
           ) : workspaceQuery.isError ? (
-            <div className="rounded-2xl border border-destructive/30 bg-card p-5 text-sm text-destructive md:col-span-2 xl:col-span-4">
+            <Card as="div" className="rounded-2xl border border-destructive/30 bg-card p-5 text-sm text-destructive md:col-span-2 xl:col-span-4">
               Unable to load supplier spend, balances, performance, and
               inventory.
-            </div>
+            </Card>
           ) : workspaceQuery.data ? (
             <>
-              <div className="rounded-2xl border border-border bg-card p-5">
+              <Card as="div" className="rounded-2xl border border-border bg-card p-5">
                 <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                   Purchase spend
                 </p>
@@ -332,8 +344,8 @@ export default function SupplierDetailPage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   Across non-cancelled Purchase Orders
                 </p>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-5">
+              </Card>
+              <Card as="div" className="rounded-2xl border border-border bg-card p-5">
                 <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                   Outstanding balance
                 </p>
@@ -345,8 +357,8 @@ export default function SupplierDetailPage() {
                   {workspaceQuery.data.balances.openInvoices} open ·{" "}
                   {workspaceQuery.data.balances.overdueInvoices} overdue
                 </p>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-5">
+              </Card>
+              <Card as="div" className="rounded-2xl border border-border bg-card p-5">
                 <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                   Performance
                 </p>
@@ -358,8 +370,8 @@ export default function SupplierDetailPage() {
                   {workspaceQuery.data.performance.openOrders} open ·{" "}
                   {workspaceQuery.data.performance.cancelledOrders} cancelled
                 </p>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-5">
+              </Card>
+              <Card as="div" className="rounded-2xl border border-border bg-card p-5">
                 <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                   Receipt completion
                 </p>
@@ -375,39 +387,39 @@ export default function SupplierDetailPage() {
                     ? "-"
                     : `${(workspaceQuery.data.performance.onTimeDeliveryRate * 100).toFixed(1)}%`}
                 </p>
-              </div>
+              </Card>
             </>
           ) : null}
         </section>
         {workspaceQuery.data?.inventory.length ? (
-          <section className="mt-6 rounded-xl border border-border bg-card p-5">
+          <Card className="mt-6 rounded-xl border border-border bg-card p-5">
             <SectionHeader
               eyebrow="Supplier relationship"
               title="Ordered and stocked inventory"
             />
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-muted text-muted-foreground">
-                  <tr>
+              <Table className="min-w-full text-left text-sm">
+                <TableHeader className="bg-muted text-muted-foreground">
+                  <TableRow>
                     {["Item", "Ordered", "Received", "Stock", "Status"].map(
                       (heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ),
                     )}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {workspaceQuery.data.inventory.map((item) => (
-                    <tr
+                    <TableRow
                       key={item.inventoryItemId}
                       className="border-t border-border"
                     >
-                      <td className="px-4 py-3">
+                      <TableCell className="px-4 py-3">
                         <span className="font-medium">
                           {item.name ?? item.code ?? item.inventoryItemId}
                         </span>
@@ -416,36 +428,36 @@ export default function SupplierDetailPage() {
                             {item.code}
                           </p>
                         ) : null}
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
                         {item.orderedQuantity} {item.unit ?? ""}
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
                         {item.receivedQuantity} {item.unit ?? ""}
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
                         {item.stockQuantity} {item.unit ?? ""}
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
                         <StatusBadge
                           tone={item.isActive ? "success" : "neutral"}
                         >
                           {item.isActive ? "Active" : "Inactive"}
                         </StatusBadge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
-          </section>
+          </Card>
         ) : null}
         <SupplierOffersWorkspace
           supplier={supplier}
           canReadInventory={canReadInventory}
           canUpdateSupplier={canUpdate}
         />
-        <section className="mt-6 rounded-xl border border-border bg-card p-5">
+        <Card className="mt-6 rounded-xl border border-border bg-card p-5">
           <SectionHeader
             eyebrow="Purchase Order relationship"
             title="Purchase Order history"
@@ -470,9 +482,9 @@ export default function SupplierDetailPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-muted text-muted-foreground">
+                    <TableRow>
                       {[
                         "PO number",
                         "Status",
@@ -480,76 +492,50 @@ export default function SupplierDetailPage() {
                         "Total",
                         "Action",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {purchaseOrdersQuery.data.data.map((purchaseOrder) => (
-                      <tr
+                      <TableRow
                         key={purchaseOrder.id}
                         className="border-t border-border"
                       >
-                        <td className="px-4 py-3 font-medium">
+                        <TableCell className="px-4 py-3 font-medium">
                           {purchaseOrder.poNumber}
-                        </td>
-                        <td className="px-4 py-3">{purchaseOrder.status}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-3">{purchaseOrder.status}</TableCell>
+                        <TableCell className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                           {new Date(
                             purchaseOrder.createdAt,
                           ).toLocaleDateString()}
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
                           {purchaseOrder.totalAmount}
-                        </td>
-                        <td className="px-4 py-3">
-                          <Link
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
+                          <TableActionLink
                             href={`/app/purchase-orders/${encodeURIComponent(purchaseOrder.id)}`}
-                            className="font-semibold text-primary hover:underline"
                           >
                             View
-                          </Link>
-                        </td>
-                      </tr>
+                          </TableActionLink>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               <div className="mt-4 flex items-center justify-between gap-3 text-sm">
                 <span className="text-muted-foreground">
-                  {purchaseOrdersQuery.data.pagination.total} Purchase Orders ·
-                  Page {purchaseOrderPage + 1} of{" "}
-                  {purchaseOrdersQuery.data.pagination.pages}
+                  {purchaseOrdersQuery.data.pagination.total} Purchase Orders
                 </span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={
-                      purchaseOrderPage <= 0 || purchaseOrdersQuery.isFetching
-                    }
-                    onClick={() => setPurchaseOrderPage((page) => page - 1)}
-                    className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      (purchaseOrderPage + 1) * 10 >=
-                        purchaseOrdersQuery.data.pagination.total ||
-                      purchaseOrdersQuery.isFetching
-                    }
-                    onClick={() => setPurchaseOrderPage((page) => page + 1)}
-                    className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
+                <Pagination page={purchaseOrderPage + 1} pageCount={Math.max(purchaseOrdersQuery.data.pagination.pages, 1)} onPageChange={(nextPage) => setPurchaseOrderPage(nextPage - 1)} disabled={purchaseOrdersQuery.isFetching} />
               </div>
             </>
           )}
@@ -557,7 +543,7 @@ export default function SupplierDetailPage() {
             Purchase Order totals and supplier account balances are sourced from
             tenant-scoped Purchase Orders and supplier finance records.
           </p>
-        </section>
+        </Card>
       </>
     </>
   );

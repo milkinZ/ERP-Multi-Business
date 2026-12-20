@@ -1,4 +1,6 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 import React from "react";
 import { useEffect, useState } from "react";
@@ -89,7 +91,7 @@ export function TenantCurrencySettings() {
     currencyCode.trim().toUpperCase() === (query.data.currencyCode ?? "");
 
   return (
-    <section className="max-w-2xl space-y-5 rounded-xl border border-border bg-card p-6">
+    <Card className="max-w-2xl space-y-5 rounded-xl border border-border bg-card p-6">
       <div>
         <h2 className="text-lg font-semibold text-foreground">
           Base currency
@@ -101,7 +103,7 @@ export function TenantCurrencySettings() {
       </div>
       <label className="block text-sm font-medium text-foreground">
         ISO 4217 currency code
-        <input
+        <Input
           value={currencyCode}
           onChange={(event) => setCurrencyCode(event.target.value)}
           disabled={!canUpdate || mutation.isPending}
@@ -138,6 +140,6 @@ export function TenantCurrencySettings() {
           {mutation.isPending ? "Saving…" : "Save base currency"}
         </Button>
       ) : null}
-    </section>
+    </Card>
   );
 }

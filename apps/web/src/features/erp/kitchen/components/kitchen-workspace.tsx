@@ -1,4 +1,8 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -16,6 +20,7 @@ import {
   UnavailableState,
 } from "@/components/data-display/states";
 import { ApiError } from "@/lib/api/client";
+import { getIntlLocale } from "@/lib/i18n";
 import { orderKeys } from "@/features/erp/orders/api/queries";
 import {
   assignKitchenTicket,
@@ -42,6 +47,7 @@ import { KitchenItemTimer } from "@/features/erp/kitchen/components/kitchen-item
 import { KitchenStationManager } from "@/features/erp/kitchen/components/kitchen-station-manager";
 import { useKitchenRealtime } from "@/features/erp/kitchen/hooks/use-kitchen-realtime";
 import { hasPermission } from "@/lib/permissions";
+import { usePreferences } from "@/providers/preferences-provider";
 import { useAuthStore } from "@/stores/auth.store";
 
 const statuses: KitchenStatus[] = [
@@ -108,6 +114,7 @@ function TicketCard({
   operators: KitchenOperator[];
   onAssign: (ticket: KitchenTicket, userId: string | null) => void;
 }) {
+  const { locale, t } = usePreferences();
   const [priorityDraft, setPriorityDraft] = useState(String(ticket.priority));
   useEffect(() => setPriorityDraft(String(ticket.priority)), [ticket.priority]);
   const ticketActions = actions[ticket.status] ?? [];
@@ -119,7 +126,7 @@ function TicketCard({
             {ticket.ticketNumber}
           </p>
           <h3 className="mt-2 font-semibold text-foreground">
-            Order {ticket.salesOrderId}
+            {t("Order {number}", { number: ticket.salesOrderId })}
           </h3>
         </div>
         <StatusBadge tone={statusTone(ticket.status)}>
@@ -128,7 +135,7 @@ function TicketCard({
       </div>
       {ticket.waitingTooLong ? (
         <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">
-          Waiting longer than the tenant threshold
+          {t("Waiting longer than the tenant threshold")}
         </p>
       ) : null}
       <dl className="mt-4 space-y-2 text-sm">
@@ -140,7 +147,7 @@ function TicketCard({
             <dt className="text-muted-foreground">
               <span>{item.productName}</span>
               <span className="mt-1 block text-xs">
-                {item.stationName ?? "Not routed"}
+                {item.stationName ?? t("Not routed")}
               </span>
               <span className="mt-1 block text-xs">
                 <KitchenItemTimer
@@ -157,21 +164,25 @@ function TicketCard({
       <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>
           {ticket.outletId
-            ? `Outlet ${ticket.outletId}`
-            : "Tenant-wide outlet scope"}
+            ? t("Outlet {outletId}", { outletId: ticket.outletId })
+            : t("Tenant-wide outlet scope")}
         </span>
-        <span>{new Date(ticket.createdAt).toLocaleTimeString()}</span>
+        <span>
+          {new Date(ticket.createdAt).toLocaleTimeString(
+            getIntlLocale(locale),
+          )}
+        </span>
       </div>
       <Link
         href={`/app/kitchen/${encodeURIComponent(ticket.salesOrderId)}`}
         className="mt-3 inline-flex text-xs font-semibold text-primary hover:underline"
       >
-        View ticket details
+        {t("View ticket details")}
       </Link>
       {canUpdate ? (
         <label className="mt-4 block border-t border-border pt-3 text-xs font-medium text-muted-foreground">
-          Primary operator
-          <select
+          {t("Primary operator")}
+          <Select
             value={ticket.assignedUser?.id ?? ""}
             disabled={pendingOrderId === ticket.salesOrderId}
             onChange={(event) => onAssign(ticket, event.target.value || null)}
@@ -183,17 +194,19 @@ function TicketCard({
                 {operator.email}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
-          Operator: {ticket.assignedUser?.email ?? "Unassigned"}
+          {t("Operator: {operator}", {
+            operator: ticket.assignedUser?.email ?? t("Unassigned"),
+          })}
         </p>
       )}
       {canUpdate && ticketActions.length ? (
         <div className="mt-4 flex flex-wrap gap-2">
           {ticketActions.map((action) => (
-            <button
+            <Button
               key={action.target}
               type="button"
               disabled={pendingOrderId === ticket.salesOrderId}
@@ -203,7 +216,7 @@ function TicketCard({
               {pendingOrderId === ticket.salesOrderId
                 ? "Submitting..."
                 : action.label}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
@@ -219,8 +232,8 @@ function TicketCard({
           }}
         >
           <label className="flex-1 text-xs font-medium text-muted-foreground">
-            Priority (higher first; 0 = normal)
-            <input
+            {t("Priority (higher first; 0 = normal)")}
+            <Input
               type="number"
               min="0"
               max="2147483647"
@@ -231,17 +244,17 @@ function TicketCard({
               className="mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
             />
           </label>
-          <button
+          <Button
             type="submit"
             disabled={pendingOrderId === ticket.salesOrderId}
             className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50"
           >
             Save
-          </button>
+          </Button>
         </form>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
-          Priority {ticket.priority}
+          {t("Priority: {priority}", { priority: ticket.priority })}
         </p>
       )}
     </article>
@@ -249,6 +262,7 @@ function TicketCard({
 }
 
 export function KitchenWorkspace() {
+  const { t } = usePreferences();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
   const tenantId = session?.tenantId;
@@ -517,6 +531,12 @@ export function KitchenWorkspace() {
             ? "Your session is not authorized to view the Kitchen queue."
             : "The Kitchen API could not be reached. No placeholder tickets are shown."
         }
+        onRetry={
+          query.error instanceof ApiError && query.error.status === 403
+            ? undefined
+            : () => void query.refetch()
+        }
+        isRetrying={query.isRefetching}
       />
     );
 
@@ -524,7 +544,14 @@ export function KitchenWorkspace() {
     ticket: KitchenTicket,
     action: NonNullable<(typeof actions)[KitchenStatus]>[number],
   ) => {
-    if (window.confirm(`${action.label} ${ticket.ticketNumber}?`)) {
+    if (
+      window.confirm(
+        t("{action} ticket {ticketNumber}?", {
+          action: t(action.label),
+          ticketNumber: ticket.ticketNumber,
+        }),
+      )
+    ) {
       setMutationError(null);
       mutation.mutate({ ticket, action });
     }
@@ -552,7 +579,7 @@ export function KitchenWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-border bg-card p-5">
+      <Card className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SectionHeader eyebrow="Operational queue" title="Kitchen tickets" />
           <StatusBadge tone={canUpdate ? "success" : "neutral"}>
@@ -560,14 +587,11 @@ export function KitchenWorkspace() {
           </StatusBadge>
         </div>
         <p className="text-sm text-muted-foreground">
-          Kitchen tickets are backed by tenant-scoped Sales Orders. Inventory
-          consumption is not performed by these actions.
+          {t("Kitchen tickets are backed by tenant-scoped Sales Orders. Inventory consumption is not performed by these actions.")}
         </p>
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
           <p className="text-sm text-muted-foreground">
-            Queue order: higher priority first, then FIFO by kitchen release
-            time. Normal tickets are flagged after the wait threshold; their
-            priority is never raised automatically.
+            {t("Queue order: higher priority first, then FIFO by kitchen release time. Normal tickets are flagged after the wait threshold; their priority is never raised automatically.")}
           </p>
           {canUpdate ? (
             <form
@@ -575,8 +599,8 @@ export function KitchenWorkspace() {
               onSubmit={onWaitThresholdSave}
             >
               <label className="text-xs font-medium text-muted-foreground">
-                Long-wait threshold (minutes)
-                <input
+                {t("Long-wait threshold (minutes)")}
+                <Input
                   type="number"
                   min="1"
                   max="2147483647"
@@ -589,34 +613,35 @@ export function KitchenWorkspace() {
                   className="mt-1 block w-36 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                 />
               </label>
-              <button
+              <Button
                 type="submit"
                 disabled={settingsMutation.isPending || settingsQuery.isPending}
                 className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50"
               >
                 Save
-              </button>
+              </Button>
             </form>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Long-wait flag threshold:{" "}
-              {settingsQuery.data?.waitThresholdMinutes ?? 15} minutes
+              {t("Long-wait flag threshold: {minutes} minutes", {
+                minutes: settingsQuery.data?.waitThresholdMinutes ?? 15,
+              })}
             </p>
           )}
         </div>
         {settingsQuery.isError ? (
           <p role="alert" className="mt-3 text-sm text-destructive">
-            Unable to load the tenant Kitchen wait threshold.
+            {t("Unable to load the tenant Kitchen wait threshold.")}
           </p>
         ) : null}
-      </section>
-      <section
-        aria-label="Filter Kitchen tickets"
+      </Card>
+      <Card
+        aria-label={t("Filter Kitchen tickets")}
         className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row"
       >
         <label className="flex-1 text-xs font-medium text-muted-foreground">
-          Search ticket number or order ID
-          <input
+          {t("Search ticket number or order ID")}
+          <Input
             type="search"
             maxLength={100}
             value={search}
@@ -626,8 +651,8 @@ export function KitchenWorkspace() {
           />
         </label>
         <label className="text-xs font-medium text-muted-foreground">
-          Queue status
-          <select
+          {t("Queue status")}
+          <Select
             value={statusFilter}
             onChange={(event) =>
               setStatusFilter(
@@ -640,11 +665,11 @@ export function KitchenWorkspace() {
             <option value="QUEUED">Queued</option>
             <option value="COOKING">Cooking</option>
             <option value="READY">Ready</option>
-          </select>
+          </Select>
         </label>
         <label className="text-xs font-medium text-muted-foreground">
-          Queue station
-          <select
+          {t("Queue station")}
+          <Select
             value={stationFilter}
             onChange={(event) => setStationFilter(event.target.value)}
             className="mt-1 block min-w-44 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
@@ -657,13 +682,12 @@ export function KitchenWorkspace() {
                   {station.name}
                 </option>
               ))}
-          </select>
+          </Select>
         </label>
-      </section>
+      </Card>
       {stationsQuery.isError || outletsQuery.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          Station configuration could not be loaded. Kitchen routing and
-          management are unavailable.
+          {t("Station configuration could not be loaded. Kitchen routing and management are unavailable.")}
         </p>
       ) : null}
       {canUpdate && stationsQuery.data && outletsQuery.data ? (
@@ -689,19 +713,41 @@ export function KitchenWorkspace() {
           role="alert"
           className={`rounded-xl border px-4 py-3 text-sm ${unknownResult ? "border-warning/30 bg-warning/10 text-warning" : "border-destructive/30 bg-destructive/10 text-destructive"}`}
         >
-          {mutationError}
+          {t(mutationError)}
         </p>
       ) : null}
       {query.isError && query.data ? (
         <p role="alert" className="text-sm text-destructive">
-          Could not refresh this page of Kitchen tickets. Previously loaded
-          tickets remain visible.
+          {t("Could not refresh this page of Kitchen tickets. Previously loaded tickets remain visible.")}
         </p>
       ) : null}
       {!tickets.length ? (
         <EmptyState
-          title="Kitchen queue is empty"
-          description="The backend returned no tenant-scoped Kitchen tickets."
+          title={
+            deferredSearch.trim() || statusFilter !== "ALL" || stationFilter
+              ? "No kitchen tickets match these filters"
+              : "Kitchen queue is empty"
+          }
+          description={
+            deferredSearch.trim() || statusFilter !== "ALL" || stationFilter
+              ? "Clear the search, status, or station filters to see available tickets."
+              : "Tickets appear here when an order is released to the kitchen."
+          }
+          action={
+            deferredSearch.trim() || statusFilter !== "ALL" || stationFilter ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                  setStationFilter("");
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="grid gap-4 xl:grid-cols-4">
@@ -714,7 +760,7 @@ export function KitchenWorkspace() {
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-foreground">
-                    {status}
+                    {t(status)}
                   </h2>
                   <span className="rounded-full bg-card px-2 py-1 text-xs text-muted-foreground">
                     {grouped[status].length}
@@ -735,7 +781,7 @@ export function KitchenWorkspace() {
                   ))}
                   {!grouped[status].length ? (
                     <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                      No tickets
+                      {t("No tickets")}
                     </p>
                   ) : null}
                 </div>
@@ -746,7 +792,7 @@ export function KitchenWorkspace() {
       {tickets.some(
         (ticket) => ticket.status === "SERVED" || ticket.status === "CANCELLED",
       ) ? (
-        <section className="rounded-xl border border-border bg-card p-5">
+        <Card className="rounded-xl border border-border bg-card p-5">
           <SectionHeader
             eyebrow="Terminal tickets"
             title="Served and cancelled"
@@ -767,18 +813,18 @@ export function KitchenWorkspace() {
                 />
               ))}
           </div>
-        </section>
+        </Card>
       ) : null}
       {query.hasNextPage ? (
         <div className="flex justify-center">
-          <button
+          <Button
             type="button"
             onClick={() => void query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
             className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground disabled:opacity-50"
           >
             {query.isFetchingNextPage ? "Loading more..." : "Load more tickets"}
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

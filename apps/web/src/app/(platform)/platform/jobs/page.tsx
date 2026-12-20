@@ -1,4 +1,13 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -88,7 +97,7 @@ export default function PlatformJobsPage() {
         }
       />
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
         <SectionHeader eyebrow="Queue state" title="BullMQ queues" />
         {queuesQuery.isPending ? (
           <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
@@ -104,9 +113,9 @@ export default function PlatformJobsPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
                   {[
                     "Queue",
                     "Waiting",
@@ -115,48 +124,48 @@ export default function PlatformJobsPage() {
                     "Failed",
                     "Completed",
                   ].map((heading) => (
-                    <th key={heading} className="px-3 py-3">
+                    <TableHead key={heading} className="px-3 py-3">
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {queuesQuery.data.data.map((queue) => (
-                  <tr
+                  <TableRow
                     key={queue.name}
                     className="border-b border-[var(--border)] last:border-0"
                   >
-                    <th
+                    <TableHead
                       scope="row"
                       className="px-3 py-3 font-medium text-[var(--foreground)]"
                     >
                       {queue.name}
-                    </th>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableHead>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.waiting}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.active}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.delayed}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.failed}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.completed}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+      <Card className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
         <SectionHeader
           eyebrow="Dead-letter visibility"
           title="Recent failed jobs"
@@ -180,44 +189,44 @@ export default function PlatformJobsPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
                   {["Queue", "Job", "Failed at", "Attempts"].map((heading) => (
-                    <th key={heading} className="px-3 py-3">
+                    <TableHead key={heading} className="px-3 py-3">
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {failedJobsQuery.data.map((job, index) => (
-                  <tr
+                  <TableRow
                     key={`${job.queueName}-${job.jobName}-${job.failedAt}-${index}`}
                     className="border-b border-[var(--border)] last:border-0"
                   >
-                    <th
+                    <TableHead
                       scope="row"
                       className="px-3 py-3 font-medium text-[var(--foreground)]"
                     >
                       {job.queueName}
-                    </th>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableHead>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {job.jobName}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {formatDate(job.failedAt)}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {job.attemptsMade} / {job.maxAttempts}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </section>
+      </Card>
     </>
   );
 }

@@ -1,9 +1,14 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 import React, { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "@/lib/api/client";
+import { usePreferences } from "@/providers/preferences-provider";
 import {
   createKitchenStation,
   kitchenKeys,
@@ -32,6 +37,7 @@ function StationEditor({
   accessToken: string;
   onSaved: () => void;
 }) {
+  const { t } = usePreferences();
   const [name, setName] = useState(station.name);
   const [categories, setCategories] = useState(
     station.Categories.map((category) => category.category).join(", "),
@@ -55,7 +61,7 @@ function StationEditor({
           ? cause.message
           : cause instanceof Error
             ? cause.message
-            : "Unable to update station.",
+            : t("Unable to update station."),
       );
     },
   });
@@ -74,7 +80,7 @@ function StationEditor({
           ? cause.message
           : cause instanceof Error
             ? cause.message
-            : "Unable to update station status.",
+            : t("Unable to update station status."),
       );
     },
   });
@@ -88,8 +94,8 @@ function StationEditor({
       }}
     >
       <label className="text-xs font-medium text-muted-foreground">
-        Station name
-        <input
+        {t("Station name")}
+        <Input
           value={name}
           maxLength={80}
           onChange={(event) => setName(event.target.value)}
@@ -97,8 +103,8 @@ function StationEditor({
         />
       </label>
       <label className="text-xs font-medium text-muted-foreground">
-        Routed categories (comma separated)
-        <input
+        {t("Routed categories (comma separated)")}
+        <Input
           value={categories}
           maxLength={1000}
           required
@@ -106,7 +112,7 @@ function StationEditor({
           className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
         />
       </label>
-      <button
+      <Button
         type="submit"
         disabled={
           mutation.isPending ||
@@ -116,8 +122,8 @@ function StationEditor({
         className="self-end rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50"
       >
         {mutation.isPending ? "Saving…" : "Save"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         disabled={activationMutation.isPending}
         onClick={() => activationMutation.mutate()}
@@ -128,15 +134,22 @@ function StationEditor({
           : station.isActive
             ? "Deactivate"
             : "Activate"}
-      </button>
+      </Button>
       {error ? (
         <p role="alert" className="text-xs text-destructive md:col-span-3">
-          {error}
+          {t(error)}
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground md:col-span-3">
-        {station.isActive ? "Active" : "Inactive"} · {station.Categories.length}{" "}
-        routing categories
+        {t(
+          station.Categories.length === 1
+            ? "{status} · {count} routing category"
+            : "{status} · {count} routing categories",
+          {
+            status: t(station.isActive ? "Active" : "Inactive"),
+            count: station.Categories.length,
+          },
+        )}
       </p>
     </form>
   );
@@ -155,6 +168,7 @@ export function KitchenStationManager({
   stations: KitchenStation[];
   canUpdate: boolean;
 }) {
+  const { t } = usePreferences();
   const queryClient = useQueryClient();
   const [outletId, setOutletId] = useState(outlets[0]?.id ?? "");
   const [name, setName] = useState("");
@@ -194,19 +208,18 @@ export function KitchenStationManager({
           ? cause.message
           : cause instanceof Error
             ? cause.message
-            : "Unable to create station.",
+            : t("Unable to create station."),
       );
     },
   });
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <Card className="rounded-xl border border-border bg-card p-5">
       <h2 className="text-base font-semibold text-foreground">
-        Stations and category routing
+        {t("Stations and category routing")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Each category maps to one active station at an outlet. New tickets
-        snapshot the route when they are released.
+        {t("Each category maps to one active station at an outlet. New tickets snapshot the route when they are released.")}
       </p>
       {canUpdate ? (
         <form
@@ -218,8 +231,8 @@ export function KitchenStationManager({
           }}
         >
           <label className="text-xs font-medium text-muted-foreground">
-            Outlet
-            <select
+            {t("Outlet")}
+            <Select
               value={outletId}
               onChange={(event) => setOutletId(event.target.value)}
               required
@@ -231,11 +244,11 @@ export function KitchenStationManager({
                   {outlet.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-muted-foreground">
-            Station
-            <input
+            {t("Station")}
+            <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
@@ -244,8 +257,8 @@ export function KitchenStationManager({
             />
           </label>
           <label className="text-xs font-medium text-muted-foreground">
-            Product categories
-            <input
+            {t("Product categories")}
+            <Input
               value={categories}
               onChange={(event) => setCategories(event.target.value)}
               placeholder="coffee, espresso"
@@ -254,7 +267,7 @@ export function KitchenStationManager({
               className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
             />
           </label>
-          <button
+          <Button
             type="submit"
             disabled={
               createMutation.isPending ||
@@ -265,10 +278,10 @@ export function KitchenStationManager({
             className="self-end rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"
           >
             {createMutation.isPending ? "Creating…" : "Add station"}
-          </button>
+          </Button>
           {error ? (
             <p role="alert" className="text-xs text-destructive md:col-span-4">
-              {error}
+              {t(error)}
             </p>
           ) : null}
         </form>
@@ -285,10 +298,10 @@ export function KitchenStationManager({
           ))
         ) : (
           <p className="text-sm text-muted-foreground">
-            No Kitchen stations are configured yet.
+            {t("No Kitchen stations are configured yet.")}
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

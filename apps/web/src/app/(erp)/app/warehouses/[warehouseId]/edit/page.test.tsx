@@ -8,6 +8,10 @@ import EditWarehousePage from "./page";
 
 const { routerBack } = vi.hoisted(() => ({ routerBack: vi.fn() }));
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({ t: (text: string) => text }),
+}));
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ warehouseId: "warehouse-1" }),
   useRouter: () => ({ back: routerBack }),

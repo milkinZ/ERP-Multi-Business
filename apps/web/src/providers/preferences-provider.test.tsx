@@ -20,11 +20,25 @@ describe("display preferences", () => {
       </PreferencesProvider>,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Beralih ke bahasa Inggris" }));
+    const localeButton = await screen.findByRole("button", {
+      name: "Beralih ke bahasa Inggris",
+    });
+    await user.hover(localeButton);
+    expect(
+      await screen.findByRole("tooltip", { name: "Beralih ke bahasa Inggris" }),
+    ).toBeInTheDocument();
+    await user.unhover(localeButton);
+    await user.click(localeButton);
     await waitFor(() => expect(document.documentElement.lang).toBe("en"));
     expect(window.localStorage.getItem("nuraerp-locale")).toBe("en");
 
-    await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    const themeButton = screen.getByRole("button", { name: "Switch to dark theme" });
+    await user.hover(themeButton);
+    expect(
+      await screen.findByRole("tooltip", { name: "Switch to dark theme" }),
+    ).toBeInTheDocument();
+    await user.unhover(themeButton);
+    await user.click(themeButton);
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
     expect(window.localStorage.getItem("nuraerp-theme")).toBe("dark");
   });

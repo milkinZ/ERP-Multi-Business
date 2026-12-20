@@ -1,33 +1,39 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { moduleTopbarNavigationFor } from "@/components/navigation/navigation";
 import { ModuleTopbarNavigation } from "./module-topbar-navigation";
+
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({ t: (text: string) => text }),
+}));
 
 describe("ModuleTopbarNavigation", () => {
   it("centers desktop links and opens the mobile module menu accessibly", async () => {
     const navigation = moduleTopbarNavigationFor(
       "erp",
-      "/app/inventory/activity",
+      "/app/inventory",
     );
 
     render(
       <ModuleTopbarNavigation
         label="Inventory"
         items={navigation.items}
-        pathname="/app/inventory/activity"
+        pathname="/app/inventory"
       />,
     );
 
     const nav = screen.getByRole("navigation", {
       name: "Inventory module navigation",
     });
+    expect(nav.className).toContain("block");
+    expect(nav.className).not.toContain("hidden");
     const centeredLinks = nav.querySelector(".mx-auto");
     const activeDesktopLink = nav.querySelector('a[aria-current="page"]');
     const trigger = screen.getByRole("button", {
-      name: "Movement History navigation",
+      name: "Inventory items navigation",
     });
 
     expect(centeredLinks?.className).toContain("mx-auto");

@@ -1,4 +1,6 @@
 "use client"
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 import React, { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -45,8 +47,8 @@ export function RoleForm({ role, onSaved }: { role?: Role; onSaved: () => void }
 
   return (
     <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="space-y-4" noValidate>
-      <label className="block text-sm font-medium text-foreground">Role name<input {...register("name")} aria-invalid={Boolean(errors.name)} className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring" />{errors.name ? <span className="mt-1 block text-xs text-destructive">{errors.name.message}</span> : null}</label>
-      <label className="block text-sm font-medium text-foreground">Description<textarea {...register("description")} aria-invalid={Boolean(errors.description)} rows={3} className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-ring" />{errors.description ? <span className="mt-1 block text-xs text-destructive">{errors.description.message}</span> : null}</label>
+      <label className="block text-sm font-medium text-foreground">Role name<Input {...register("name")} aria-invalid={Boolean(errors.name)} className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring" />{errors.name ? <span className="mt-1 block text-xs text-destructive">{errors.name.message}</span> : null}</label>
+      <label className="block text-sm font-medium text-foreground">Description<Textarea {...register("description")} aria-invalid={Boolean(errors.description)} rows={3} className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-ring" />{errors.description ? <span className="mt-1 block text-xs text-destructive">{errors.description.message}</span> : null}</label>
       {serverError ? <p role="alert" className="text-sm text-destructive">{serverError}</p> : null}
       <Button type="submit" disabled={mutation.isPending || !token}>{mutation.isPending ? "Saving role..." : role ? "Save role" : "Create role"}</Button>
     </form>

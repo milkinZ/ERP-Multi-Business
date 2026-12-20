@@ -9,6 +9,10 @@ import {
 } from "@/features/erp/inventory/api/queries";
 import { WarehouseTransferWorkspace } from "./warehouse-transfer-workspace";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({ t: (text: string) => text }),
+}));
+
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -79,7 +83,7 @@ describe("WarehouseTransferWorkspace", () => {
     expect(screen.getByLabelText("Search transfers")).toBeTruthy();
     expect(screen.getByLabelText("Transfer status")).toBeTruthy();
     expect(screen.getByLabelText("Transfer rows per page")).toBeTruthy();
-    expect(screen.getByText(/0 transfers · Page 1 of 1/)).toBeTruthy();
+    expect(screen.getByText("0 transfers")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "New transfer" }));
 
     expect(await screen.findByLabelText("Source warehouse")).toBeTruthy();

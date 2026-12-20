@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T03:37:29+07:00",
+  "title": "Design System: NuraERP",
+  "extensions": {
+    "colorMeta": {
+      "operational-beacon": {
+        "role": "primary",
+        "displayName": "Operational Beacon",
+        "canonical": "#2563eb",
+        "tonalRamp": ["#102354", "#15366f", "#1b4b98", "#2563eb", "#4b7eeb", "#789cf2", "#a8bef7", "#dce7ff"]
+      },
+      "deep-navy": {
+        "role": "accent",
+        "displayName": "Deep Navy",
+        "canonical": "#0b1f44",
+        "tonalRamp": ["#050c19", "#081326", "#0b1f44", "#17345f", "#2d4f7a", "#58769b", "#91a6bf", "#d8e0e9"]
+      },
+      "cloud": {
+        "role": "neutral",
+        "displayName": "Cloud",
+        "canonical": "#f8fafc",
+        "tonalRamp": ["#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#edf2f7", "#f4f7fa", "#f8fafc"]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default product copy and data."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and component titles."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons and compact controls."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu",
+        "value": "0 8px 24px rgba(15,23,42,0.12)",
+        "purpose": "Floating menus and tooltips."
+      },
+      {
+        "name": "dialog",
+        "value": "0 16px 48px rgba(15,23,42,0.18)",
+        "purpose": "Modal surfaces."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "160ms ease",
+        "purpose": "Control, focus, and hover transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action for a clear user intent.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { min-height:44px; border:1px solid transparent; border-radius:8px; background:#2563eb; color:#fff; padding:0 16px; font:500 14px/1.25 Inter,ui-sans-serif,system-ui,sans-serif; } .ds-btn-primary:hover { background:#1d4ed8; } .ds-btn-primary:focus-visible { outline:2px solid #2563eb; outline-offset:2px; } .ds-btn-primary:active { background:#1e40af; } .ds-btn-primary:disabled { cursor:not-allowed; opacity:.5; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action with a neutral bordered surface.",
+      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
+      "css": ".ds-btn-outline { min-height:44px; border:1px solid #dce5f2; border-radius:8px; background:#fff; color:#0b1f44; padding:0 16px; font:500 14px/1.25 Inter,ui-sans-serif,system-ui,sans-serif; } .ds-btn-outline:hover { background:#edf2f8; } .ds-btn-outline:focus-visible { outline:2px solid #2563eb; outline-offset:2px; } .ds-btn-outline:active { background:#e2e8f0; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text entry for operational forms.",
+      "html": "<input class=\"ds-input\" aria-label=\"Business name\" placeholder=\"Business name\">",
+      "css": ".ds-input { box-sizing:border-box; width:100%; height:44px; border:1px solid #dce5f2; border-radius:8px; background:#fff; color:#0b1f44; padding:8px 12px; font:400 14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; } .ds-input::placeholder { color:#52627a; } .ds-input:focus-visible { border-color:#2563eb; outline:2px solid rgba(37,99,235,.4); outline-offset:0; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Grouped operational information with a neutral border.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Inventory status</h2><p class=\"ds-card-copy\">Review stock and warehouse activity.</p></section>",
+      "css": ".ds-card { border:1px solid #dce5f2; border-radius:12px; background:#fff; color:#0b1f44; padding:20px; } .ds-card-title { margin:0; font:600 16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; } .ds-card-copy { margin:6px 0 0; color:#52627a; font:400 14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; }"
+    },
+    {
+      "name": "Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Focused modal surface for protected or interrupting tasks.",
+      "html": "<section class=\"ds-dialog\"><header class=\"ds-dialog-header\">Archive tenant?</header><p class=\"ds-dialog-copy\">The tenant will no longer be active.</p></section>",
+      "css": ".ds-dialog { width:min(420px,calc(100vw - 32px)); border:1px solid #dce5f2; border-radius:12px; background:#fff; color:#0b1f44; box-shadow:0 16px 48px rgba(15,23,42,.18); } .ds-dialog-header { border-bottom:1px solid #dce5f2; padding:16px 20px; font:600 16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; } .ds-dialog-copy { margin:0; padding:20px; color:#52627a; font:400 14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; }"
+    },
+    {
+      "name": "Data Table",
+      "kind": "custom",
+      "refersTo": "data-table",
+      "description": "Dense tabular information for operational records.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Tenant</th><th>Status</th></tr></thead><tbody><tr><td>Northwind</td><td>Active</td></tr></tbody></table>",
+      "css": ".ds-table { width:100%; border-collapse:collapse; color:#0b1f44; font:400 14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif; font-variant-numeric:tabular-nums; } .ds-table th,.ds-table td { border-bottom:1px solid #dce5f2; padding:12px 16px; text-align:left; } .ds-table th { color:#52627a; font-weight:600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Operational Beacon",
+    "overview": "NuraERP is efficient, approachable, and enterprise-grade. Its visual system should feel like a clear operating surface: calm information hierarchy, confident navy and blue anchors, practical density, and predictable navigation across ERP and platform work. The design should illuminate the next action without distracting from the task.",
+    "keyCharacteristics": [
+      "Deep navy establishes trust and structure.",
+      "Tech blue identifies primary actions and active information.",
+      "Tonal panels and borders organize work more often than elevated surfaces.",
+      "Consistent controls, tabular data, and clear status language support operational scanning."
+    ],
+    "rules": [
+      {
+        "name": "The Operational Focus Rule",
+        "body": "Use color to name status or direct action; never use color alone to communicate meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Shadow Organization Rule",
+        "body": "Do not add ambient shadows to routine cards or page sections. Reserve elevation for overlays and temporary focus surfaces.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use Inter or the existing system-sans fallback for interface copy.",
+      "Do keep 44px minimum control targets and 8px spacing between related controls.",
+      "Do use borders and tonal surfaces before decorative elevation.",
+      "Do preserve active outlet, tenant, role, entitlement, and permission context.",
+      "Do provide loading, empty, error, disabled, and focused states."
+    ],
+    "donts": [
+      "Don't add gradients, glass decoration, or hard-offset shadows.",
+      "Don't use system display faces or decorative monospace text.",
+      "Don't rely on color alone to communicate status.",
+      "Don't invent records or backend contracts.",
+      "Don't hide accessible names or rely on hover as the only interaction cue."
+    ]
+  }
+}

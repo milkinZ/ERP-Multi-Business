@@ -1,4 +1,5 @@
 "use client"
+import { Input } from "@/components/ui/input";
 
 import React, { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -38,5 +39,5 @@ export function OutletForm({ outlet, onSaved }: { outlet?: Outlet; onSaved: (sav
     onError: (cause) => setServerError(cause instanceof ApiError && cause.status === 403 ? "You do not have permission to manage outlets." : cause instanceof Error ? cause.message : "Unable to save outlet"),
   })
 
-  return <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="space-y-4" noValidate><label className="block text-sm font-medium text-foreground">Outlet name<input {...register("name")} aria-invalid={Boolean(errors.name)} className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring" />{errors.name ? <span className="mt-1 block text-xs text-destructive">{errors.name.message}</span> : null}</label>{serverError ? <p role="alert" className="text-sm text-destructive">{serverError}</p> : null}<Button type="submit" disabled={mutation.isPending || !token}>{mutation.isPending ? "Saving outlet..." : outlet ? "Save outlet" : "Create outlet"}</Button></form>
+  return <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="space-y-4" noValidate><label className="block text-sm font-medium text-foreground">Outlet name<Input {...register("name")} aria-invalid={Boolean(errors.name)} className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring" />{errors.name ? <span className="mt-1 block text-xs text-destructive">{errors.name.message}</span> : null}</label>{serverError ? <p role="alert" className="text-sm text-destructive">{serverError}</p> : null}<Button type="submit" disabled={mutation.isPending || !token}>{mutation.isPending ? "Saving outlet..." : outlet ? "Save outlet" : "Create outlet"}</Button></form>
 }

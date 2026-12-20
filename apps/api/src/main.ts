@@ -113,6 +113,6 @@ async function bootstrap() {
 
   const port = config.get<number>('PORT') ?? 3000;
   // const port = 3000;
-  await app.listen(port, '127.0.0.1');
+  await app.listen(port, '::');
 }
 void bootstrap();

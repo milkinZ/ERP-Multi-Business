@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { SearchableCombobox } from "./searchable-combobox";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({ t: (text: string) => text }),
+}));
+
 describe("SearchableCombobox", () => {
   it("filters options and reports the selected item", () => {
     const onChange = vi.fn();

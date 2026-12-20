@@ -1,4 +1,18 @@
 "use client";
+import { Pagination } from "@/components/ui/pagination";
+import {
+  Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -190,7 +204,7 @@ export default function InventoryDetailPage() {
       <InventoryStockBalances inventoryItemId={item.id} />
       <InventoryValuationSettings inventoryItemId={item.id} />
 
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Item information" title="Catalog Record" />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -237,9 +251,9 @@ export default function InventoryDetailPage() {
             {item.description?.trim() || "No description has been added."}
           </p>
         </div>
-      </section>
+      </Card>
 
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
@@ -260,7 +274,7 @@ export default function InventoryDetailPage() {
             <label className="sr-only" htmlFor="item-history-search">
               Search movement history
             </label>
-            <input
+            <Input
               id="item-history-search"
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
@@ -268,18 +282,18 @@ export default function InventoryDetailPage() {
               placeholder="Search movement note"
               className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Sort by
-            <select
+            <Select
               aria-label="Sort movement history by"
               value={sortBy}
               onChange={(event) => {
@@ -295,11 +309,11 @@ export default function InventoryDetailPage() {
               <option value="createdAt">Created date</option>
               <option value="quantity">Quantity</option>
               <option value="type">Movement type</option>
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Order
-            <select
+            <Select
               aria-label="Inventory history sort order"
               value={sortOrder}
               onChange={(event) => {
@@ -310,11 +324,11 @@ export default function InventoryDetailPage() {
             >
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Movement type
-            <select
+            <Select
               aria-label="Movement type"
               value={type}
               onChange={(event) => {
@@ -333,11 +347,11 @@ export default function InventoryDetailPage() {
                   {movementType}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
             Rows per page
-            <select
+            <Select
               aria-label="Movement history rows per page"
               value={limit}
               onChange={(event) => {
@@ -351,7 +365,7 @@ export default function InventoryDetailPage() {
                   {pageLimit}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {!movements.length ? (
@@ -373,28 +387,28 @@ export default function InventoryDetailPage() {
           <>
             <section className="mt-4 hidden overflow-hidden rounded-2xl border border-[var(--border)] md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                    <TableRow>
                       {["Operation", "Note", "Quantity", "Recorded"].map(
                         (heading) => (
-                          <th
+                          <TableHead
                             key={heading}
                             className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                           >
                             {heading}
-                          </th>
+                          </TableHead>
                         ),
                       )}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {movements.map((movement) => (
-                      <tr
+                      <TableRow
                         key={movement.id}
                         className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                       >
-                        <td className="px-4 py-4">
+                        <TableCell className="px-4 py-4">
                           <StatusBadge
                             tone={
                               movement.referenceType === "MANUAL_REVERSAL"
@@ -411,20 +425,20 @@ export default function InventoryDetailPage() {
                               Reversal entry
                             </p>
                           ) : null}
-                        </td>
-                        <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                           {movement.note ?? "No note provided"}
-                        </td>
-                        <td className="px-4 py-4 font-medium text-[var(--foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
                           {movement.quantity} {movement.unit ?? ""}
-                        </td>
-                        <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                           {new Date(movement.createdAt).toLocaleString()}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </section>
             <section className="mt-4 space-y-3 md:hidden">
@@ -467,31 +481,11 @@ export default function InventoryDetailPage() {
         )}
         <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
           <span>
-            {pagination?.total ?? 0} movements · Page {page} of{" "}
-            {Math.max(pagination?.totalPages ?? 1, 1)}
+            {pagination?.total ?? 0} movements
           </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || historyQuery.isFetching}
-              onClick={() => setPage((current) => current - 1)}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={
-                page >= (pagination?.totalPages ?? 0) || historyQuery.isFetching
-              }
-              onClick={() => setPage((current) => current + 1)}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
+          <Pagination page={page} pageCount={Math.max(pagination?.totalPages ?? 1, 1)} onPageChange={setPage} disabled={historyQuery.isFetching} />
         </div>
-      </section>
+      </Card>
     </>
   );
 }

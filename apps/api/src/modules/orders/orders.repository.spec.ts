@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
 
 import { OrdersRepository } from './orders.repository';
 
@@ -73,6 +73,105 @@ describe('OrdersRepository', () => {
         OR: [{ outletId: null }, { outletId: 'outlet-a' }],
       },
     });
+  });
+
+  it('applies tenant, outlet, status, payment, search, date, and pagination filters', async () => {
+    const order = { id: 'order-a' };
+    const findMany = jest.fn().mockResolvedValue([order]);
+    const count = jest.fn().mockResolvedValue(21);
+    repository = new OrdersRepository(
+      { salesOrder: { findMany, count } } as never,
+      { getForTenant: jest.fn() } as never,
+    );
+
+    const fromDate = new Date('2026-01-01');
+    const toDate = new Date('2026-01-31');
+    const where = {
+      tenantId: 'tenant-a',
+      outletId: 'outlet-a',
+      Outlet: { is: { tenantId: 'tenant-a' } },
+      status: OrderStatus.COMPLETED,
+      paymentStatus: PaymentStatus.PAID,
+      OR: [
+        {
+          orderNumber: {
+            contains: 'ORD-10',
+            mode: 'insensitive',
+          },
+        },
+        {
+          id: {
+            contains: 'ORD-10',
+            mode: 'insensitive',
+          },
+        },
+      ],
+      createdAt: {
+        gte: fromDate,
+        lt: new Date('2026-02-01'),
+      },
+    };
+
+    await expect(
+      repository.findAll('tenant-a', 'outlet-a', {
+        status: OrderStatus.COMPLETED,
+        paymentStatus: PaymentStatus.PAID,
+        search: ' ORD-10 ',
+        fromDate,
+        toDate,
+        sortBy: 'totalAmount',
+        sortOrder: 'asc',
+        skip: 20,
+        take: 10,
+      }),
+    ).resolves.toEqual({ data: [order], total: 21 });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where,
+        orderBy: [{ totalAmount: 'asc' }, { id: 'asc' }],
+        skip: 20,
+        take: 10,
+      }),
+    );
+    expect(count).toHaveBeenCalledWith({ where });
+  });
+
+  it('keeps tenant-wide list queries within the authenticated tenant', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
+    repository = new OrdersRepository(
+      { salesOrder: { findMany, count } } as never,
+      { getForTenant: jest.fn() } as never,
+    );
+
+    await repository.findAll('tenant-a', null);
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 'tenant-a' } }),
+    );
+    expect(count).toHaveBeenCalledWith({ where: { tenantId: 'tenant-a' } });
+  });
+
+  it('does not drop an explicitly empty outlet scope', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
+    repository = new OrdersRepository(
+      { salesOrder: { findMany, count } } as never,
+      { getForTenant: jest.fn() } as never,
+    );
+
+    await repository.findAll('tenant-a', '');
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: 'tenant-a',
+          outletId: '',
+          Outlet: { is: { tenantId: 'tenant-a' } },
+        },
+      }),
+    );
   });
 
   it('does not allow tenant-wide orders to use outlet-only products', async () => {

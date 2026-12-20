@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 
 import { OrdersRepository } from './orders.repository';
 import { OrderMode, OrderStatus } from '@prisma/client';
@@ -6,6 +11,7 @@ import { JwtUser } from '../../common/interfaces/jwt-user.interface';
 import { DomainEventBus } from '../../core/events/domain-event-bus.service';
 import { DOMAIN_EVENTS } from '../../core/events/domain-events';
 import { InventoryReservationService } from '../inventory/inventory-reservation.service';
+import { ListSalesOrdersQueryDto } from './dto/list-sales-orders-query.dto';
 
 @Injectable()
 export class OrdersService {
@@ -93,8 +99,48 @@ export class OrdersService {
     return order;
   }
 
-  findAll(user: JwtUser) {
-    return this.ordersRepository.findAll(user.tenantId, user.outletId || null);
+  async findAll(
+    user: JwtUser,
+    filters: Partial<ListSalesOrdersQueryDto> = new ListSalesOrdersQueryDto(),
+  ) {
+    if (
+      user.outletId !== null &&
+      user.outletId !== undefined &&
+      filters.outletId
+    ) {
+      throw new ForbiddenException(
+        'Outlet filtering is only available to tenant-scoped users',
+      );
+    }
+
+    const { fromDate, toDate } = filters;
+    if (fromDate && toDate && new Date(fromDate) > new Date(toDate)) {
+      throw new BadRequestException('fromDate must not be later than toDate');
+    }
+
+    const skip = filters.skip ?? 0;
+    const take = filters.take ?? 20;
+    const result = await this.ordersRepository.findAll(
+      user.tenantId,
+      user.outletId ?? filters.outletId ?? null,
+      {
+        ...filters,
+        fromDate: fromDate ? new Date(fromDate) : undefined,
+        toDate: toDate ? new Date(toDate) : undefined,
+        skip,
+        take,
+      },
+    );
+
+    return {
+      data: result.data,
+      pagination: {
+        skip,
+        take,
+        total: result.total,
+        pages: Math.ceil(result.total / take),
+      },
+    };
   }
 
   findOne(id: string, user: JwtUser) {

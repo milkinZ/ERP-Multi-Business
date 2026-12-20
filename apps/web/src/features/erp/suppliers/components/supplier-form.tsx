@@ -1,4 +1,6 @@
 "use client";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 import React, { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -111,7 +113,7 @@ export function SupplierForm({
     >
       <label className="block text-sm font-medium text-foreground">
         Name
-        <input
+        <Input
           {...register("name")}
           aria-invalid={Boolean(errors.name)}
           className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
@@ -125,7 +127,7 @@ export function SupplierForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-foreground">
           Phone
-          <input
+          <Input
             {...register("phone")}
             className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
           />
@@ -137,7 +139,7 @@ export function SupplierForm({
         </label>
         <label className="block text-sm font-medium text-foreground">
           Email
-          <input
+          <Input
             {...register("email")}
             type="email"
             aria-invalid={Boolean(errors.email)}
@@ -153,7 +155,7 @@ export function SupplierForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-foreground">
           Contact person
-          <input
+          <Input
             {...register("contactPerson")}
             maxLength={200}
             className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
@@ -166,7 +168,7 @@ export function SupplierForm({
         </label>
         <label className="block text-sm font-medium text-foreground">
           Tax number
-          <input
+          <Input
             {...register("taxNumber")}
             maxLength={100}
             className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
@@ -180,7 +182,7 @@ export function SupplierForm({
       </div>
       <label className="block text-sm font-medium text-foreground">
         Address
-        <textarea
+        <Textarea
           {...register("address")}
           rows={3}
           className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
@@ -193,7 +195,7 @@ export function SupplierForm({
       </label>
       {isEditing ? (
         <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <input
+          <Input
             {...register("isActive")}
             type="checkbox"
             className="h-4 w-4 accent-primary"

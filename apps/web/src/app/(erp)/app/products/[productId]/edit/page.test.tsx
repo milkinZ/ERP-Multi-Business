@@ -8,6 +8,10 @@ import EditProductPage from "./page";
 
 const { routerBack } = vi.hoisted(() => ({ routerBack: vi.fn() }));
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({ t: (text: string) => text }),
+}));
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ productId: "product-1" }),
   useRouter: () => ({ back: routerBack, push: vi.fn() }),

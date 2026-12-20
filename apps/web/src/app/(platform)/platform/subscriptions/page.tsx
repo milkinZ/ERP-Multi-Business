@@ -1,4 +1,5 @@
 "use client"
+import { Card } from "@/components/ui/card";
 
 import React from "react"
 import Link from "next/link"
@@ -53,10 +54,10 @@ export default function SubscriptionsPage() {
 			{query.isPending ? <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" /> : query.isError ? (
 				<UnavailableState title="Unable to load subscriptions" description={query.error instanceof ApiError && query.error.status === 403 ? "This platform session is not authorized to read subscriptions." : "The platform subscription API could not be reached."} />
 			) : !query.data?.length ? <EmptyState title="No subscriptions found" description="The platform API returned an empty subscription collection." /> : (
-				<section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
+				<Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 ">
 					<SectionHeader eyebrow="Directory" title="Tenant subscriptions" />
 					<div className="mt-4 space-y-3">{query.data.map((subscription) => <SubscriptionRow key={subscription.id} subscription={subscription} />)}</div>
-				</section>
+				</Card>
 			)}
 		</>
 	)

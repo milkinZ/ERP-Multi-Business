@@ -1,4 +1,18 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { TableActionButton } from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Select } from "@/components/ui/select";
+import { DateRangePicker } from "@/components/ui/date-picker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -204,7 +218,7 @@ export function BillingWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader
           eyebrow="Tenant billing"
           title="Backend-authoritative billing"
@@ -230,22 +244,22 @@ export function BillingWorkspace() {
             <span className="text-sm text-[var(--muted-foreground)]">
               {subscription.planType}
             </span>
-            <button
+            <Button
               type="button"
               disabled={billingMutation.isPending}
               onClick={() => runBilling("execute")}
               className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               Create invoice
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={billingMutation.isPending}
               onClick={() => runBilling("renew")}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:opacity-50"
             >
               Renew subscription
-            </button>
+            </Button>
           </div>
         ) : null}
         {canReadSubscription && usageQuery.isError ? (
@@ -305,10 +319,10 @@ export function BillingWorkspace() {
             invoice list before retrying.
           </p>
         ) : null}
-      </section>
+      </Card>
 
       {canExecute ? (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Recurring payments"
             title="Autopay payment method"
@@ -336,7 +350,7 @@ export function BillingWorkspace() {
                   {formatDate(autopayQuery.data.paymentMethod.consentAt)}
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
                 disabled={revokeAutopayMutation.isPending}
                 onClick={() => {
@@ -352,7 +366,7 @@ export function BillingWorkspace() {
                 {revokeAutopayMutation.isPending
                   ? "Revoking..."
                   : "Revoke autopay"}
-              </button>
+              </Button>
             </div>
           ) : (
             <p className="mt-3 text-sm text-[var(--muted-foreground)]">
@@ -371,41 +385,28 @@ export function BillingWorkspace() {
               Autopay enrollment is currently disabled by the platform operator.
             </p>
           ) : null}
-        </section>
+        </Card>
       ) : null}
 
-      <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4">
-        <label className="text-xs font-semibold text-[var(--muted-foreground)]">
-          From
-          <input
-            type="date"
-            value={exportFilters.from}
-            onChange={(event) =>
-              setExportFilters((current) => ({
-                ...current,
-                from: event.target.value,
-              }))
-            }
-            className="mt-1 block rounded-lg border border-[var(--border)] bg-[var(--panel-alt)] px-3 py-2 text-sm text-[var(--foreground)]"
-          />
-        </label>
-        <label className="text-xs font-semibold text-[var(--muted-foreground)]">
-          To
-          <input
-            type="date"
-            value={exportFilters.to}
-            onChange={(event) =>
-              setExportFilters((current) => ({
-                ...current,
-                to: event.target.value,
-              }))
-            }
-            className="mt-1 block rounded-lg border border-[var(--border)] bg-[var(--panel-alt)] px-3 py-2 text-sm text-[var(--foreground)]"
-          />
-        </label>
+      <Card className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4">
+        <DateRangePicker
+          startId="invoice-export-from"
+          endId="invoice-export-to"
+          startLabel="From"
+          endLabel="To"
+          startValue={exportFilters.from}
+          endValue={exportFilters.to}
+          onStartValueChange={(from) =>
+            setExportFilters((current) => ({ ...current, from }))
+          }
+          onEndValueChange={(to) =>
+            setExportFilters((current) => ({ ...current, to }))
+          }
+          className="min-w-64 flex-1"
+        />
         <label className="text-xs font-semibold text-[var(--muted-foreground)]">
           Status
-          <select
+          <Select
             value={exportFilters.status}
             onChange={(event) =>
               setExportFilters((current) => ({
@@ -421,16 +422,16 @@ export function BillingWorkspace() {
                 <option key={status}>{status}</option>
               ),
             )}
-          </select>
+          </Select>
         </label>
-        <button
+        <Button
           type="button"
           disabled={exportMutation.isPending}
           onClick={() => exportMutation.mutate()}
           className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] disabled:opacity-50"
         >
           {exportMutation.isPending ? "Preparing CSV..." : "Export CSV"}
-        </button>
+        </Button>
         {exportMutation.isError ? (
           <p role="alert" className="text-sm text-[var(--danger)]">
             {exportMutation.error instanceof ApiError
@@ -445,7 +446,7 @@ export function BillingWorkspace() {
               : "Invoice cancellation failed."}
           </p>
         ) : null}
-      </section>
+      </Card>
 
       {!invoices.length ? (
         <EmptyState
@@ -453,11 +454,11 @@ export function BillingWorkspace() {
           description="No invoice records are currently returned for this tenant."
         />
       ) : (
-        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+        <Card className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                <tr>
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                <TableRow>
                   {[
                     "Invoice",
                     "Amount",
@@ -467,22 +468,22 @@ export function BillingWorkspace() {
                     "Created",
                     ...(canExecute ? ["Action"] : []),
                   ].map((heading) => (
-                    <th
+                    <TableHead
                       key={heading}
                       className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                     >
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {invoices.map((invoice) => (
-                  <tr
+                  <TableRow
                     key={invoice.id}
                     className="border-t border-[var(--border)] hover:bg-[var(--muted)]/50"
                   >
-                    <td className="px-4 py-4">
+                    <TableCell className="px-4 py-4">
                       <Link
                         href={`/app/billing/${invoice.id}`}
                         className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]"
@@ -492,30 +493,30 @@ export function BillingWorkspace() {
                       <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                         {invoice.id}
                       </p>
-                    </td>
-                    <td className="px-4 py-4 font-medium text-[var(--foreground)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
                       {formatAmount(invoice)}
-                    </td>
-                    <td className="px-4 py-4">
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
                       <StatusBadge tone={invoiceTone(invoice.status)}>
                         {invoice.status}
                       </StatusBadge>
-                    </td>
-                    <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                       {formatDate(invoice.dueAt)}
-                    </td>
-                    <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                       {formatDate(invoice.paidAt)}
-                    </td>
-                    <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                       {formatDate(invoice.createdAt)}
-                    </td>
+                    </TableCell>
                     {canExecute ? (
-                      <td className="px-4 py-4">
+                      <TableCell className="px-4 py-4">
                         {invoice.status === "PENDING" &&
                         !invoice.providerPaymentRequestId &&
                         !invoice.providerPaymentId ? (
-                          <button
+                          <TableActionButton
                             type="button"
                             disabled={cancelMutation.isPending}
                             onClick={() => {
@@ -526,21 +527,21 @@ export function BillingWorkspace() {
                               )
                                 cancelMutation.mutate(invoice.id);
                             }}
-                            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] disabled:opacity-50"
+                            className="text-[var(--foreground)]"
                           >
                             Cancel
-                          </button>
+                          </TableActionButton>
                         ) : (
                           <span className="text-xs text-[var(--muted-foreground)]">
                             -
                           </span>
                         )}
-                      </td>
+                      </TableCell>
                     ) : null}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-foreground)]">
             <span>
@@ -551,29 +552,13 @@ export function BillingWorkspace() {
               )}{" "}
               of {invoicePage.total}
             </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page === 0}
-                onClick={() => setPage((value) => value - 1)}
-                className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={
-                  invoicePage.skip + invoicePage.data.length >=
-                  invoicePage.total
-                }
-                onClick={() => setPage((value) => value + 1)}
-                className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination
+              page={page + 1}
+              pageCount={Math.max(1, Math.ceil(invoicePage.total / invoicePage.take))}
+              onPageChange={(nextPage) => setPage(nextPage - 1)}
+            />
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );

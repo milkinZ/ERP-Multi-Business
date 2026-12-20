@@ -10,6 +10,16 @@ import {
 } from "@/features/erp/inventory/api/queries";
 import { InventoryWorkspace } from "./inventory-workspace";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({
+    t: (text: string, values?: Record<string, string | number>) =>
+      Object.entries(values ?? {}).reduce(
+        (result, [key, value]) => result.replaceAll(`{${key}}`, String(value)),
+        text,
+      ),
+  }),
+}));
+
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -85,6 +95,27 @@ describe("InventoryWorkspace item list", () => {
     });
   });
 
+  it("clears active filters from an empty result state", async () => {
+    vi.mocked(getInventoryItems).mockResolvedValue({
+      data: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    });
+    renderWorkspace();
+
+    await screen.findByText("Add an inventory item to start tracking stock and movements.");
+    fireEvent.change(screen.getByLabelText("Search inventory"), {
+      target: { value: "missing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    await screen.findByText("No inventory items match the selected filters.");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(screen.getByLabelText("Search inventory")).toHaveValue("");
+    expect(screen.getByLabelText("Inventory item type")).toHaveValue("");
+    expect(await screen.findByText("Add an inventory item to start tracking stock and movements.")).toBeTruthy();
+  });
+
   it("searches, filters, changes page size, and paginates inventory records", async () => {
     renderWorkspace();
 
@@ -98,7 +129,7 @@ describe("InventoryWorkspace item list", () => {
     expect(getInventoryItems).toHaveBeenCalledWith("test-token", {
       page: 1,
       limit: 20,
-      status: "ACTIVE",
+      status: "ALL",
       sortBy: "createdAt",
       sortOrder: "desc",
     });
@@ -140,7 +171,7 @@ describe("InventoryWorkspace item list", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() =>
       expect(getInventoryItems).toHaveBeenCalledWith(
         "test-token",
@@ -183,7 +214,7 @@ describe("InventoryWorkspace item list", () => {
       ),
     );
     expect(await screen.findByText("No movement history found")).toBeTruthy();
-    expect(screen.getByText(/0 movements · Page 1 of 1/)).toBeTruthy();
+    expect(screen.getByText("Total inventory movements: 0")).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "New stock operation" }),
     );

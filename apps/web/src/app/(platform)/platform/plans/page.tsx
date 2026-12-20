@@ -1,4 +1,8 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -265,33 +269,33 @@ export default function PlatformPlansPage() {
         <div className="h-56 animate-pulse rounded-xl bg-[var(--muted)]" />
       ) : (
         <div className="space-y-6">
-          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
             <SectionHeader
               eyebrow="Package catalog"
               title="Plan configuration"
               action={
                 canManagePlans && availablePlanTypes.length > 0 ? (
-                  <button
+                  <Button
                     type="button"
                     onClick={startNewPlan}
                     className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground"
                   >
                     Add plan
-                  </button>
+                  </Button>
                 ) : null
               }
             />
             {plans.length ? (
               <div className="mb-5 flex flex-wrap gap-2">
                 {plans.map((plan) => (
-                  <button
+                  <Button
                     key={plan.id}
                     type="button"
                     onClick={() => setSelectedPlanId(plan.id)}
                     className={`rounded-xl border px-3 py-2 text-sm ${selectedPlanId === plan.id ? "border-[var(--primary)] bg-[var(--primary)]/10 font-semibold" : "border-[var(--border)]"}`}
                   >
                     {plan.name} · {currency(plan.priceCents)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : (
@@ -311,7 +315,7 @@ export default function PlatformPlansPage() {
                 {!currentPlan ? (
                   <label className="grid gap-2 text-sm font-medium">
                     Plan type
-                    <select
+                    <Select
                       value={planType}
                       onChange={(event) => {
                         const nextType = event.target.value as PlanType;
@@ -331,7 +335,7 @@ export default function PlatformPlansPage() {
                           {type}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 ) : (
                   <div className="grid gap-2 text-sm font-medium">
@@ -343,7 +347,7 @@ export default function PlatformPlansPage() {
                 )}
                 <label className="grid gap-2 text-sm font-medium">
                   Display name
-                  <input
+                  <Input
                     required
                     maxLength={100}
                     value={name}
@@ -354,7 +358,7 @@ export default function PlatformPlansPage() {
                 </label>
                 <label className="grid gap-2 text-sm font-medium">
                   Monthly package price (IDR)
-                  <input
+                  <Input
                     required
                     type="number"
                     min={0}
@@ -367,7 +371,7 @@ export default function PlatformPlansPage() {
                 </label>
                 <label className="grid gap-2 text-sm font-medium">
                   Outlet limit (blank = unlimited)
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     step={1}
@@ -379,7 +383,7 @@ export default function PlatformPlansPage() {
                 </label>
                 <label className="grid gap-2 text-sm font-medium">
                   User limit (blank = unlimited)
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     step={1}
@@ -391,7 +395,7 @@ export default function PlatformPlansPage() {
                 </label>
                 <label className="grid gap-2 text-sm font-medium">
                   Monthly order limit (blank = unlimited)
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     step={1}
@@ -419,7 +423,7 @@ export default function PlatformPlansPage() {
                         key={module.id}
                         className="flex items-center gap-3 rounded-xl border border-[var(--border)] p-3 text-sm"
                       >
-                        <input
+                        <Input
                           type="checkbox"
                           checked={includedModuleIds.includes(module.id)}
                           disabled={
@@ -466,20 +470,20 @@ export default function PlatformPlansPage() {
                 ) : null}
                 {canManagePlans ? (
                   <div className="md:col-span-2">
-                    <button
+                    <Button
                       type="submit"
                       disabled={savePlan.isPending}
                       className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                     >
                       {savePlan.isPending ? "Saving…" : "Save plan"}
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </form>
             )}
-          </section>
+          </Card>
 
-          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
             <SectionHeader
               eyebrow="Recurring add-ons"
               title="Feature module catalog"
@@ -516,7 +520,7 @@ export default function PlatformPlansPage() {
                       <span className="sr-only">
                         Monthly price for {module.name}
                       </span>
-                      <input
+                      <Input
                         type="number"
                         min={0}
                         step={1}
@@ -537,7 +541,7 @@ export default function PlatformPlansPage() {
                     </label>
                     {canManageFlags ? (
                       <div className="flex gap-2">
-                        <button
+                        <Button
                           type="button"
                           disabled={
                             updateModule.isPending ||
@@ -567,8 +571,8 @@ export default function PlatformPlansPage() {
                           className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
                         >
                           Save price
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           disabled={updateModule.isPending}
                           onClick={() =>
@@ -580,7 +584,7 @@ export default function PlatformPlansPage() {
                           className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-semibold"
                         >
                           {module.isActive ? "Archive" : "Reactivate"}
-                        </button>
+                        </Button>
                       </div>
                     ) : null}
                   </div>
@@ -592,9 +596,9 @@ export default function PlatformPlansPage() {
                 description="Apply the feature-module catalog migration before configuring plan access."
               />
             )}
-          </section>
+          </Card>
 
-          <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+          <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
             <SectionHeader
               eyebrow="Tenant controls"
               title="Feature flag overrides"
@@ -608,7 +612,7 @@ export default function PlatformPlansPage() {
             {canManageFlags ? (
               <label className="mb-4 grid max-w-xl gap-2 text-sm font-medium">
                 Tenant
-                <select
+                <Select
                   value={selectedTenantId}
                   onChange={(event) => setSelectedTenantId(event.target.value)}
                   disabled={
@@ -621,7 +625,7 @@ export default function PlatformPlansPage() {
                       {tenant.name} · {tenant.id}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : null}
             {tenantsQuery.isError || tenantFlagsQuery.isError ? (
@@ -649,7 +653,7 @@ export default function PlatformPlansPage() {
                       key={module.id}
                       className="flex items-center gap-3 py-3 text-sm"
                     >
-                      <input
+                      <Input
                         type="checkbox"
                         checked={enabled}
                         disabled={
@@ -688,7 +692,7 @@ export default function PlatformPlansPage() {
                       key={flag.id}
                       className="flex items-center gap-3 py-3 text-sm"
                     >
-                      <input
+                      <Input
                         type="checkbox"
                         checked={flag.enabled}
                         disabled={!canManageFlags || updateTenantFlag.isPending}
@@ -718,7 +722,7 @@ export default function PlatformPlansPage() {
                   : "The tenant feature flag could not be updated."}
               </p>
             ) : null}
-          </section>
+          </Card>
         </div>
       )}
     </>

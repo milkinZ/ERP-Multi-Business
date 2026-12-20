@@ -1,4 +1,7 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 import React, { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -111,18 +114,18 @@ export function InventoryMutationForm({
     >
       <label className="text-sm font-medium text-foreground">
         Operation
-        <select
+        <Select
           {...register("operation")}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="stock-in">Stock in</option>
           <option value="adjustment">Adjustment delta</option>
           <option value="waste">Waste</option>
-        </select>
+        </Select>
       </label>
       <label className="text-sm font-medium text-foreground">
         Inventory item
-        <select
+        <Select
           {...register("inventoryItemId")}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
@@ -132,7 +135,7 @@ export function InventoryMutationForm({
               {item.name} ({item.code})
             </option>
           ))}
-        </select>
+        </Select>
         {errors.inventoryItemId ? (
           <span className="mt-1 block text-xs text-destructive">
             {errors.inventoryItemId.message}
@@ -141,7 +144,7 @@ export function InventoryMutationForm({
       </label>
       <label className="text-sm font-medium text-foreground">
         Warehouse
-        <select
+        <Select
           {...register("warehouseId")}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
@@ -151,7 +154,7 @@ export function InventoryMutationForm({
               {warehouse.name} ({warehouse.code})
             </option>
           ))}
-        </select>
+        </Select>
         {errors.warehouseId ? (
           <span className="mt-1 block text-xs text-destructive">
             {errors.warehouseId.message}
@@ -160,7 +163,7 @@ export function InventoryMutationForm({
       </label>
       <label className="text-sm font-medium text-foreground">
         Quantity
-        <input
+        <Input
           {...register("quantity", { valueAsNumber: true })}
           type="number"
           step="1"
@@ -174,7 +177,7 @@ export function InventoryMutationForm({
       </label>
       <label className="text-sm font-medium text-foreground md:col-span-2">
         Note
-        <textarea
+        <Textarea
           {...register("note")}
           rows={2}
           className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-[var(--foreground)]"

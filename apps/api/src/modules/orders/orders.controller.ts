@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   UseGuards,
   Patch,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { PERMISSIONS } from '../rbac/permissions';
 import { OrdersService } from './orders.service';
 
 import { CreateOrderDto } from './dto/create-order.dto';
+import { ListSalesOrdersQueryDto } from './dto/list-sales-orders-query.dto';
 
 import { CurrentUser } from '../../common/decorator/current-user.decorator';
 
@@ -48,8 +50,9 @@ export class OrdersController {
   findAll(
     @CurrentUser()
     user: JwtUser,
+    @Query() query: ListSalesOrdersQueryDto,
   ) {
-    return this.ordersService.findAll(user);
+    return this.ordersService.findAll(user, query);
   }
 
   @Get(':id')

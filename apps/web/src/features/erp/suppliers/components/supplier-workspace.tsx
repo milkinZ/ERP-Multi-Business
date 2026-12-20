@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -170,7 +187,7 @@ export function SupplierWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-[var(--foreground)]">
             Supplier master data
@@ -180,7 +197,7 @@ export function SupplierWorkspace() {
           </p>
         </div>
         {canCreate ? (
-          <button
+          <Button
             type="button"
             onClick={() => {
               setIsCreateOpen((open) => !open);
@@ -189,11 +206,11 @@ export function SupplierWorkspace() {
             className="inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             {isCreateOpen ? "Close form" : "New supplier"}
-          </button>
+          </Button>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
-      </section>
+      </Card>
       {serverError ? (
         <p
           role="alert"
@@ -211,7 +228,7 @@ export function SupplierWorkspace() {
         </p>
       ) : null}
       {isCreateOpen && canCreate ? (
-        <section className="rounded-xl border border-border bg-card p-5">
+        <Card className="rounded-xl border border-border bg-card p-5">
           <SectionHeader eyebrow="Master data action" title="Create supplier" />
           <SupplierForm
             onSaved={(supplierId) => {
@@ -219,9 +236,9 @@ export function SupplierWorkspace() {
               router.push(`/app/suppliers/${supplierId}`);
             }}
           />
-        </section>
+        </Card>
       ) : null}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
@@ -242,7 +259,7 @@ export function SupplierWorkspace() {
             <label className="sr-only" htmlFor="supplier-search">
               Search suppliers
             </label>
-            <input
+            <Input
               id="supplier-search"
               value={searchInput}
               maxLength={100}
@@ -250,18 +267,18 @@ export function SupplierWorkspace() {
               placeholder="Search name, contact, tax number, or email"
               className="h-10 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Status
-            <select
+            <Select
               aria-label="Supplier status"
               value={activeFilter}
               onChange={(event) => {
@@ -273,11 +290,11 @@ export function SupplierWorkspace() {
               <option value="all">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Sort by
-            <select
+            <Select
               value={sortBy}
               onChange={(event) => {
                 setSortBy(event.target.value as typeof sortBy);
@@ -287,11 +304,11 @@ export function SupplierWorkspace() {
             >
               <option value="createdAt">Created date</option>
               <option value="name">Name</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Order
-            <select
+            <Select
               value={sortOrder}
               onChange={(event) => {
                 setSortOrder(event.target.value as typeof sortOrder);
@@ -301,11 +318,11 @@ export function SupplierWorkspace() {
             >
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Rows per page
-            <select
+            <Select
               aria-label="Rows per page"
               value={limit}
               onChange={(event) => {
@@ -319,7 +336,7 @@ export function SupplierWorkspace() {
                   {rows}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {serverError ? (
@@ -352,11 +369,11 @@ export function SupplierWorkspace() {
           </div>
         ) : (
           <>
-            <section className="mt-4 hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+            <Card className="mt-4 hidden overflow-hidden rounded-xl border border-border bg-card md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-muted text-muted-foreground">
+                    <TableRow>
                       {[
                         "Supplier",
                         "Phone",
@@ -366,22 +383,22 @@ export function SupplierWorkspace() {
                         "Created",
                         "Actions",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {suppliers.map((supplier) => (
-                      <tr
+                      <TableRow
                         key={supplier.id}
                         className="border-t border-border transition-colors hover:bg-muted/50"
                       >
-                        <td className="px-4 py-4">
+                        <TableCell className="px-4 py-4">
                           <Link
                             href={`/app/suppliers/${supplier.id}`}
                             className="font-semibold text-foreground hover:text-primary"
@@ -391,37 +408,36 @@ export function SupplierWorkspace() {
                           <p className="mt-1 text-xs text-muted-foreground">
                             {supplier.id}
                           </p>
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {supplier.phone ?? "-"}
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {supplier.email ?? "-"}
-                        </td>
-                        <td className="max-w-64 truncate px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="max-w-64 truncate px-4 py-4 text-muted-foreground">
                           {supplier.address ?? "-"}
-                        </td>
-                        <td className="px-4 py-4">
+                        </TableCell>
+                        <TableCell className="px-4 py-4">
                           <StatusBadge
                             tone={supplier.isActive ? "success" : "neutral"}
                           >
                             {supplier.isActive ? "Active" : "Inactive"}
                           </StatusBadge>
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {new Date(supplier.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4">
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-4 py-4">
                           <div className="flex flex-nowrap items-center gap-3">
                             {canUpdate ? (
                               <>
-                                <Link
+                                <TableActionLink
                                   href={`/app/suppliers/${supplier.id}/edit`}
-                                  className="text-xs font-semibold text-primary hover:underline"
                                 >
                                   Edit
-                                </Link>
-                                <button
+                                </TableActionLink>
+                                <TableActionButton
                                   type="button"
                                   disabled={statusMutation.isPending}
                                   onClick={() =>
@@ -430,37 +446,37 @@ export function SupplierWorkspace() {
                                       isActive: !supplier.isActive,
                                     })
                                   }
-                                  className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:opacity-60"
+                                  className="text-destructive"
                                 >
                                   {supplier.isActive
                                     ? "Deactivate"
                                     : "Reactivate"}
-                                </button>
+                                </TableActionButton>
                               </>
                             ) : null}
                             {canDelete ? (
-                              <button
+                              <TableActionButton
                                 type="button"
                                 onClick={() =>
                                   confirmDelete(supplier.id, supplier.name)
                                 }
                                 disabled={deleteMutation.isPending}
-                                className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline"
+                                className="text-destructive"
                               >
                                 Remove
-                              </button>
+                              </TableActionButton>
                             ) : null}
                             {!canUpdate && !canDelete ? (
                               <span className="text-muted-foreground">-</span>
                             ) : null}
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </section>
+            </Card>
             <section className="mt-4 space-y-3 md:hidden">
               {suppliers.map((supplier) => (
                 <article
@@ -489,13 +505,12 @@ export function SupplierWorkspace() {
                   <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3">
                     {canUpdate ? (
                       <>
-                        <Link
+                        <TableActionLink
                           href={`/app/suppliers/${supplier.id}/edit`}
-                          className="text-xs font-semibold text-primary hover:underline"
                         >
                           Edit
-                        </Link>
-                        <button
+                        </TableActionLink>
+                        <TableActionButton
                           type="button"
                           disabled={statusMutation.isPending}
                           onClick={() =>
@@ -504,30 +519,30 @@ export function SupplierWorkspace() {
                               isActive: !supplier.isActive,
                             })
                           }
-                          className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:opacity-60"
+                          className="text-destructive"
                         >
                           {supplier.isActive ? "Deactivate" : "Reactivate"}
-                        </button>
+                        </TableActionButton>
                       </>
                     ) : null}
                     {canDelete ? (
-                      <button
+                      <TableActionButton
                         type="button"
                         onClick={() =>
                           confirmDelete(supplier.id, supplier.name)
                         }
                         disabled={deleteMutation.isPending}
-                        className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline"
+                        className="text-destructive"
                       >
                         Remove
-                      </button>
+                      </TableActionButton>
                     ) : null}
-                    <Link
+                    <TableActionLink
                       href={`/app/suppliers/${supplier.id}`}
-                      className="ml-auto text-xs font-semibold hover:underline"
+                      className="ml-auto"
                     >
                       View details
-                    </Link>
+                    </TableActionLink>
                   </div>
                 </article>
               ))}
@@ -537,30 +552,17 @@ export function SupplierWorkspace() {
         {pagination ? (
           <div className="flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
             <span>
-              {pagination.total} supplier{pagination.total === 1 ? "" : "s"} ·
-              Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
+              {pagination.total} supplier{pagination.total === 1 ? "" : "s"}
             </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1 || query.isFetching}
-                onClick={() => setPage((value) => value - 1)}
-                className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= pagination.totalPages || query.isFetching}
-                onClick={() => setPage((value) => value + 1)}
-                className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination
+              page={page}
+              pageCount={Math.max(pagination.totalPages, 1)}
+              onPageChange={setPage}
+              disabled={query.isFetching}
+            />
           </div>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 import React from "react";
 import Link from "next/link";
@@ -72,20 +74,20 @@ export function KitchenTicketDetailWorkspace({ orderId }: { orderId: string }) {
         description="Kitchen ticket details returned by the tenant-scoped Kitchen API."
         actions={
           <div className="flex items-center gap-3">
-            <button
+            <Button
               type="button"
               onClick={() => window.print()}
               className="kitchen-ticket-print-actions rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground"
             >
               Print ticket
-            </button>
+            </Button>
             <StatusBadge tone={statusTone(ticket.status)}>
               {ticket.status}
             </StatusBadge>
           </div>
         }
       />
-      <section className="rounded-xl border border-border bg-card p-6">
+      <Card className="rounded-xl border border-border bg-card p-6">
         <dl className="grid gap-5 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -189,7 +191,7 @@ export function KitchenTicketDetailWorkspace({ orderId }: { orderId: string }) {
         >
           Back to Kitchen
         </Link>
-      </section>
+      </Card>
     </div>
   );
 }

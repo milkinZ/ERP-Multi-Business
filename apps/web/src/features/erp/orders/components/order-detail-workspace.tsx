@@ -1,4 +1,15 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -7,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/providers/toast-provider";
 import {
   PageHeader,
   StatusBadge,
@@ -66,11 +78,12 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
   const tenantId = session?.tenantId;
   const canCreatePayment = hasPermission(session, "payment.create");
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [actionError, setActionError] = useState<string | null>(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const query = useQuery({
     queryKey: tenantId
-      ? orderKeys.detail(tenantId, orderId)
+      ? orderKeys.detail(tenantId, orderId, session?.outletId ?? null)
       : ["orders", "unauthenticated", orderId],
     queryFn: () => getOrder(token as string, orderId),
     enabled: Boolean(token && tenantId && orderId),
@@ -83,7 +96,11 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
         queryKey: orderKeys.all(tenantId),
       });
       await queryClient.invalidateQueries({
-        queryKey: orderKeys.detail(tenantId, orderId),
+        queryKey: orderKeys.detail(
+          tenantId,
+          orderId,
+          session?.outletId ?? null,
+        ),
       });
     }
     if (includeInventory)
@@ -96,9 +113,14 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
       if (!token) throw new Error("Authentication required");
       return updateOrderStatus(token, orderId, status);
     },
-    onSuccess: async () => {
+    onSuccess: async (_, status) => {
       setActionError(null);
       await invalidateOrderState(false);
+      toast({
+        title: "Order status updated",
+        description: `The order is now ${status.replaceAll("_", " ").toLowerCase()}.`,
+        variant: "success",
+      });
     },
     onError: (cause) =>
       setActionError(userMessage(cause, "Unable to update order status")),
@@ -142,15 +164,18 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
       });
       await invalidateOrderState(true);
       await queryClient.invalidateQueries({ queryKey: ["payments"] });
+      toast({
+        title: "Payment recorded",
+        description: `Payment for order ${query.data?.orderNumber ?? orderId} was recorded.`,
+        variant: "success",
+      });
     },
     onError: (cause) =>
       setActionError(userMessage(cause, "Unable to process payment")),
   });
 
   if (query.isPending)
-    return (
-      <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />
-    );
+    return <div className="h-64 animate-pulse rounded-xl bg-[var(--muted)]" />;
   if (query.isError)
     return (
       <UnavailableState
@@ -199,7 +224,8 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           ["Paid", order.paidAmount],
           ["Outstanding", outstandingAmount],
         ].map(([label, amount]) => (
-          <div
+          <Card
+            as="div"
             key={label}
             className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
           >
@@ -209,9 +235,12 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
             <p className="mt-2 text-2xl font-semibold">
               {formatAmount(Number(amount), order.currencyCode)}
             </p>
-          </div>
+          </Card>
         ))}
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card
+          as="div"
+          className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
+        >
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
             Payment status
           </p>
@@ -219,9 +248,9 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
             Outlet: {order.outletId ?? "All outlets"}
           </p>
-        </div>
+        </Card>
       </div>
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold">Order actions</p>
@@ -233,24 +262,24 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {canPay ? (
-              <button
+              <Button
                 type="button"
                 onClick={() => setPaymentOpen((open) => !open)}
                 disabled={busy}
                 className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
                 {paymentOpen ? "Close payment" : "Record payment"}
-              </button>
+              </Button>
             ) : null}
             {canCancel ? (
-              <button
+              <Button
                 type="button"
                 onClick={() => statusMutation.mutate("CANCELLED")}
                 disabled={busy}
                 className="rounded-xl border border-[var(--danger)] px-4 py-2.5 text-sm font-semibold text-[var(--danger)] disabled:opacity-50"
               >
                 {statusMutation.isPending ? "Updating..." : "Cancel order"}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
@@ -262,14 +291,14 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           >
             <label className="block text-sm font-medium">
               Method
-              <select
+              <Select
                 {...register("method")}
                 className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3"
               >
                 <option value="CASH">Cash</option>
                 <option value="QRIS">QRIS</option>
                 <option value="TRANSFER">Transfer</option>
-              </select>
+              </Select>
               {errors.method && (
                 <span className="mt-1 block text-xs text-[var(--danger)]">
                   {errors.method.message}
@@ -278,7 +307,7 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
             </label>
             <label className="block text-sm font-medium">
               Amount ({order.currencyCode ?? "tenant currency"})
-              <input
+              <Input
                 {...register("amount", { valueAsNumber: true })}
                 type="number"
                 min="1"
@@ -306,8 +335,8 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
             {actionError}
           </p>
         ) : null}
-      </section>
-      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+      </Card>
+      <Card className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
         <div className="border-b border-[var(--border)] p-5">
           <h2 className="text-xl font-semibold">Order items</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
@@ -315,25 +344,28 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-              <tr>
+          <Table className="min-w-full text-left text-sm">
+            <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+              <TableRow>
                 {["Product", "Quantity", "Unit price", "Subtotal"].map(
                   (heading) => (
-                    <th
+                    <TableHead
                       key={heading}
                       className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                     >
                       {heading}
-                    </th>
+                    </TableHead>
                   ),
                 )}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {order.SalesOrderItem.map((item) => (
-                <tr key={item.id} className="border-t border-[var(--border)]">
-                  <td className="px-4 py-4">
+                <TableRow
+                  key={item.id}
+                  className="border-t border-[var(--border)]"
+                >
+                  <TableCell className="px-4 py-4">
                     <p className="font-semibold">
                       {item.Product?.name ?? item.productId}
                     </p>
@@ -342,20 +374,20 @@ export function OrderDetailWorkspace({ orderId }: { orderId: string }) {
                         {item.Product.sku}
                       </p>
                     ) : null}
-                  </td>
-                  <td className="px-4 py-4">{item.quantity}</td>
-                  <td className="px-4 py-4">
+                  </TableCell>
+                  <TableCell className="px-4 py-4">{item.quantity}</TableCell>
+                  <TableCell className="px-4 py-4">
                     {formatAmount(item.price, order.currencyCode)}
-                  </td>
-                  <td className="px-4 py-4 font-medium">
+                  </TableCell>
+                  <TableCell className="px-4 py-4 font-medium">
                     {formatAmount(item.subtotal, order.currencyCode)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
       <Link
         href="/app/orders"
         className="inline-flex text-sm font-semibold text-[var(--primary)] hover:underline"

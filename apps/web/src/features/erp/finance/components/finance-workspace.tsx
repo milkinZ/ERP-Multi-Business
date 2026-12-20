@@ -1,4 +1,18 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { TableActionButton } from "@/components/data-display/table-actions";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, {
   useMemo,
@@ -9,10 +23,13 @@ import React, {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  MetricCard,
   PageHeader,
   StatusBadge,
   UnavailableState,
 } from "@/components/data-display/states";
+import { getIntlLocale } from "@/lib/i18n";
+import { usePreferences } from "@/providers/preferences-provider";
 import {
   type AccountingAccountRole,
   type AccountingAccountType,
@@ -105,13 +122,15 @@ function Field({
   children: ReactNode;
   hint?: string;
 }) {
+  const { t } = usePreferences();
+
   return (
     <label className="block space-y-1.5 text-sm font-medium text-foreground">
-      <span>{label}</span>
+      <span>{t(label)}</span>
       {children}
       {hint ? (
         <span className="block text-xs font-normal text-muted-foreground">
-          {hint}
+          {t(hint)}
         </span>
       ) : null}
     </label>
@@ -126,21 +145,22 @@ const secondaryButtonClass =
   "rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50";
 
 function ErrorNotice({ error }: { error: unknown }) {
+  const { t } = usePreferences();
   if (!error) return null;
   return (
     <p
       role="alert"
       className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
     >
-      {messageFor(error)}
+      {t(messageFor(error))}
     </p>
   );
 }
 
-function money(value: number | string, currency: string) {
+function money(value: number | string, currency: string, locale: string) {
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? new Intl.NumberFormat(undefined, {
+    ? new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         maximumFractionDigits: 2,
@@ -148,8 +168,14 @@ function money(value: number | string, currency: string) {
     : `${value} ${currency}`;
 }
 
-function dateValue(value: string) {
-  return value.slice(0, 10);
+function dateValue(value: string, locale: string) {
+  const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? value.slice(0, 10)
+    : new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(date);
 }
 
 function todayDate() {
@@ -160,6 +186,7 @@ function todayDate() {
 }
 
 export function FinanceWorkspace() {
+  const { t } = usePreferences();
   const queryClient = useQueryClient();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
@@ -303,6 +330,26 @@ export function FinanceWorkspace() {
     creditNotesQuery.error,
     taxRulesQuery.error,
   ].find(Boolean);
+  const openInvoiceCount = invoices.filter((invoice) =>
+    [
+      "HELD",
+      "PENDING_APPROVAL",
+      "APPROVED",
+      "POSTED",
+      "PARTIALLY_PAID",
+    ].includes(invoice.status),
+  ).length;
+  const pendingApprovalCount = invoices.filter(
+    (invoice) =>
+      invoice.status === "PENDING_APPROVAL" || invoice.status === "HELD",
+  ).length;
+  const matchExceptionCount = invoices.filter(
+    (invoice) =>
+      invoice.matchStatus === "EXCEPTION" ||
+      (Array.isArray(invoice.matchExceptions) &&
+        invoice.matchExceptions.length > 0),
+  ).length;
+  const recordedPaymentCount = (paymentsQuery.data ?? []).length;
 
   if (!canRead) {
     return (
@@ -325,27 +372,67 @@ export function FinanceWorkspace() {
       <UnavailableState
         title="Unable to load finance records"
         description={messageFor(invoiceLoadError)}
+        onRetry={
+          invoiceLoadError instanceof ApiError && invoiceLoadError.status === 403
+            ? undefined
+            : () => {
+                if (invoicesQuery.isError) void invoicesQuery.refetch();
+                if (paymentsQuery.isError) void paymentsQuery.refetch();
+                if (creditNotesQuery.isError) void creditNotesQuery.refetch();
+                if (taxRulesQuery.isError) void taxRulesQuery.refetch();
+              }
+        }
+        isRetrying={
+          invoicesQuery.isRefetching ||
+          paymentsQuery.isRefetching ||
+          creditNotesQuery.isRefetching ||
+          taxRulesQuery.isRefetching
+        }
       />
     );
   }
 
   const tabButton = (key: Tab, label: string) => (
-    <button
+    <Button
       key={key}
+      id={`finance-tab-${key}`}
       type="button"
+      data-finance-tab={key}
       onClick={() => {
         setTab(key);
         setNotice(null);
       }}
-      aria-pressed={tab === key}
-      className={`min-h-10 rounded-lg px-3.5 py-2 text-sm font-medium transition sm:px-4 ${
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const tabs = Array.from(
+          event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+            '[role="tab"]',
+          ) ?? [],
+        );
+        if (!tabs.length) return;
+        const currentIndex = tabs.indexOf(event.currentTarget);
+        const offset = event.key === "ArrowRight" ? 1 : -1;
+        const nextIndex =
+          (Math.max(currentIndex, 0) + offset + tabs.length) % tabs.length;
+        const nextKey = tabs[nextIndex]?.dataset.financeTab as Tab | undefined;
+        if (!nextKey) return;
+        setTab(nextKey);
+        setNotice(null);
+        tabs[nextIndex]?.focus();
+      }}
+      role="tab"
+      aria-selected={tab === key}
+      aria-controls={`finance-panel-${key}`}
+      tabIndex={tab === key ? 0 : -1}
+      className={`min-h-11 rounded-lg px-3.5 py-2 text-sm font-medium transition sm:flex-none sm:px-4 ${
         tab === key
           ? "bg-primary text-[var(--primary-foreground)]"
           : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
       }`}
     >
       {label}
-    </button>
+    </Button>
   );
 
   return (
@@ -360,12 +447,62 @@ export function FinanceWorkspace() {
           role="status"
           className="rounded-xl border border-[var(--success)]/30 bg-[var(--success-soft)] px-4 py-3 text-sm text-[var(--success)]"
         >
-          {notice}
+          {t(notice)}
         </p>
       ) : null}
+      <section
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        aria-label={t("Finance summary")}
+      >
+        <MetricCard
+          title="Open invoices"
+          value={String(openInvoiceCount)}
+          detail={
+            openInvoiceCount === 1
+              ? t("1 invoice awaiting resolution")
+              : t("{count} invoices awaiting resolution", {
+                  count: openInvoiceCount,
+                })
+          }
+          tone="info"
+        />
+        <MetricCard
+          title="Pending approval"
+          value={String(pendingApprovalCount)}
+          detail={
+            pendingApprovalCount
+              ? t("Requires review or approval")
+              : t("No invoices awaiting approval")
+          }
+          tone={pendingApprovalCount ? "warning" : "success"}
+        />
+        <MetricCard
+          title="Matching exceptions"
+          value={String(matchExceptionCount)}
+          detail={
+            matchExceptionCount
+              ? t("Review PO and receipt matches")
+              : t("No matching exceptions")
+          }
+          tone={matchExceptionCount ? "warning" : "success"}
+        />
+        <MetricCard
+          title="Recorded payments"
+          value={String(recordedPaymentCount)}
+          detail={
+            recordedPaymentCount === 1
+              ? t("1 supplier payment recorded")
+              : t("{count} supplier payments recorded", {
+                  count: recordedPaymentCount,
+                })
+          }
+          tone="neutral"
+        />
+      </section>
       <nav
-        className="flex flex-wrap gap-2 border-b border-border pb-4"
-        aria-label="Finance sections"
+        className="grid grid-cols-2 gap-2 border-b border-border pb-4 sm:flex"
+        aria-label={t("Finance sections")}
+        role="tablist"
       >
         {tabButton("ap", "Invoices & payments")}
         {tabButton("credit-notes", "Credit notes")}
@@ -374,79 +511,103 @@ export function FinanceWorkspace() {
       </nav>
 
       {tab === "ap" ? (
-        <AccountsPayablePanel
-          invoices={invoices}
-          payments={paymentsQuery.data ?? []}
-          creditNotes={creditNotesQuery.data ?? []}
-          suppliers={suppliers}
-          purchaseOrders={purchaseOrders}
-          taxRules={taxRules}
-          canManage={canManage}
-          canApprove={canApprove}
-          canPost={canPost}
-          loadingOptions={
-            suppliersQuery.isPending || purchaseOrdersQuery.isPending
-          }
-          optionsError={suppliersQuery.error ?? purchaseOrdersQuery.error}
-          onCreateInvoice={async (input) => {
-            await createSupplierInvoice(input);
-            await invalidateFinance();
-          }}
-          onCreatePayment={async (input) => {
-            await createSupplierPayment(input);
-            await invalidateFinance();
-          }}
-          onApproveInvoice={(id) => approveInvoiceMutation.mutate(id)}
-          onPostInvoice={(id) => postInvoiceMutation.mutate(id)}
-          invoiceActionError={
-            approveInvoiceMutation.error ?? postInvoiceMutation.error
-          }
-        />
+        <div
+          id="finance-panel-ap"
+          role="tabpanel"
+          aria-labelledby="finance-tab-ap"
+        >
+          <AccountsPayablePanel
+            invoices={invoices}
+            payments={paymentsQuery.data ?? []}
+            creditNotes={creditNotesQuery.data ?? []}
+            suppliers={suppliers}
+            purchaseOrders={purchaseOrders}
+            taxRules={taxRules}
+            canManage={canManage}
+            canApprove={canApprove}
+            canPost={canPost}
+            loadingOptions={
+              suppliersQuery.isPending || purchaseOrdersQuery.isPending
+            }
+            optionsError={suppliersQuery.error ?? purchaseOrdersQuery.error}
+            onCreateInvoice={async (input) => {
+              await createSupplierInvoice(input);
+              await invalidateFinance();
+            }}
+            onCreatePayment={async (input) => {
+              await createSupplierPayment(input);
+              await invalidateFinance();
+            }}
+            onApproveInvoice={(id) => approveInvoiceMutation.mutate(id)}
+            onPostInvoice={(id) => postInvoiceMutation.mutate(id)}
+            invoiceActionError={
+              approveInvoiceMutation.error ?? postInvoiceMutation.error
+            }
+          />
+        </div>
       ) : null}
       {tab === "credit-notes" ? (
-        <CreditNotesPanel
-          invoices={invoices}
-          notes={creditNotesQuery.data ?? []}
-          taxRules={taxRules}
-          canManage={canManage}
-          canApprove={canApprove}
-          canPost={canPost}
-          loadingOptions={purchaseOrdersQuery.isPending}
-          onCreate={async (input) => {
-            await createSupplierCreditNote(input);
-            await invalidateFinance();
-          }}
-          onApprove={(id) => approveCreditMutation.mutate(id)}
-          onPost={(id) => postCreditMutation.mutate(id)}
-          actionError={approveCreditMutation.error ?? postCreditMutation.error}
-        />
+        <div
+          id="finance-panel-credit-notes"
+          role="tabpanel"
+          aria-labelledby="finance-tab-credit-notes"
+        >
+          <CreditNotesPanel
+            invoices={invoices}
+            notes={creditNotesQuery.data ?? []}
+            taxRules={taxRules}
+            canManage={canManage}
+            canApprove={canApprove}
+            canPost={canPost}
+            loadingOptions={purchaseOrdersQuery.isPending}
+            onCreate={async (input) => {
+              await createSupplierCreditNote(input);
+              await invalidateFinance();
+            }}
+            onApprove={(id) => approveCreditMutation.mutate(id)}
+            onPost={(id) => postCreditMutation.mutate(id)}
+            actionError={approveCreditMutation.error ?? postCreditMutation.error}
+          />
+        </div>
       ) : null}
       {tab === "journals" ? (
-        <JournalPanel
-          entries={journalsQuery.data ?? []}
-          isLoading={journalsQuery.isPending}
-          error={journalsQuery.error}
-        />
+        <div
+          id="finance-panel-journals"
+          role="tabpanel"
+          aria-labelledby="finance-tab-journals"
+        >
+          <JournalPanel
+            entries={journalsQuery.data ?? []}
+            isLoading={journalsQuery.isPending}
+            error={journalsQuery.error}
+          />
+        </div>
       ) : null}
       {tab === "setup" && canManage ? (
-        <AccountingSetupPanel
-          accounts={accountsQuery.data ?? []}
-          periods={periodsQuery.data ?? []}
-          settings={settingsQuery.data}
-          taxRules={taxRulesQuery.data ?? []}
-          isLoading={
-            accountsQuery.isPending ||
-            periodsQuery.isPending ||
-            settingsQuery.isPending
-          }
-          error={
-            accountsQuery.error ??
-            periodsQuery.error ??
-            settingsQuery.error ??
-            taxRulesQuery.error
-          }
-          onRefresh={invalidateFinance}
-        />
+        <div
+          id="finance-panel-setup"
+          role="tabpanel"
+          aria-labelledby="finance-tab-setup"
+        >
+          <AccountingSetupPanel
+            accounts={accountsQuery.data ?? []}
+            periods={periodsQuery.data ?? []}
+            settings={settingsQuery.data}
+            taxRules={taxRulesQuery.data ?? []}
+            isLoading={
+              accountsQuery.isPending ||
+              periodsQuery.isPending ||
+              settingsQuery.isPending
+            }
+            error={
+              accountsQuery.error ??
+              periodsQuery.error ??
+              settingsQuery.error ??
+              taxRulesQuery.error
+            }
+            onRefresh={invalidateFinance}
+          />
+        </div>
       ) : null}
     </div>
   );
@@ -493,6 +654,11 @@ function AccountsPayablePanel({
   onPostInvoice: (id: string) => void;
   invoiceActionError: unknown;
 }) {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
+  const formatMoney = (value: number | string, currency: string) =>
+    money(value, currency, intlLocale);
+  const formatDate = (value: string) => dateValue(value, intlLocale);
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [selectedPurchaseOrderId, setSelectedPurchaseOrderId] = useState("");
@@ -637,7 +803,7 @@ function AccountsPayablePanel({
     selected: string[],
     onChange: (values: string[]) => void,
   ) => (
-    <select
+    <Select
       multiple
       value={selected}
       onChange={(event) =>
@@ -655,7 +821,7 @@ function AccountsPayablePanel({
           {rule.code} — {rule.name} ({Number(rule.rate) * 100}%)
         </option>
       ))}
-    </select>
+    </Select>
   );
 
   function submitInvoice(event: FormEvent<HTMLFormElement>) {
@@ -718,19 +884,18 @@ function AccountsPayablePanel({
       <ErrorNotice error={optionsError} />
       <ErrorNotice error={invoiceActionError} />
       {formError ? <ErrorNotice error={formError} /> : null}
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-foreground">
-              Supplier invoices
+              {t("Supplier invoices")}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Invoices are matched against received quantities and PO prices
-              before AP posting.
+              {t("Invoices are matched against received quantities and PO prices before AP posting.")}
             </p>
           </div>
           {canManage ? (
-            <button
+            <Button
               type="button"
               className={buttonClass}
               onClick={() => {
@@ -739,7 +904,7 @@ function AccountsPayablePanel({
               }}
             >
               {showInvoiceForm ? "Close invoice form" : "Record invoice"}
-            </button>
+            </Button>
           ) : null}
         </div>
 
@@ -749,7 +914,7 @@ function AccountsPayablePanel({
             className="grid gap-4 rounded-2xl border border-border p-4 md:grid-cols-2"
           >
             <Field label="Purchase Order">
-              <select
+              <Select
                 required
                 value={selectedPurchaseOrderId}
                 onChange={(event) => {
@@ -768,10 +933,10 @@ function AccountsPayablePanel({
                     {order.Supplier?.name ?? order.supplierId}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Supplier invoice number">
-              <input
+              <Input
                 required
                 maxLength={80}
                 value={invoiceNumber}
@@ -780,19 +945,20 @@ function AccountsPayablePanel({
               />
             </Field>
             <Field label="Invoice date">
-              <input
+              <DatePicker
+                id="supplier-invoice-date"
                 required
-                type="date"
                 value={invoiceDate}
-                onChange={(event) => setInvoiceDate(event.target.value)}
+                onValueChange={setInvoiceDate}
                 className={inputClass}
               />
             </Field>
             <Field label="Due date (optional)">
-              <input
-                type="date"
+              <DatePicker
+                id="supplier-invoice-due-date"
                 value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
+                min={invoiceDate || undefined}
+                onValueChange={setDueDate}
                 className={inputClass}
               />
             </Field>
@@ -806,8 +972,10 @@ function AccountsPayablePanel({
                   key={index}
                   className="grid gap-3 rounded-xl border border-border p-3 md:col-span-2 md:grid-cols-4"
                 >
-                  <Field label={`Received item ${index + 1}`}>
-                    <select
+                  <Field
+                    label={t("Received item {index}", { index: index + 1 })}
+                  >
+                    <Select
                       required
                       value={line.receiptItemId}
                       onChange={(event) => {
@@ -851,16 +1019,18 @@ function AccountsPayablePanel({
                         .map((option) => (
                           <option key={option.id} value={option.id}>
                             {option.label} · {option.availableQuantity}{" "}
-                            available
+                            {t("available")}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </Field>
                   <Field
                     label="Quantity"
-                    hint={`Available: ${selectedOption?.availableQuantity ?? "—"}`}
+                    hint={t("Available: {quantity}", {
+                      quantity: selectedOption?.availableQuantity ?? "—",
+                    })}
                   >
-                    <input
+                    <Input
                       required
                       type="number"
                       min="0.000001"
@@ -880,7 +1050,7 @@ function AccountsPayablePanel({
                     />
                   </Field>
                   <Field label="Unit price">
-                    <input
+                    <Input
                       required
                       type="number"
                       min="0"
@@ -901,11 +1071,16 @@ function AccountsPayablePanel({
                   <div className="flex items-end justify-between gap-2">
                     <p className="pb-2 text-xs text-muted-foreground">
                       {selectedOption
-                        ? `PO price ${money(selectedOption.unitPrice, selectedOption.currencyCode)}`
-                        : "Choose a received item"}
+                        ? t("PO price {amount}", {
+                            amount: formatMoney(
+                              selectedOption.unitPrice,
+                              selectedOption.currencyCode,
+                            ),
+                          })
+                        : t("Choose a received item")}
                     </p>
                     {invoiceLines.length > 1 ? (
-                      <button
+                      <Button
                         type="button"
                         className={secondaryButtonClass}
                         onClick={() =>
@@ -915,14 +1090,14 @@ function AccountsPayablePanel({
                         }
                       >
                         Remove
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </div>
               );
             })}
             <div className="flex flex-wrap gap-3 md:col-span-2">
-              <button
+              <Button
                 type="button"
                 className={secondaryButtonClass}
                 disabled={
@@ -936,7 +1111,7 @@ function AccountsPayablePanel({
                 }
               >
                 Add received item
-              </button>
+              </Button>
             </div>
             <Field
               label="Input-tax rules"
@@ -961,7 +1136,7 @@ function AccountsPayablePanel({
               label="Tax treatment reason"
               hint="Required when no tax rules are selected."
             >
-              <input
+              <Input
                 value={invoiceTaxReason}
                 onChange={(event) => setInvoiceTaxReason(event.target.value)}
                 maxLength={240}
@@ -969,7 +1144,7 @@ function AccountsPayablePanel({
               />
             </Field>
             <div className="flex items-end">
-              <button
+              <Button
                 type="submit"
                 className={buttonClass}
                 disabled={
@@ -980,35 +1155,35 @@ function AccountsPayablePanel({
                 }
               >
                 {createInvoiceMutation.isPending ? "Saving…" : "Save invoice"}
-              </button>
+              </Button>
             </div>
             <ErrorNotice error={receiptQuery.error ?? returnQuery.error} />
           </form>
         ) : null}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="py-3 pr-4">Invoice</th>
-                <th className="py-3 pr-4">Supplier</th>
-                <th className="py-3 pr-4">Status / match</th>
-                <th className="py-3 pr-4">Gross</th>
-                <th className="py-3 pr-4">AP due</th>
-                <th className="py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full min-w-[820px] text-left text-sm">
+            <TableHeader className="border-b border-border text-xs uppercase text-muted-foreground">
+              <TableRow>
+                <TableHead className="py-3 pr-4">{t("Invoice")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Supplier")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Status / match")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Gross")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("AP due")}</TableHead>
+                <TableHead className="py-3">{t("Actions")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {invoices.map((invoice) => (
-                <tr key={invoice.id} className="align-top">
-                  <td className="py-3 pr-4">
+                <TableRow key={invoice.id} className="align-top">
+                  <TableCell className="py-3 pr-4">
                     <p className="font-semibold">{invoice.invoiceNumber}</p>
                     <p className="text-xs text-muted-foreground">
-                      {dateValue(invoice.invoiceDate)}
+                      {formatDate(invoice.invoiceDate)}
                     </p>
-                  </td>
-                  <td className="py-3 pr-4">{invoice.Supplier.name}</td>
-                  <td className="py-3 pr-4">
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">{invoice.Supplier.name}</TableCell>
+                  <TableCell className="py-3 pr-4">
                     <div className="flex flex-wrap gap-2">
                       <StatusBadge
                         tone={
@@ -1034,73 +1209,77 @@ function AccountsPayablePanel({
                     {Array.isArray(invoice.matchExceptions) &&
                     invoice.matchExceptions.length > 0 ? (
                       <p className="mt-1 max-w-xs text-xs text-[var(--warning)]">
-                        {invoice.matchExceptions.length} matching exception(s)
+                        {t(
+                          invoice.matchExceptions.length === 1
+                            ? "{count} matching exception"
+                            : "{count} matching exceptions",
+                          { count: invoice.matchExceptions.length },
+                        )}
                       </p>
                     ) : null}
-                  </td>
-                  <td className="py-3 pr-4">
-                    {money(invoice.grossAmount, invoice.currencyCode)}
-                  </td>
-                  <td className="py-3 pr-4">
-                    {money(
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">
+                    {formatMoney(invoice.grossAmount, invoice.currencyCode)}
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">
+                    {formatMoney(
                       outstandingForInvoice(invoice),
                       invoice.currencyCode,
                     )}
-                  </td>
-                  <td className="py-3">
+                  </TableCell>
+                  <TableCell className="py-3">
                     <div className="flex flex-wrap gap-2">
                       {canApprove &&
                       (invoice.status === "PENDING_APPROVAL" ||
                         invoice.status === "HELD") ? (
-                        <button
+                        <TableActionButton
                           type="button"
-                          className={secondaryButtonClass}
+                          className="text-primary"
                           onClick={() => onApproveInvoice(invoice.id)}
                         >
                           Approve
-                        </button>
+                        </TableActionButton>
                       ) : null}
                       {canPost && invoice.status === "APPROVED" ? (
-                        <button
+                        <TableActionButton
                           type="button"
-                          className={secondaryButtonClass}
+                          className="text-primary"
                           onClick={() => onPostInvoice(invoice.id)}
                         >
                           Post to AP
-                        </button>
+                        </TableActionButton>
                       ) : null}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {!invoices.length ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={6}
                     className="py-8 text-center text-muted-foreground"
                   >
-                    No supplier invoices have been recorded.
-                  </td>
-                </tr>
+                    {t("No supplier invoices have been recorded.")}
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-foreground">
-              Supplier payments
+              {t("Supplier payments")}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Allocations and withholding are recorded in the same journal
-              transaction.
+              {t("Allocations and withholding are recorded in the same journal transaction.")}
             </p>
           </div>
           {canPost ? (
-            <button
+            <Button
               type="button"
               className={buttonClass}
               onClick={() => {
@@ -1109,7 +1288,7 @@ function AccountsPayablePanel({
               }}
             >
               {showPaymentForm ? "Close payment form" : "Record payment"}
-            </button>
+            </Button>
           ) : null}
         </div>
         {showPaymentForm && canPost ? (
@@ -1118,7 +1297,7 @@ function AccountsPayablePanel({
             className="grid gap-4 rounded-2xl border border-border p-4 md:grid-cols-2"
           >
             <Field label="Supplier">
-              <select
+              <Select
                 required
                 value={paymentSupplierId}
                 onChange={(event) => {
@@ -1135,19 +1314,19 @@ function AccountsPayablePanel({
                     {supplier.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Payment date">
-              <input
+              <DatePicker
+                id="supplier-payment-date"
                 required
-                type="date"
                 value={paymentDate}
-                onChange={(event) => setPaymentDate(event.target.value)}
+                onValueChange={setPaymentDate}
                 className={inputClass}
               />
             </Field>
             <Field label="Method">
-              <select
+              <Select
                 value={paymentMethod}
                 onChange={(event) =>
                   setPaymentMethod(event.target.value as typeof paymentMethod)
@@ -1158,10 +1337,10 @@ function AccountsPayablePanel({
                 <option value="CASH">Cash</option>
                 <option value="CHECK">Check</option>
                 <option value="OTHER">Other</option>
-              </select>
+              </Select>
             </Field>
             <Field label="Payment reference (optional)">
-              <input
+              <Input
                 value={paymentReference}
                 onChange={(event) => setPaymentReference(event.target.value)}
                 maxLength={120}
@@ -1173,8 +1352,10 @@ function AccountsPayablePanel({
                 key={index}
                 className="grid gap-3 rounded-xl border border-border p-3 md:col-span-2 md:grid-cols-3"
               >
-                <Field label={`Invoice allocation ${index + 1}`}>
-                  <select
+                <Field
+                  label={t("Invoice allocation {index}", { index: index + 1 })}
+                >
+                  <Select
                     required
                     value={allocation.invoiceId}
                     onChange={(event) =>
@@ -1202,17 +1383,17 @@ function AccountsPayablePanel({
                       .map((invoice) => (
                         <option key={invoice.id} value={invoice.id}>
                           {invoice.invoiceNumber} ·{" "}
-                          {money(
+                          {formatMoney(
                             outstandingForInvoice(invoice),
                             invoice.currencyCode,
                           )}{" "}
-                          due
+                          {t("due")}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </Field>
                 <Field label="Gross allocation">
-                  <input
+                  <Input
                     required
                     type="number"
                     min="0.000001"
@@ -1232,7 +1413,7 @@ function AccountsPayablePanel({
                 </Field>
                 {paymentAllocations.length > 1 ? (
                   <div className="flex items-end">
-                    <button
+                    <Button
                       type="button"
                       className={secondaryButtonClass}
                       onClick={() =>
@@ -1242,13 +1423,13 @@ function AccountsPayablePanel({
                       }
                     >
                       Remove allocation
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </div>
             ))}
             <div className="flex flex-wrap gap-3 md:col-span-2">
-              <button
+              <Button
                 type="button"
                 className={secondaryButtonClass}
                 disabled={
@@ -1267,70 +1448,75 @@ function AccountsPayablePanel({
                 }
               >
                 Add invoice allocation
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
                 className={buttonClass}
                 disabled={createPaymentMutation.isPending}
               >
                 {createPaymentMutation.isPending ? "Saving…" : "Save payment"}
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="py-3 pr-4">Date / reference</th>
-                <th className="py-3 pr-4">Supplier</th>
-                <th className="py-3 pr-4">Allocations</th>
-                <th className="py-3">Paid</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full min-w-[680px] text-left text-sm">
+            <TableHeader className="border-b border-border text-xs uppercase text-muted-foreground">
+              <TableRow>
+                <TableHead className="py-3 pr-4">{t("Date / reference")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Supplier")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Allocations")}</TableHead>
+                <TableHead className="py-3">{t("Paid")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {payments.map((payment) => (
-                <tr key={payment.id}>
-                  <td className="py-3 pr-4">
-                    {dateValue(payment.paymentDate)}
+                <TableRow key={payment.id}>
+                  <TableCell className="py-3 pr-4">
+                    {formatDate(payment.paymentDate)}
                     <p className="text-xs text-muted-foreground">
                       {payment.reference ?? payment.method}
                     </p>
-                  </td>
-                  <td className="py-3 pr-4">{payment.Supplier.name}</td>
-                  <td className="py-3 pr-4">
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">{payment.Supplier.name}</TableCell>
+                  <TableCell className="py-3 pr-4">
                     {payment.Allocations.map((allocation) => (
                       <p key={allocation.id}>
                         {allocation.Invoice.invoiceNumber}:{" "}
-                        {money(
+                        {formatMoney(
                           allocation.allocatedAmount,
                           allocation.Invoice.currencyCode,
                         )}
                         {Number(allocation.withholdingAmount) > 0
-                          ? ` (withheld ${money(allocation.withholdingAmount, allocation.Invoice.currencyCode)})`
+                          ? ` · ${t("Withheld: {amount}", {
+                              amount: formatMoney(
+                                allocation.withholdingAmount,
+                                allocation.Invoice.currencyCode,
+                              ),
+                            })}`
                           : ""}
                       </p>
                     ))}
-                  </td>
-                  <td className="py-3">
-                    {money(payment.amount, payment.currencyCode)}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="py-3">
+                    {formatMoney(payment.amount, payment.currencyCode)}
+                  </TableCell>
+                </TableRow>
               ))}
               {!payments.length ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={4}
                     className="py-8 text-center text-muted-foreground"
                   >
-                    No supplier payments have been recorded.
-                  </td>
-                </tr>
+                    {t("No supplier payments have been recorded.")}
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
@@ -1362,6 +1548,10 @@ function CreditNotesPanel({
   onPost: (id: string) => void;
   actionError: unknown;
 }) {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
+  const formatMoney = (value: number | string, currency: string) =>
+    money(value, currency, intlLocale);
   const [showForm, setShowForm] = useState(false);
   const [type, setType] = useState<"NON_RETURN" | "RETURN">("NON_RETURN");
   const [invoiceId, setInvoiceId] = useState("");
@@ -1492,7 +1682,7 @@ function CreditNotesPanel({
     selected: string[],
     onChange: (values: string[]) => void,
   ) => (
-    <select
+    <Select
       multiple
       value={selected}
       onChange={(event) =>
@@ -1510,30 +1700,29 @@ function CreditNotesPanel({
           {rule.code} — {rule.name} ({Number(rule.rate) * 100}%)
         </option>
       ))}
-    </select>
+    </Select>
   );
 
   return (
     <div className="space-y-5">
       <ErrorNotice error={actionError} />
       {formError ? <ErrorNotice error={formError} /> : null}
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Supplier credit notes</h2>
+            <h2 className="text-lg font-semibold">{t("Supplier credit notes")}</h2>
             <p className="text-sm text-muted-foreground">
-              Non-return claims and credits tied to recorded physical PO
-              returns.
+              {t("Non-return claims and credits tied to recorded physical PO returns.")}
             </p>
           </div>
           {canManage ? (
-            <button
+            <Button
               type="button"
               className={buttonClass}
               onClick={() => setShowForm((visible) => !visible)}
             >
               {showForm ? "Close form" : "Create credit note"}
-            </button>
+            </Button>
           ) : null}
         </div>
         {showForm && canManage ? (
@@ -1542,7 +1731,7 @@ function CreditNotesPanel({
             className="grid gap-4 md:grid-cols-2"
           >
             <Field label="Credit note type">
-              <select
+              <Select
                 value={type}
                 onChange={(event) => {
                   setType(event.target.value as typeof type);
@@ -1554,10 +1743,10 @@ function CreditNotesPanel({
               >
                 <option value="NON_RETURN">Non-return / supplier claim</option>
                 <option value="RETURN">Physical PO return</option>
-              </select>
+              </Select>
             </Field>
             <Field label="Source invoice">
-              <select
+              <Select
                 required
                 value={invoiceId}
                 onChange={(event) => {
@@ -1576,10 +1765,10 @@ function CreditNotesPanel({
                       {entry.invoiceNumber} · {entry.Supplier.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Invoice line">
-              <select
+              <Select
                 required
                 value={invoiceLineId}
                 onChange={(event) => {
@@ -1593,13 +1782,14 @@ function CreditNotesPanel({
                   <option key={line.id} value={line.id}>
                     {line.ReceiptItem?.Receipt?.PurchaseOrder?.poNumber ??
                       line.receiptItemId}{" "}
-                    · {money(line.subtotal, invoice?.currencyCode ?? "IDR")}
+                    ·{" "}
+                    {formatMoney(line.subtotal, invoice?.currencyCode ?? "IDR")}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Credit note number">
-              <input
+              <Input
                 required
                 maxLength={80}
                 value={creditNumber}
@@ -1608,7 +1798,7 @@ function CreditNotesPanel({
               />
             </Field>
             <Field label="Reason">
-              <input
+              <Input
                 required
                 maxLength={500}
                 value={reason}
@@ -1619,7 +1809,7 @@ function CreditNotesPanel({
             {type === "NON_RETURN" ? (
               <>
                 <Field label="Claim reference">
-                  <input
+                  <Input
                     required
                     maxLength={120}
                     value={claimReference}
@@ -1628,7 +1818,7 @@ function CreditNotesPanel({
                   />
                 </Field>
                 <Field label="Accounting allocation">
-                  <select
+                  <Select
                     value={allocationType}
                     onChange={(event) =>
                       setAllocationType(
@@ -1643,10 +1833,10 @@ function CreditNotesPanel({
                     <option value="INVENTORY">Inventory still on hand</option>
                     <option value="PURCHASE_DISCOUNT">Purchase discount</option>
                     <option value="NON_INVENTORY">Non-inventory expense</option>
-                  </select>
+                  </Select>
                 </Field>
                 <Field label="Credit amount">
-                  <input
+                  <Input
                     required
                     type="number"
                     min="0.000001"
@@ -1658,7 +1848,7 @@ function CreditNotesPanel({
                 </Field>
                 {allocationType === "INVENTORY" ? (
                   <Field label="Quantity covered by the inventory adjustment">
-                    <input
+                    <Input
                       required
                       type="number"
                       min="0.000001"
@@ -1674,7 +1864,7 @@ function CreditNotesPanel({
             ) : (
               <>
                 <Field label="Returned receipt item">
-                  <select
+                  <Select
                     required
                     value={returnItemId}
                     onChange={(event) => {
@@ -1698,21 +1888,26 @@ function CreditNotesPanel({
                         Number(item.invoicedQuantity) - alreadyCredited;
                       return available > 0 ? (
                         <option key={item.id} value={item.id}>
-                          Return {returnId.slice(0, 8)} · {available} available
+                          {t("Return {id} · {quantity} available", {
+                            id: returnId.slice(0, 8),
+                            quantity: available,
+                          })}
                         </option>
                       ) : null;
                     })}
-                  </select>
+                  </Select>
                 </Field>
                 <Field
                   label="Return quantity"
                   hint={
                     selectedReturn
-                      ? `Maximum ${returnableQuantity(selectedReturn.item.id)}`
+                      ? t("Maximum {quantity}", {
+                          quantity: returnableQuantity(selectedReturn.item.id),
+                        })
                       : undefined
                   }
                 >
-                  <input
+                  <Input
                     required
                     type="number"
                     min="0.000001"
@@ -1728,9 +1923,9 @@ function CreditNotesPanel({
                   />
                 </Field>
                 <p className="self-end text-sm text-muted-foreground">
-                  Credit amount:{" "}
+                  {t("Credit amount")}:{" "}
                   {selectedReturn
-                    ? money(
+                    ? formatMoney(
                         Number(quantity || 0) *
                           Number(selectedReturn.item.unitPrice),
                         invoice?.currencyCode ?? "IDR",
@@ -1754,7 +1949,7 @@ function CreditNotesPanel({
               )}
             </Field>
             <Field label="Tax treatment reason">
-              <input
+              <Input
                 value={taxReason}
                 onChange={(event) => setTaxReason(event.target.value)}
                 maxLength={240}
@@ -1762,7 +1957,7 @@ function CreditNotesPanel({
               />
             </Field>
             <div className="flex items-end gap-3">
-              <button
+              <Button
                 type="submit"
                 className={buttonClass}
                 disabled={
@@ -1772,86 +1967,86 @@ function CreditNotesPanel({
                 }
               >
                 {createMutation.isPending ? "Saving…" : "Save credit note"}
-              </button>
+              </Button>
               <ErrorNotice error={returnQuery.error} />
             </div>
           </form>
         ) : null}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="py-3 pr-4">Credit note</th>
-                <th className="py-3 pr-4">Supplier / invoice</th>
-                <th className="py-3 pr-4">Type / status</th>
-                <th className="py-3 pr-4">Gross</th>
-                <th className="py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full min-w-[780px] text-left text-sm">
+            <TableHeader className="border-b border-border text-xs uppercase text-muted-foreground">
+              <TableRow>
+                <TableHead className="py-3 pr-4">{t("Credit note")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Supplier / invoice")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Type / status")}</TableHead>
+                <TableHead className="py-3 pr-4">{t("Gross")}</TableHead>
+                <TableHead className="py-3">{t("Actions")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {notes.map((note) => (
-                <tr key={note.id}>
-                  <td className="py-3 pr-4">
+                <TableRow key={note.id}>
+                  <TableCell className="py-3 pr-4">
                     <p className="font-semibold">{note.creditNumber}</p>
                     <p className="text-xs text-muted-foreground">
                       {note.reason}
                     </p>
-                  </td>
-                  <td className="py-3 pr-4">
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">
                     {note.Supplier.name}
                     <p className="text-xs text-muted-foreground">
-                      {note.Invoice?.invoiceNumber ?? "Physical return"}
+                      {note.Invoice?.invoiceNumber ?? t("Physical return")}
                     </p>
-                  </td>
-                  <td className="py-3 pr-4">
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">
                     <StatusBadge tone="neutral">{note.type}</StatusBadge>{" "}
                     <StatusBadge
                       tone={note.status === "POSTED" ? "success" : "warning"}
                     >
                       {note.status}
                     </StatusBadge>
-                  </td>
-                  <td className="py-3 pr-4">
-                    {money(note.grossAmount, note.currencyCode)}
-                  </td>
-                  <td className="py-3">
+                  </TableCell>
+                  <TableCell className="py-3 pr-4">
+                    {formatMoney(note.grossAmount, note.currencyCode)}
+                  </TableCell>
+                  <TableCell className="py-3">
                     <div className="flex flex-wrap gap-2">
                       {canApprove && note.status === "PENDING_APPROVAL" ? (
-                        <button
+                        <TableActionButton
                           type="button"
-                          className={secondaryButtonClass}
+                          className="text-primary"
                           onClick={() => onApprove(note.id)}
                         >
                           Approve
-                        </button>
+                        </TableActionButton>
                       ) : null}
                       {canPost && note.status === "APPROVED" ? (
-                        <button
+                        <TableActionButton
                           type="button"
-                          className={secondaryButtonClass}
+                          className="text-primary"
                           onClick={() => onPost(note.id)}
                         >
                           Post
-                        </button>
+                        </TableActionButton>
                       ) : null}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {!notes.length ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={5}
                     className="py-8 text-center text-muted-foreground"
                   >
-                    No supplier credit notes have been recorded.
-                  </td>
-                </tr>
+                    {t("No supplier credit notes have been recorded.")}
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
@@ -1865,6 +2060,11 @@ function JournalPanel({
   isLoading: boolean;
   error: unknown;
 }) {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
+  const formatMoney = (value: number | string, currency: string) =>
+    money(value, currency, intlLocale);
+  const formatDate = (value: string) => dateValue(value, intlLocale);
   if (isLoading) {
     return <div className="h-56 animate-pulse rounded-xl bg-muted" />;
   }
@@ -1877,11 +2077,11 @@ function JournalPanel({
     );
   }
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+    <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
       <div>
-        <h2 className="text-lg font-semibold">Posted journal entries</h2>
+        <h2 className="text-lg font-semibold">{t("Posted journal entries")}</h2>
         <p className="text-sm text-muted-foreground">
-          Source-linked, balanced journal entries for the selected tenant.
+          {t("Source-linked, balanced journal entries for the selected tenant.")}
         </p>
       </div>
       <div className="space-y-3">
@@ -1894,7 +2094,10 @@ function JournalPanel({
               <span>
                 <strong>{entry.number}</strong> · {entry.memo}
                 <span className="ml-2 text-xs text-muted-foreground">
-                  {entry.sourceType} · {dateValue(entry.entryDate)}
+                  {t("{source} · {date}", {
+                    source: t(entry.sourceType),
+                    date: formatDate(entry.entryDate),
+                  })}
                 </span>
               </span>
               <StatusBadge
@@ -1904,46 +2107,49 @@ function JournalPanel({
               </StatusBadge>
             </summary>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left text-sm">
-                <thead className="text-xs uppercase text-muted-foreground">
-                  <tr>
-                    <th className="py-2 pr-3">Account</th>
-                    <th className="py-2 pr-3">Description</th>
-                    <th className="py-2 pr-3 text-right">Debit</th>
-                    <th className="py-2 text-right">Credit</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full min-w-[600px] text-left text-sm">
+                <TableHeader className="text-xs uppercase text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="py-2 pr-3">{t("Account")}</TableHead>
+                    <TableHead className="py-2 pr-3">{t("Description")}</TableHead>
+                    <TableHead className="py-2 pr-3 text-right">{t("Debit")}</TableHead>
+                    <TableHead className="py-2 text-right">{t("Credit")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {entry.Lines.map((line) => (
-                    <tr key={line.id} className="border-t border-border">
-                      <td className="py-2 pr-3">
+                    <TableRow key={line.id} className="border-t border-border">
+                      <TableCell className="py-2 pr-3">
                         {line.Account.code} · {line.Account.name}
-                      </td>
-                      <td className="py-2 pr-3">{line.description ?? "—"}</td>
-                      <td className="py-2 pr-3 text-right">
-                        {money(line.debit, entry.currencyCode)}
-                      </td>
-                      <td className="py-2 text-right">
-                        {money(line.credit, entry.currencyCode)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="py-2 pr-3">{line.description ?? "—"}</TableCell>
+                      <TableCell className="py-2 pr-3 text-right">
+                        {formatMoney(line.debit, entry.currencyCode)}
+                      </TableCell>
+                      <TableCell className="py-2 text-right">
+                        {formatMoney(line.credit, entry.currencyCode)}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
               <p className="mt-2 text-xs text-muted-foreground">
-                Period: {entry.Period.name} ({entry.Period.status}) · Source ID:{" "}
-                {entry.sourceId}
+                {t("Period: {period} ({status}) · Source ID: {sourceId}", {
+                  period: entry.Period.name,
+                  status: t(entry.Period.status),
+                  sourceId: entry.sourceId,
+                })}
               </p>
             </div>
           </details>
         ))}
         {!entries.length ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            No journal entries have been posted.
+            {t("No journal entries have been posted.")}
           </p>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -1964,6 +2170,9 @@ function AccountingSetupPanel({
   error: unknown;
   onRefresh: () => Promise<void>;
 }) {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
+  const formatDate = (value: string) => dateValue(value, intlLocale);
   const [accountCode, setAccountCode] = useState("");
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] =
@@ -2088,15 +2297,14 @@ function AccountingSetupPanel({
   return (
     <div className="space-y-5">
       <ErrorNotice error={errorMessage} />
-      <section className="rounded-xl border border-border bg-card p-5">
-        <h2 className="text-lg font-semibold">Posting policy</h2>
+      <Card className="rounded-xl border border-border bg-card p-5">
+        <h2 className="text-lg font-semibold">{t("Posting policy")}</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Approval is required by default. Matched invoices can be configured
-          for automatic posting.
+          {t("Approval is required by default. Matched invoices can be configured for automatic posting.")}
         </p>
         <div className="flex flex-wrap gap-6">
           <label className="flex items-center gap-2 text-sm">
-            <input
+            <Input
               type="checkbox"
               checked={settings?.invoiceApprovalRequired ?? true}
               disabled={!settings}
@@ -2108,10 +2316,10 @@ function AccountingSetupPanel({
                 })
               }
             />
-            Require invoice approval
+            {t("Require invoice approval")}
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <input
+            <Input
               type="checkbox"
               checked={settings?.autoPostMatchedInvoices ?? false}
               disabled={!settings}
@@ -2123,17 +2331,17 @@ function AccountingSetupPanel({
                 })
               }
             />
-            Auto-post matched invoices
+            {t("Auto-post matched invoices")}
           </label>
         </div>
-      </section>
+      </Card>
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <Card as="div" className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
-            <h2 className="text-lg font-semibold">Chart of accounts</h2>
+            <h2 className="text-lg font-semibold">{t("Chart of accounts")}</h2>
             <p className="text-sm text-muted-foreground">
-              Create tenant accounts and map each required posting role.
+              {t("Create tenant accounts and map each required posting role.")}
             </p>
           </div>
           <form
@@ -2148,7 +2356,7 @@ function AccountingSetupPanel({
             }}
           >
             <Field label="Code">
-              <input
+              <Input
                 required
                 maxLength={32}
                 value={accountCode}
@@ -2157,7 +2365,7 @@ function AccountingSetupPanel({
               />
             </Field>
             <Field label="Name">
-              <input
+              <Input
                 required
                 maxLength={120}
                 value={accountName}
@@ -2166,7 +2374,7 @@ function AccountingSetupPanel({
               />
             </Field>
             <Field label="Type">
-              <select
+              <Select
                 value={accountType}
                 onChange={(event) =>
                   setAccountType(event.target.value as AccountingAccountType)
@@ -2178,33 +2386,33 @@ function AccountingSetupPanel({
                     {type}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
-            <button
+            <Button
               type="submit"
               className={`${buttonClass} sm:col-span-3`}
               disabled={createAccountMutation.isPending}
             >
               Create account
-            </button>
+            </Button>
           </form>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-border text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="py-2 pr-3">Role</th>
-                  <th className="py-2 pr-3">Mapped account</th>
-                  <th className="py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full min-w-[640px] text-left text-sm">
+              <TableHeader className="border-b border-border text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="py-2 pr-3">{t("Role")}</TableHead>
+                  <TableHead className="py-2 pr-3">{t("Mapped account")}</TableHead>
+                  <TableHead className="py-2">{t("Status")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {ACCOUNT_ROLES.map((role) => {
                   const mappedId = mappings.get(role) ?? "";
                   return (
-                    <tr key={role}>
-                      <td className="py-2 pr-3 font-medium">{role}</td>
-                      <td className="py-2 pr-3">
-                        <select
+                    <TableRow key={role}>
+                      <TableCell className="py-2 pr-3 font-medium">{t(role)}</TableCell>
+                      <TableCell className="py-2 pr-3">
+                        <Select
                           value={mappedId}
                           onChange={(event) =>
                             mapAccountMutation.mutate({
@@ -2224,27 +2432,26 @@ function AccountingSetupPanel({
                                 {account.code} · {account.name} ({account.type})
                               </option>
                             ))}
-                        </select>
-                      </td>
-                      <td className="py-2">
+                        </Select>
+                      </TableCell>
+                      <TableCell className="py-2">
                         <StatusBadge tone={mappedId ? "success" : "warning"}>
                           {mappedId ? "Mapped" : "Required"}
                         </StatusBadge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
 
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <Card as="div" className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
-            <h2 className="text-lg font-semibold">Accounting periods</h2>
+            <h2 className="text-lg font-semibold">{t("Accounting periods")}</h2>
             <p className="text-sm text-muted-foreground">
-              Posting is permitted only in an open period covering the entry
-              date.
+              {t("Posting is permitted only in an open period covering the entry date.")}
             </p>
           </div>
           <form
@@ -2259,7 +2466,7 @@ function AccountingSetupPanel({
             }}
           >
             <Field label="Period name">
-              <input
+              <Input
                 required
                 maxLength={80}
                 value={periodName}
@@ -2268,30 +2475,31 @@ function AccountingSetupPanel({
               />
             </Field>
             <Field label="Starts">
-              <input
+              <DatePicker
+                id="accounting-period-start"
                 required
-                type="date"
                 value={periodStart}
-                onChange={(event) => setPeriodStart(event.target.value)}
+                onValueChange={setPeriodStart}
                 className={inputClass}
               />
             </Field>
             <Field label="Ends">
-              <input
+              <DatePicker
+                id="accounting-period-end"
                 required
-                type="date"
                 value={periodEnd}
-                onChange={(event) => setPeriodEnd(event.target.value)}
+                min={periodStart || undefined}
+                onValueChange={setPeriodEnd}
                 className={inputClass}
               />
             </Field>
-            <button
+            <Button
               type="submit"
               className={`${buttonClass} sm:col-span-3`}
               disabled={createPeriodMutation.isPending}
             >
               Create period
-            </button>
+            </Button>
           </form>
           <ul className="divide-y divide-border">
             {periods.map((period) => (
@@ -2302,7 +2510,7 @@ function AccountingSetupPanel({
                 <span>
                   <strong>{period.name}</strong>
                   <span className="ml-2 text-muted-foreground">
-                    {dateValue(period.startsAt)} — {dateValue(period.endsAt)}
+                    {formatDate(period.startsAt)} — {formatDate(period.endsAt)}
                   </span>
                 </span>
                 <div className="flex items-center gap-2">
@@ -2312,14 +2520,16 @@ function AccountingSetupPanel({
                     {period.status}
                   </StatusBadge>
                   {period.status === "OPEN" ? (
-                    <button
+                    <Button
                       type="button"
                       className={secondaryButtonClass}
                       disabled={closePeriodMutation.isPending}
                       onClick={() => {
                         if (
                           window.confirm(
-                            `Close accounting period ${period.name}?`,
+                            t("Close accounting period {name}?", {
+                              name: period.name,
+                            }),
                           )
                         ) {
                           closePeriodMutation.mutate(period.id);
@@ -2327,22 +2537,20 @@ function AccountingSetupPanel({
                       }}
                     >
                       Close
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div>
-          <h2 className="text-lg font-semibold">Tax rules</h2>
+          <h2 className="text-lg font-semibold">{t("Tax rules")}</h2>
           <p className="text-sm text-muted-foreground">
-            Explicit tenant rules by transaction, category, supplier status,
-            jurisdiction, and effective dates. Rates are entered as a
-            percentage.
+            {t("Explicit tenant rules by transaction, category, supplier status, jurisdiction, and effective dates. Rates are entered as a percentage.")}
           </p>
         </div>
         <form
@@ -2372,7 +2580,7 @@ function AccountingSetupPanel({
           }}
         >
           <Field label="Code">
-            <input
+            <Input
               required
               maxLength={40}
               value={taxCode}
@@ -2381,7 +2589,7 @@ function AccountingSetupPanel({
             />
           </Field>
           <Field label="Name">
-            <input
+            <Input
               required
               maxLength={120}
               value={taxName}
@@ -2390,7 +2598,7 @@ function AccountingSetupPanel({
             />
           </Field>
           <Field label="Kind">
-            <select
+            <Select
               value={taxKind}
               onChange={(event) =>
                 setTaxKind(event.target.value as typeof taxKind)
@@ -2399,10 +2607,10 @@ function AccountingSetupPanel({
             >
               <option value="INPUT_TAX">Input tax</option>
               <option value="WITHHOLDING">Withholding</option>
-            </select>
+            </Select>
           </Field>
           <Field label="Transaction type">
-            <select
+            <Select
               value={taxTransaction}
               onChange={(event) => setTaxTransaction(event.target.value)}
               className={inputClass}
@@ -2412,31 +2620,31 @@ function AccountingSetupPanel({
               <option value="SUPPLIER_RETURN_CREDIT_NOTE">
                 Supplier return credit note
               </option>
-            </select>
+            </Select>
           </Field>
           <Field label="Tax category (optional)">
-            <input
+            <Input
               value={taxCategory}
               onChange={(event) => setTaxCategory(event.target.value)}
               className={inputClass}
             />
           </Field>
           <Field label="Supplier tax status (optional)">
-            <input
+            <Input
               value={taxSupplierStatus}
               onChange={(event) => setTaxSupplierStatus(event.target.value)}
               className={inputClass}
             />
           </Field>
           <Field label="Jurisdiction (optional)">
-            <input
+            <Input
               value={taxJurisdiction}
               onChange={(event) => setTaxJurisdiction(event.target.value)}
               className={inputClass}
             />
           </Field>
           <Field label="Rate (%)">
-            <input
+            <Input
               required
               type="number"
               min="0"
@@ -2449,7 +2657,7 @@ function AccountingSetupPanel({
           </Field>
           {taxKind === "WITHHOLDING" ? (
             <Field label="Recognition timing">
-              <select
+              <Select
                 value={taxTiming}
                 onChange={(event) =>
                   setTaxTiming(event.target.value as typeof taxTiming)
@@ -2458,58 +2666,60 @@ function AccountingSetupPanel({
               >
                 <option value="INVOICE">At invoice</option>
                 <option value="PAYMENT">At payment</option>
-              </select>
+              </Select>
             </Field>
           ) : null}
           <Field label="Effective from">
-            <input
+            <DatePicker
+              id="tax-effective-from"
               required
-              type="date"
               value={taxEffectiveFrom}
-              onChange={(event) => setTaxEffectiveFrom(event.target.value)}
+              onValueChange={setTaxEffectiveFrom}
               className={inputClass}
             />
           </Field>
-          <button
+          <Button
             type="submit"
             className={`${buttonClass} self-end`}
             disabled={createTaxMutation.isPending}
           >
             Create tax rule
-          </button>
+          </Button>
         </form>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-3">Rule</th>
-                <th className="py-2 pr-3">Applies to</th>
-                <th className="py-2 pr-3">Rate</th>
-                <th className="py-2 pr-3">Timing</th>
-                <th className="py-2">Validity</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full min-w-[820px] text-left text-sm">
+            <TableHeader className="border-b border-border text-xs uppercase text-muted-foreground">
+              <TableRow>
+                <TableHead className="py-2 pr-3">Rule</TableHead>
+                <TableHead className="py-2 pr-3">Applies to</TableHead>
+                <TableHead className="py-2 pr-3">Rate</TableHead>
+                <TableHead className="py-2 pr-3">Timing</TableHead>
+                <TableHead className="py-2">Validity</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {taxRules.map((rule) => (
-                <tr key={rule.id}>
-                  <td className="py-2 pr-3">
+                <TableRow key={rule.id}>
+                  <TableCell className="py-2 pr-3">
                     {rule.code} · {rule.name}
-                  </td>
-                  <td className="py-2 pr-3">
-                    {rule.kind} / {rule.transactionType}
-                  </td>
-                  <td className="py-2 pr-3">{Number(rule.rate) * 100}%</td>
-                  <td className="py-2 pr-3">{rule.withholdingTiming ?? "—"}</td>
-                  <td className="py-2">
-                    {dateValue(rule.effectiveFrom)} —{" "}
-                    {rule.effectiveTo ? dateValue(rule.effectiveTo) : "open"}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="py-2 pr-3">
+                    {t(rule.kind)} / {t(rule.transactionType)}
+                  </TableCell>
+                  <TableCell className="py-2 pr-3">{Number(rule.rate) * 100}%</TableCell>
+                  <TableCell className="py-2 pr-3">
+                    {rule.withholdingTiming ? t(rule.withholdingTiming) : "—"}
+                  </TableCell>
+                  <TableCell className="py-2">
+                    {formatDate(rule.effectiveFrom)} —{" "}
+                    {rule.effectiveTo ? formatDate(rule.effectiveTo) : t("open")}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,4 +1,18 @@
 "use client";
+import { Pagination } from "@/components/ui/pagination";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { TableActionButton } from "@/components/data-display/table-actions";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -159,7 +173,7 @@ export function SupplierOffersWorkspace({
   });
 
   return (
-    <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-5">
+    <Card className="mt-6 space-y-4 rounded-xl border border-border bg-card p-5">
       <div>
         <h2 className="text-lg font-semibold">Supplier item offers</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -189,7 +203,7 @@ export function SupplierOffersWorkspace({
             >
               <label className="text-sm font-medium">
                 Inventory item
-                <select
+                <Select
                   required
                   value={inventoryItemId}
                   onChange={(event) => setInventoryItemId(event.target.value)}
@@ -203,11 +217,11 @@ export function SupplierOffersWorkspace({
                         {item.name} ({item.code}) · {item.unit}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               <label className="text-sm font-medium">
                 Supplier SKU
-                <input
+                <Input
                   value={supplierSku}
                   maxLength={100}
                   onChange={(event) => setSupplierSku(event.target.value)}
@@ -216,7 +230,7 @@ export function SupplierOffersWorkspace({
               </label>
               <label className="text-sm font-medium">
                 Unit price (tenant base currency)
-                <input
+                <Input
                   required
                   type="number"
                   min="0"
@@ -228,7 +242,7 @@ export function SupplierOffersWorkspace({
               </label>
               <label className="text-sm font-medium">
                 Minimum order quantity ({selectedItem?.unit ?? "item unit"})
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="0.000001"
@@ -241,7 +255,7 @@ export function SupplierOffersWorkspace({
               </label>
               <label className="text-sm font-medium">
                 Lead time (days)
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="1"
@@ -252,7 +266,7 @@ export function SupplierOffersWorkspace({
               </label>
               <label className="text-sm font-medium">
                 Effective from
-                <input
+                <Input
                   required
                   type="datetime-local"
                   value={effectiveFrom}
@@ -262,7 +276,7 @@ export function SupplierOffersWorkspace({
               </label>
               <label className="text-sm font-medium">
                 Effective to (exclusive, optional)
-                <input
+                <Input
                   type="datetime-local"
                   value={effectiveTo}
                   onChange={(event) => setEffectiveTo(event.target.value)}
@@ -270,7 +284,7 @@ export function SupplierOffersWorkspace({
                 />
               </label>
               <div className="flex items-end">
-                <button
+                <Button
                   type="submit"
                   disabled={
                     createMutation.isPending ||
@@ -280,7 +294,7 @@ export function SupplierOffersWorkspace({
                   className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   {createMutation.isPending ? "Saving offer..." : "Add offer"}
-                </button>
+                </Button>
               </div>
             </form>
           ) : (
@@ -303,9 +317,9 @@ export function SupplierOffersWorkspace({
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-muted text-muted-foreground">
+                    <TableRow>
                       {[
                         "Item",
                         "Supplier SKU",
@@ -315,49 +329,49 @@ export function SupplierOffersWorkspace({
                         "Effective period",
                         "Action",
                       ].map((heading) => (
-                        <th key={heading} className="px-3 py-2 text-xs">
+                        <TableHead key={heading} className="px-3 py-2 text-xs">
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {offersQuery.data.data.map((offer) => (
-                      <tr key={offer.id} className="border-t border-border">
-                        <td className="px-3 py-3">
+                      <TableRow key={offer.id} className="border-t border-border">
+                        <TableCell className="px-3 py-3">
                           {offer.InventoryItem.name} ({offer.InventoryItem.code}
                           )
                           <span className="block text-xs text-muted-foreground">
                             {offer.unit}
                           </span>
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           {offer.supplierSku ?? "-"}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-3">
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 py-3">
                           {displayPrice(offer.unitPrice, offer.currencyCode)}
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           {offer.minimumOrderQuantity ?? "-"}
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           {offer.leadTimeDays === null
                             ? "-"
                             : `${offer.leadTimeDays} days`}
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           {displayDate(offer.effectiveFrom)}
                           <span className="block text-xs text-muted-foreground">
                             {offer.effectiveTo
                               ? `until ${displayDate(offer.effectiveTo)}`
                               : "open-ended"}
                           </span>
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           {!offer.effectiveTo && canUpdateSupplier ? (
                             closingOfferId === offer.id ? (
                               <div className="space-y-2">
-                                <input
+                                <Input
                                   aria-label="Offer end date"
                                   type="datetime-local"
                                   value={closingAt}
@@ -367,68 +381,46 @@ export function SupplierOffersWorkspace({
                                   }
                                   className="h-9 rounded-lg border border-border bg-background px-2"
                                 />
-                                <button
+                                <TableActionButton
                                   type="button"
                                   disabled={closeMutation.isPending}
                                   onClick={() => closeMutation.mutate()}
-                                  className="rounded-lg border border-border px-2 py-1 text-xs"
+                                  className="text-primary"
                                 >
                                   End offer
-                                </button>
+                                </TableActionButton>
                               </div>
                             ) : (
-                              <button
+                              <TableActionButton
                                 type="button"
                                 onClick={() => {
                                   setClosingOfferId(offer.id);
                                   setClosingAt(localDateTimeValue());
                                 }}
-                                className="text-xs font-semibold text-primary"
+                                className="text-primary"
                               >
                                 Set end date
-                              </button>
+                              </TableActionButton>
                             )
                           ) : (
                             "-"
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
                   {offersQuery.data.pagination.total} offers
                 </span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={skip === 0 || offersQuery.isFetching}
-                    onClick={() =>
-                      setSkip((current) => Math.max(0, current - 20))
-                    }
-                    className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      !offersQuery.data.pagination.hasMore ||
-                      offersQuery.isFetching
-                    }
-                    onClick={() => setSkip((current) => current + 20)}
-                    className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
+                <Pagination page={Math.floor(skip / 20) + 1} onPageChange={(nextPage) => setSkip((nextPage - 1) * 20)} disabled={offersQuery.isFetching} hasNextPage={offersQuery.data.pagination.hasMore} />
               </div>
             </>
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }

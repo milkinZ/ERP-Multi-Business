@@ -7,8 +7,21 @@ export type OrderStatus =
   | "CANCELLED"
   | "IN_PROGRESS"
   | "READY";
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 export type OrderMode = "REGULAR" | "OPEN_BILL";
 export type PaymentMethod = "CASH" | "QRIS" | "TRANSFER";
+export type SalesOrderFilters = {
+  status?: OrderStatus;
+  paymentStatus?: PaymentStatus;
+  outletId?: string;
+  skip?: number;
+  take?: number;
+  search?: string;
+  fromDate?: string;
+  toDate?: string;
+  sortBy?: "createdAt" | "orderNumber" | "totalAmount" | "status";
+  sortOrder?: "asc" | "desc";
+};
 
 export type SalesOrderItem = {
   id: string;
@@ -28,7 +41,7 @@ export type SalesOrder = {
   orderNumber: string;
   status: OrderStatus;
   orderMode: OrderMode;
-  paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+  paymentStatus: PaymentStatus;
   paidAmount: number;
   kitchenReleasedAt: string | null;
   totalAmount: number;
@@ -37,6 +50,11 @@ export type SalesOrder = {
   outletId?: string | null;
   createdAt: string;
   SalesOrderItem: SalesOrderItem[];
+};
+
+export type SalesOrderPage = {
+  data: SalesOrder[];
+  pagination: { total: number; skip: number; take: number; pages: number };
 };
 
 export type CreateOrderInput = {
@@ -52,16 +70,36 @@ export type PayOrderInput = {
 
 export const orderKeys = {
   all: (tenantId: string) => ["orders", tenantId] as const,
-  detail: (tenantId: string, orderId: string) =>
-    ["orders", tenantId, orderId] as const,
+  list: (
+    tenantId: string,
+    sessionOutletId: string | null,
+    filters: SalesOrderFilters,
+  ) =>
+    ["orders", tenantId, "list", sessionOutletId ?? "tenant", filters] as const,
+  detail: (tenantId: string, orderId: string, sessionOutletId: string | null) =>
+    [
+      "orders",
+      tenantId,
+      "detail",
+      sessionOutletId ?? "tenant",
+      orderId,
+    ] as const,
 };
 
 const authHeaders = (accessToken: string) => ({
   Authorization: `Bearer ${accessToken}`,
 });
 
-export function getOrders(accessToken: string) {
-  return apiRequest<SalesOrder[]>("/salesOrders", {
+export function getOrders(
+  accessToken: string,
+  filters: SalesOrderFilters = {},
+) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const query = params.toString();
+  return apiRequest<SalesOrderPage>(`/salesOrders${query ? `?${query}` : ""}`, {
     headers: authHeaders(accessToken),
   });
 }

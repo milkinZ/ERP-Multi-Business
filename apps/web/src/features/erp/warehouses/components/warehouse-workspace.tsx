@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -149,10 +166,10 @@ export function WarehouseWorkspace() {
     );
   if (query.isPending)
     return (
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
+      <Card as="div" className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-6">
         <div className="h-12 animate-pulse rounded-xl bg-[var(--muted)]" />
         <div className="mt-3 h-12 animate-pulse rounded-xl bg-[var(--muted)]" />
-      </div>
+      </Card>
     );
   if (query.isError) {
     const message =
@@ -177,7 +194,7 @@ export function WarehouseWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-[var(--foreground)]">
             Warehouse master data
@@ -187,7 +204,7 @@ export function WarehouseWorkspace() {
           </p>
         </div>
         {canCreate ? (
-          <button
+          <Button
             type="button"
             onClick={() => {
               setIsCreateOpen((open) => !open);
@@ -195,14 +212,14 @@ export function WarehouseWorkspace() {
             className="inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             {isCreateOpen ? "Close form" : "New warehouse"}
-          </button>
+          </Button>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
-      </section>
+      </Card>
 
       {isCreateOpen && canCreate ? (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Master data action"
             title="Create warehouse"
@@ -219,10 +236,10 @@ export function WarehouseWorkspace() {
               router.push(`/app/warehouses/${warehouseId}`);
             }}
           />
-        </section>
+        </Card>
       ) : null}
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
@@ -243,7 +260,7 @@ export function WarehouseWorkspace() {
             <label className="sr-only" htmlFor="warehouse-search">
               Search warehouses
             </label>
-            <input
+            <Input
               id="warehouse-search"
               value={searchInput}
               maxLength={100}
@@ -251,18 +268,18 @@ export function WarehouseWorkspace() {
               placeholder="Search warehouse, code, or outlet"
               className="h-10 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         <div className="mt-3 grid gap-3 grid-cols-2">
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Status
-            <select
+            <Select
               aria-label="Warehouse status"
               value={status}
               onChange={(event) => {
@@ -274,11 +291,11 @@ export function WarehouseWorkspace() {
               <option value="ALL">All statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Inactive</option>
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-medium text-[var(--muted-foreground)]">
             Rows per page
-            <select
+            <Select
               aria-label="Rows per page"
               value={limit}
               onChange={(event) => {
@@ -292,7 +309,7 @@ export function WarehouseWorkspace() {
                   {rows}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {lifecycleMessage ? (
@@ -318,9 +335,9 @@ export function WarehouseWorkspace() {
           <>
             <section className="mt-4 hidden overflow-hidden rounded-2xl border border-border md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                    <TableRow>
                       {[
                         "Warehouse",
                         "Code",
@@ -329,22 +346,22 @@ export function WarehouseWorkspace() {
                         "Created",
                         "Actions",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {warehouses.map((warehouse) => (
-                      <tr
+                      <TableRow
                         key={warehouse.id}
                         className="border-t border-border transition-colors hover:bg-[var(--muted)]/50"
                       >
-                        <td className="px-4 py-4">
+                        <TableCell className="px-4 py-4">
                           <Link
                             href={`/app/warehouses/${warehouse.id}`}
                             className="font-semibold text-foreground hover:underline"
@@ -354,11 +371,11 @@ export function WarehouseWorkspace() {
                           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                             {warehouse.id}
                           </p>
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {warehouse.code}
-                        </td>
-                        <td className="px-4 py-4">
+                        </TableCell>
+                        <TableCell className="px-4 py-4">
                           {warehouse.outletId ? (
                             <Link
                               href={`/app/outlets/${warehouse.outletId}`}
@@ -374,28 +391,27 @@ export function WarehouseWorkspace() {
                           ) : (
                             <p className="text-muted-foreground">Tenant-wide</p>
                           )}
-                        </td>
-                        <td className="px-4 py-4">
+                        </TableCell>
+                        <TableCell className="px-4 py-4">
                           <StatusBadge
                             tone={warehouse.isActive ? "success" : "neutral"}
                           >
                             {warehouse.isActive ? "Active" : "Inactive"}
                           </StatusBadge>
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {new Date(warehouse.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-4 py-4">
+                        </TableCell>
+                        <TableCell className="px-4 py-4">
                           <div className="flex flex-wrap gap-3">
                             {canUpdate ? (
                               <>
-                                <Link
+                                <TableActionLink
                                   href={`/app/warehouses/${warehouse.id}/edit`}
-                                  className="text-xs font-semibold text-primary hover:underline"
                                 >
                                   Edit
-                                </Link>
-                                <button
+                                </TableActionLink>
+                                <TableActionButton
                                   type="button"
                                   disabled={statusMutation.isPending}
                                   onClick={() =>
@@ -404,16 +420,16 @@ export function WarehouseWorkspace() {
                                       isActive: !warehouse.isActive,
                                     })
                                   }
-                                  className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:opacity-60"
+                                  className="text-destructive"
                                 >
                                   {warehouse.isActive
                                     ? "Deactivate"
                                     : "Reactivate"}
-                                </button>
+                                </TableActionButton>
                               </>
                             ) : null}
                             {canDelete ? (
-                              <button
+                              <TableActionButton
                                 type="button"
                                 disabled={removeMutation.isPending}
                                 onClick={() => {
@@ -426,20 +442,20 @@ export function WarehouseWorkspace() {
                                     removeMutation.mutate(warehouse);
                                   }
                                 }}
-                                className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:opacity-60"
+                                className="text-destructive"
                               >
                                 Remove
-                              </button>
+                              </TableActionButton>
                             ) : null}
                             {!canUpdate && !canDelete ? (
                               <span className="text-muted-foreground">-</span>
                             ) : null}
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </section>
             <section className="mt-4 space-y-3 md:hidden">
@@ -473,13 +489,12 @@ export function WarehouseWorkspace() {
                   <div className="mt-3 border-t border-border pt-3 flex flex-wrap gap-3">
                     {canUpdate ? (
                       <>
-                        <Link
+                        <TableActionLink
                           href={`/app/warehouses/${warehouse.id}/edit`}
-                          className="text-xs font-semibold text-primary hover:underline"
                         >
                           Edit
-                        </Link>
-                        <button
+                        </TableActionLink>
+                        <TableActionButton
                           type="button"
                           disabled={statusMutation.isPending}
                           onClick={() =>
@@ -488,14 +503,14 @@ export function WarehouseWorkspace() {
                               isActive: !warehouse.isActive,
                             })
                           }
-                          className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:opacity-60"
+                          className="text-destructive"
                         >
                           {warehouse.isActive ? "Deactivate" : "Reactivate"}
-                        </button>
+                        </TableActionButton>
                       </>
                     ) : null}
                     {canDelete ? (
-                      <button
+                      <TableActionButton
                         type="button"
                         disabled={removeMutation.isPending}
                         onClick={() => {
@@ -508,48 +523,28 @@ export function WarehouseWorkspace() {
                             removeMutation.mutate(warehouse);
                           }
                         }}
-                        className="text-xs hover:cursor-pointer font-semibold text-destructive hover:underline disabled:opacity-60"
+                        className="text-destructive"
                       >
                         Remove
-                      </button>
+                      </TableActionButton>
                     ) : null}
-                    <Link
+                    <TableActionLink
                       href={`/app/warehouses/${warehouse.id}`}
-                      className="ml-auto text-xs font-semibold hover:underline"
+                      className="ml-auto"
                     >
                       View details
-                    </Link>
+                    </TableActionLink>
                   </div>
                 </article>
               ))}
             </section>
             <div className="flex flex-col gap-3 px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                {filteredWarehouses.length} warehouses · Page {page} of{" "}
-                {pageCount}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((current) => current - 1)}
-                  className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= pageCount}
-                  onClick={() => setPage((current) => current + 1)}
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
+              <span>{filteredWarehouses.length} warehouses</span>
+              <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
             </div>
           </>
         )}
-      </section>
+      </Card>
 
       {/* <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Contract note" title="Inventory boundary" />

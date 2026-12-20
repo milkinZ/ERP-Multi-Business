@@ -1,9 +1,15 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 import React, { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray, useForm } from "react-hook-form";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  zodResolver } from "@hookform/resolvers/zod";
+import { useFieldArray,
+  useForm } from "react-hook-form";
+import { useMutation,
+  useQuery,
+  useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState, UnavailableState } from "@/components/data-display/states";
@@ -143,7 +149,7 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
     >
       <label className="block text-sm font-medium text-[var(--foreground)]">
         Order mode
-        <select
+        <Select
           {...register("orderMode")}
           aria-label="Order mode"
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
@@ -154,7 +160,7 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
           <option value="OPEN_BILL">
             Open bill — send to kitchen, settle later
           </option>
-        </select>
+        </Select>
         <span className="mt-1 block text-xs text-[var(--muted-foreground)]">
           Open bill orders can receive multiple payments and are released to the
           kitchen immediately.
@@ -168,7 +174,7 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
           >
             <label className="block text-sm font-medium text-[var(--foreground)]">
               Product
-              <select
+              <Select
                 {...register(`items.${index}.productId`)}
                 aria-label={`Product ${index + 1}`}
                 className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
@@ -180,7 +186,7 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
                     {product.sku ? ` · ${product.sku}` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.items?.[index]?.productId && (
                 <span className="mt-1 block text-xs text-[var(--danger)]">
                   {errors.items[index]?.productId?.message}
@@ -189,7 +195,7 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
             </label>
             <label className="block text-sm font-medium text-[var(--foreground)]">
               Quantity
-              <input
+              <Input
                 {...register(`items.${index}.quantity`, {
                   valueAsNumber: true,
                 })}
@@ -206,24 +212,24 @@ export function OrderForm({ onCreated }: { onCreated: () => void }) {
               )}
             </label>
             {fields.length > 1 ? (
-              <button
+              <Button
                 type="button"
                 onClick={() => remove(index)}
                 className="h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--muted-foreground)] hover:border-[var(--danger)] hover:text-[var(--danger)]"
               >
                 Remove
-              </button>
+              </Button>
             ) : null}
           </div>
         ))}
       </div>
-      <button
+      <Button
         type="button"
         onClick={() => append({ productId: "", quantity: 1 })}
         className="text-sm font-semibold text-[var(--primary)] hover:underline"
       >
         + Add another product
-      </button>
+      </Button>
       <div className="rounded-xl border border-[var(--border)] bg-[var(--panel-alt)] p-4">
         <div className="flex items-center justify-between gap-4">
           <span className="text-sm text-[var(--muted-foreground)]">

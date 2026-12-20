@@ -1,4 +1,9 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -126,7 +131,7 @@ export default function PlatformSettingsPage() {
           description="The platform settings API returned no allowlisted settings."
         />
       ) : (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Allowlisted configuration"
             title="Platform defaults"
@@ -143,7 +148,7 @@ export default function PlatformSettingsPage() {
                   <label className="flex-1 text-sm font-medium text-[var(--foreground)]">
                     {setting.label}
                     {setting.key === "defaultCurrency" ? (
-                      <select
+                      <Select
                         value={value}
                         onChange={(event) =>
                           setValues((current) => ({
@@ -159,24 +164,22 @@ export default function PlatformSettingsPage() {
                             {currency}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     ) : setting.key === "autopayEnabled" ? (
-                      <select
-                        value={value}
-                        onChange={(event) =>
+                      <Switch
+                        checked={value === "true"}
+                        onCheckedChange={(checked) =>
                           setValues((current) => ({
                             ...current,
-                            [setting.key]: event.target.value,
+                            [setting.key]: String(checked),
                           }))
                         }
                         disabled={!canManage || mutation.isPending}
-                        className="mt-2 block w-full rounded-xl border border-[var(--border)] bg-[var(--panel-alt)] px-3 py-2 text-sm"
-                      >
-                        <option value="false">Disabled</option>
-                        <option value="true">Enabled</option>
-                      </select>
+                        aria-label={setting.label}
+                        className="mt-3"
+                      />
                     ) : (
-                      <input
+                      <Input
                         value={value}
                         onChange={(event) =>
                           setValues((current) => ({
@@ -198,7 +201,7 @@ export default function PlatformSettingsPage() {
                     )}
                   </label>
                   {canManage ? (
-                    <button
+                    <Button
                       type="button"
                       disabled={!changed || mutation.isPending}
                       onClick={() => mutation.mutate(setting)}
@@ -208,7 +211,7 @@ export default function PlatformSettingsPage() {
                       mutation.variables?.key === setting.key
                         ? "Saving…"
                         : "Save"}
-                    </button>
+                    </Button>
                   ) : (
                     <span className="pb-2 text-xs text-[var(--muted-foreground)]">
                       Version {setting.version}
@@ -225,7 +228,7 @@ export default function PlatformSettingsPage() {
             allowlist before enabling autopay. Every change is validated,
             version-checked, and recorded in the platform audit log.
           </p>
-        </section>
+        </Card>
       )}
     </>
   );

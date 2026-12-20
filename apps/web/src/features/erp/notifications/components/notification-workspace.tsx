@@ -1,4 +1,7 @@
 "use client"
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import React, { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -125,25 +128,25 @@ export function NotificationWorkspace() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SectionHeader eyebrow="User stream" title="Notifications" />
           <StatusBadge tone={unreadCount > 0 ? "warning" : "neutral"}>{unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}</StatusBadge>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => markAllReadMutation.mutate()}
             disabled={markAllReadMutation.isPending || unreadCount === 0}
             className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--foreground)] transition hover:bg-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {markAllReadMutation.isPending ? "Updating..." : "Mark all read"}
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Delivery settings" title="Notification preferences" />
         <p className="mt-2 text-sm text-[var(--muted-foreground)]">
           Choose which notification categories you receive in-app and by email.
@@ -167,7 +170,7 @@ export function NotificationWorkspace() {
                   <div className="flex gap-5">
                     {(["inApp", "email"] as const).map((channel) => (
                       <label key={channel} className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
-                        <input
+                        <Input
                           type="checkbox"
                           checked={preference[channel]}
                           onChange={(event) => {
@@ -193,17 +196,17 @@ export function NotificationWorkspace() {
                   : "Unable to save notification preferences."}
               </p>
             ) : null}
-            <button
+            <Button
               type="button"
               disabled={!preferenceDraft || preferencesMutation.isPending}
               onClick={() => preferenceDraft && preferencesMutation.mutate(preferenceDraft)}
               className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               {preferencesMutation.isPending ? "Saving…" : "Save preferences"}
-            </button>
+            </Button>
           </>
         )}
-      </section>
+      </Card>
 
       {!notifications.length ? (
         <EmptyState title="No notifications yet" description="The backend returned no tenant-scoped notifications for the current user." />
@@ -252,23 +255,23 @@ function NotificationCard({
 
         <div className="flex shrink-0 items-center gap-2">
           {!isUnread ? null : (
-            <button
+            <Button
               type="button"
               onClick={onMarkRead}
               disabled={isBusy}
               className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground)] hover:bg-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Mark read
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             onClick={onDelete}
             disabled={isBusy}
             className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--danger)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Delete
-          </button>
+          </Button>
         </div>
       </div>
 

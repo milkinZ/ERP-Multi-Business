@@ -107,7 +107,7 @@ export default function ProductsPage() {
   return (
     <PublicPageShell>
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-        <div className="max-w-3xl">
+        <div className="max-w-3xl border-b border-[var(--border)] pb-8">
           <h1 className="text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-5xl">
             Kenali bagian-bagian produk.
           </h1>

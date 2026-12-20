@@ -7,10 +7,10 @@ function Table({
   ...props
 }: React.ComponentProps<"table">) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overscroll-x-contain overflow-x-auto">
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom border-collapse text-sm", className)}
         {...props}
       />
     </div>
@@ -37,7 +37,10 @@ function TableBody({
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn(
+        "[&_tr:last-child]:border-0 [&_tr:hover]:bg-muted/50",
+        className,
+      )}
       {...props}
     />
   );
@@ -50,7 +53,7 @@ function TableRow({
   return (
     <tr
       data-slot="table-row"
-      className={cn("border-b border-border transition-colors hover:bg-muted/60", className)}
+      className={cn("border-b border-border transition-colors", className)}
       {...props}
     />
   );
@@ -64,7 +67,10 @@ function TableHead({
     <th
       data-slot="table-head"
       scope="col"
-      className={cn("h-10 px-4 text-left align-middle text-xs font-semibold", className)}
+      className={cn(
+        "h-11 px-4 text-left align-middle text-xs font-semibold uppercase tracking-[0.12em]",
+        className,
+      )}
       {...props}
     />
   );

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,6 +40,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   getNotifications,
   getUnreadCount,
@@ -341,7 +348,7 @@ export function AppShell({
         aria-describedby={
           sidebarTooltip?.id === tooltipId ? tooltipId : undefined
         }
-        className={`flex min-h-10 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        className={`flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
           isActive
             ? "bg-[var(--primary-soft)] text-[var(--primary)]"
             : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
@@ -384,7 +391,7 @@ export function AppShell({
         aria-label={t(isPlatform ? "Platform sidebar" : "ERP sidebar")}
         role={mobileSidebarOpen ? "dialog" : undefined}
         aria-modal={mobileSidebarOpen ? true : undefined}
-        className={`${mobileSidebarOpen ? "fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col overflow-hidden shadow-2xl" : "hidden"} min-w-0 border-r border-[var(--border)] bg-[var(--panel)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-visible ${
+        className={`app-sidebar ${mobileSidebarOpen ? "fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col overflow-hidden shadow-2xl" : "hidden"} min-w-0 border-r border-[var(--border)] bg-[var(--panel)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-visible ${
           sidebarCollapsed ? "lg:w-[var(--layout-sidebar-collapsed)]" : "lg:w-[var(--layout-sidebar-width)]"
         } lg:transition-[width] lg:duration-200 lg:ease-in-out ${isPlatform ? "lg:border-t-2 lg:border-t-[var(--platform)]" : ""}`}
       >
@@ -392,45 +399,26 @@ export function AppShell({
           className={`shrink-0 px-4 py-4 sm:px-6 lg:py-6 ${sidebarCollapsed ? "lg:px-2" : ""}`}
         >
           <div className="flex items-center justify-between gap-3">
-            <div
+            <Link
+              href={isPlatform ? "/platform/dashboard" : "/app/dashboard"}
+              aria-label={isPlatform ? "NuraERP Platform" : "NuraERP"}
               className={`flex min-w-0 items-center gap-3 ${sidebarCollapsed ? "lg:mx-auto" : ""}`}
             >
-              {sidebarCollapsed ? (
-                <>
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-xs font-bold tracking-[0.14em] lg:hidden ${isPlatform ? "bg-[var(--platform-soft)] text-[var(--platform)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}
-                  >
-                    {isPlatform ? "PL" : "ERP"}
-                  </span>
-                  <Link
-                    href={isPlatform ? "/platform/dashboard" : "/app/dashboard"}
-                    className="truncate text-base font-semibold tracking-tight text-[var(--foreground)] lg:hidden"
-                  >
-                    {isPlatform ? "Platform" : "NuraERP"}
-                  </Link>
-                  <Link
-                    href={isPlatform ? "/platform/dashboard" : "/app/dashboard"}
-                    className="hidden truncate text-xs font-semibold tracking-tight text-[var(--foreground)] lg:block"
-                  >
-                    {isPlatform ? "Platform" : "NuraERP"}
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-xs font-bold tracking-[0.14em] ${isPlatform ? "bg-[var(--platform-soft)] text-[var(--platform)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}
-                  >
-                    {isPlatform ? "PL" : "ERP"}
-                  </span>
-                  <Link
-                    href={isPlatform ? "/platform/dashboard" : "/app/dashboard"}
-                    className="truncate text-base font-semibold tracking-tight text-[var(--foreground)]"
-                  >
-                    {isPlatform ? "Platform" : "NuraERP"}
-                  </Link>
-                </>
-              )}
-            </div>
+              <Image
+                src="/assets/nuraerp-app-icon.svg"
+                alt=""
+                aria-hidden="true"
+                width={40}
+                height={40}
+                priority
+                className="h-10 w-10 shrink-0 rounded-xl"
+              />
+              <span
+                className={`truncate text-base font-semibold tracking-tight text-[var(--foreground)] ${sidebarCollapsed ? "lg:hidden" : ""}`}
+              >
+                {isPlatform ? "Platform" : "NuraERP"}
+              </span>
+            </Link>
             <div className="hidden items-center gap-2 lg:flex">
               {!sidebarCollapsed ? (
                 <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
@@ -467,12 +455,22 @@ export function AppShell({
                   <label className="block text-xs font-medium text-[var(--muted-foreground)]">
                     {t("Location")}
                     {accessibleOutletsQuery.isError ? (
-                      <span
+                      <div
                         role="alert"
-                        className="mt-1 block text-xs font-normal text-destructive"
+                        className="mt-1.5 flex items-center justify-between gap-2"
                       >
-                        {t("Unable to load outlet access.")}
-                      </span>
+                        <span className="text-xs text-destructive">
+                          {t("Unable to load outlet access.")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void accessibleOutletsQuery.refetch()}
+                          disabled={accessibleOutletsQuery.isFetching}
+                          className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] disabled:opacity-50"
+                        >
+                          {t("Retry")}
+                        </button>
+                      </div>
                     ) : accessibleOutlets.length > 1 ? (
                       <select
                         aria-label="Active outlet"
@@ -553,12 +551,22 @@ export function AppShell({
           className={`independent-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3 ${mobileSidebarOpen ? "block" : "hidden"} lg:block`}
         >
           {!isPlatform && featureEntitlementsQuery.isError ? (
-            <p
+            <div
               role="alert"
-              className="col-span-full px-3 py-2 text-xs text-destructive"
+              className="col-span-full flex items-center justify-between gap-2 px-3 py-2"
             >
-              {t("Module access could not be loaded. Refresh to try again.")}
-            </p>
+              <p className="text-xs text-destructive">
+                {t("Module access could not be loaded.")}
+              </p>
+              <button
+                type="button"
+                onClick={() => void featureEntitlementsQuery.refetch()}
+                disabled={featureEntitlementsQuery.isFetching}
+                className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] disabled:opacity-50"
+              >
+                {t("Retry")}
+              </button>
+            </div>
           ) : null}
           {!isPlatform && featureEntitlementsQuery.isPending ? (
             <p
@@ -682,7 +690,7 @@ export function AppShell({
               aria-label={t("Open navigation")}
               aria-controls="app-sidebar"
               aria-expanded={mobileSidebarOpen}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] lg:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] lg:hidden"
             >
               <Menu aria-hidden="true" size={18} />
             </button>
@@ -707,21 +715,27 @@ export function AppShell({
           <div className="flex shrink-0 items-center gap-2">
             <PreferenceSwitches />
             {!isPlatform ? (
-              <DialogTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`${t("Notifications")}${unreadCount ? `, ${unreadCount} ${t("unread")}` : ""}`}
-                  title={t("Notifications")}
-                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
-                >
-                  <Bell aria-hidden="true" size={18} />
-                  {unreadCount > 0 ? (
-                    <span className="absolute right-1 top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--warning-soft)] px-1 text-xs font-bold leading-4 text-[var(--warning)]">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  ) : null}
-                </button>
-              </DialogTrigger>
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`${t("Notifications")}${unreadCount ? `, ${unreadCount} ${t("unread")}` : ""}`}
+                        className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                      >
+                        <Bell aria-hidden="true" size={18} />
+                        {unreadCount > 0 ? (
+                          <span className="absolute right-1 top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--warning-soft)] px-1 text-xs font-bold leading-4 text-[var(--warning)]">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        ) : null}
+                      </button>
+                    </DialogTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("Notifications")}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -795,7 +809,7 @@ export function AppShell({
                 <button
                   type="button"
                   aria-label={t("Close notifications")}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <X aria-hidden="true" size={17} />
                 </button>
@@ -810,15 +824,22 @@ export function AppShell({
                   {t("Loading notifications…")}
                 </p>
               ) : notificationsQuery.isError ? (
-                <p
-                  role="alert"
-                  className="px-5 py-8 text-center text-sm text-destructive"
-                >
-                  {t("Notifications could not be loaded. Close this window and try again.")}
-                </p>
+                <div role="alert" className="px-5 py-8 text-center">
+                  <p className="text-sm text-destructive">
+                    {t("Notifications could not be loaded.")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void notificationsQuery.refetch()}
+                    disabled={notificationsQuery.isFetching}
+                    className="mt-3 min-h-11 rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--muted)] disabled:opacity-50"
+                  >
+                    {t("Retry")}
+                  </button>
+                </div>
               ) : previewNotifications.length === 0 ? (
                 <p className="px-5 py-8 text-center text-sm text-[var(--muted-foreground)]">
-                  No notifications yet.
+                  {t("No notifications yet.")}
                 </p>
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
@@ -849,7 +870,7 @@ export function AppShell({
                             onClick={() =>
                               readNotificationMutation.mutate(notification.id)
                             }
-                            className="shrink-0 self-center text-xs font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+                            className="min-h-11 shrink-0 self-center rounded-md px-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] disabled:opacity-50"
                           >
                             {t("Mark read")}
                           </button>

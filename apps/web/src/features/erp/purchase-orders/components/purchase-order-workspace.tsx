@@ -1,4 +1,19 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { TableActionButton } from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -12,6 +27,7 @@ import {
   UnavailableState,
 } from "@/components/data-display/states";
 import { ApiError } from "@/lib/api/client";
+import { getIntlLocale } from "@/lib/i18n";
 import {
   getAllInventoryItems,
   inventoryKeys,
@@ -39,6 +55,7 @@ import {
   purchaseOrderTransitionLabel,
 } from "@/features/erp/purchase-orders/purchase-order-lifecycle";
 import { hasPermission } from "@/lib/permissions";
+import { usePreferences } from "@/providers/preferences-provider";
 import { useAuthStore } from "@/stores/auth.store";
 
 const statuses: PurchaseOrderStatus[] = [
@@ -60,19 +77,24 @@ function statusTone(status: PurchaseOrderStatus) {
   return "warning" as const;
 }
 
-function formatAmount(value: number, currencyCode?: string | null) {
+function formatAmount(
+  value: number,
+  currencyCode: string | null | undefined,
+  locale: string,
+) {
   return currencyCode
-    ? new Intl.NumberFormat("en-US", {
+    ? new Intl.NumberFormat(locale, {
         style: "currency",
         currency: currencyCode,
         maximumFractionDigits: 0,
       }).format(value)
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
+    : new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(
         value,
       );
 }
 
 export function PurchaseOrderWorkspace() {
+  const { locale, t } = usePreferences();
   const router = useRouter();
   const queryClient = useQueryClient();
   const token = useAuthStore((state) => state.accessToken);
@@ -166,14 +188,19 @@ export function PurchaseOrderWorkspace() {
         });
       }
       setActionError(null);
-      setActionMessage(`${poNumber} moved to ${status}.`);
+      setActionMessage(
+        t("Purchase Order {number} moved to {status}.", {
+          number: poNumber,
+          status: t(status),
+        }),
+      );
     },
     onError: (cause) => {
       setActionMessage(null);
       setActionError(
         cause instanceof Error
           ? cause.message
-          : "Unable to update Purchase Order lifecycle",
+          : t("Unable to update Purchase Order lifecycle"),
       );
     },
   });
@@ -190,12 +217,16 @@ export function PurchaseOrderWorkspace() {
         });
       }
       setActionError(null);
-      setActionMessage(`${poNumber} cancelled.`);
+      setActionMessage(
+        t("Purchase Order {number} cancelled.", { number: poNumber }),
+      );
     },
     onError: (cause) => {
       setActionMessage(null);
       setActionError(
-        cause instanceof Error ? cause.message : "Unable to cancel Purchase Order",
+        cause instanceof Error
+          ? cause.message
+          : t("Unable to cancel Purchase Order"),
       );
     },
   });
@@ -245,6 +276,27 @@ export function PurchaseOrderWorkspace() {
             ? "Your session is not authorized to read a required Purchase Order dependency."
             : "A required Purchase Order API could not be reached. No placeholder data is shown."
         }
+        onRetry={
+          [
+            suppliersQuery.error,
+            warehousesQuery.error,
+            inventoryQuery.error,
+            ordersQuery.error,
+          ].some((error) => error instanceof ApiError && error.status === 403)
+            ? undefined
+            : () => {
+                if (suppliersQuery.isError) void suppliersQuery.refetch();
+                if (warehousesQuery.isError) void warehousesQuery.refetch();
+                if (inventoryQuery.isError) void inventoryQuery.refetch();
+                if (ordersQuery.isError) void ordersQuery.refetch();
+              }
+        }
+        isRetrying={
+          suppliersQuery.isRefetching ||
+          warehousesQuery.isRefetching ||
+          inventoryQuery.isRefetching ||
+          ordersQuery.isRefetching
+        }
       />
     );
 
@@ -268,7 +320,7 @@ export function PurchaseOrderWorkspace() {
       <div className="flex flex-wrap items-center gap-3">
         {canChangeStatus
           ? purchaseOrderStatusTransitions[order.status].map((nextStatus) => (
-              <button
+              <TableActionButton
                 key={nextStatus}
                 type="button"
                 disabled={
@@ -283,36 +335,40 @@ export function PurchaseOrderWorkspace() {
                     status: nextStatus,
                   });
                 }}
-                className="cursor-pointer text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                className="text-primary disabled:cursor-not-allowed"
               >
                 {statusMutation.isPending &&
                 statusMutation.variables?.id === order.id &&
                 statusMutation.variables.status === nextStatus
                   ? "Updating..."
                   : purchaseOrderTransitionLabel(nextStatus)}
-              </button>
+              </TableActionButton>
             ))
           : null}
         {canReceiveOrder ? (
-          <button
+          <TableActionButton
             type="button"
             onClick={() =>
               router.push(
                 `/app/purchase-orders/${order.id}#receive-purchase-order`,
               )
             }
-            className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+            className="text-primary"
           >
             Receive
-          </button>
+          </TableActionButton>
         ) : null}
         {canCancelOrder ? (
-          <button
+          <TableActionButton
             type="button"
             disabled={statusMutation.isPending || cancelMutation.isPending}
             onClick={() => {
               if (
-                !window.confirm(`Cancel Purchase Order ${order.poNumber}?`)
+                !window.confirm(
+                  t("Cancel Purchase Order {number}?", {
+                    number: order.poNumber,
+                  }),
+                )
               ) {
                 return;
               }
@@ -323,13 +379,13 @@ export function PurchaseOrderWorkspace() {
                 poNumber: order.poNumber,
               });
             }}
-            className="cursor-pointer text-xs font-semibold text-destructive hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+            className="text-destructive disabled:cursor-not-allowed"
           >
             {cancelMutation.isPending &&
             cancelMutation.variables?.id === order.id
               ? "Cancelling..."
               : "Cancel"}
-          </button>
+          </TableActionButton>
         ) : null}
         {!canChangeStatus && !canReceiveOrder && !canCancelOrder ? (
           <span className="text-xs text-muted-foreground">—</span>
@@ -340,29 +396,29 @@ export function PurchaseOrderWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <Card as="div" className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--foreground)]">
-            Purchase Order transactions
+            {t("Purchase Order transactions")}
           </p>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Backend-authoritative supplier orders and lifecycle state.
+            {t("Backend-authoritative supplier orders and lifecycle state.")}
           </p>
         </div>
         {canCreate ? (
-          <button
+          <Button
             type="button"
             onClick={() => setIsCreateOpen((open) => !open)}
             className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
           >
             {isCreateOpen ? "Close form" : "New Purchase Order"}
-          </button>
+          </Button>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
-      </div>
+      </Card>
       {isCreateOpen && canCreate ? (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <SectionHeader
             eyebrow="Transaction action"
             title="Create Purchase Order"
@@ -376,16 +432,16 @@ export function PurchaseOrderWorkspace() {
               router.push(`/app/purchase-orders/${id}`);
             }}
           />
-        </section>
+        </Card>
       ) : null}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-              Purchase Order register
+              {t("Purchase Order register")}
             </p>
             <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-              Search, review, and manage supplier orders in this tenant.
+              {t("Search, review, and manage supplier orders in this tenant.")}
             </p>
           </div>
           <form
@@ -397,34 +453,34 @@ export function PurchaseOrderWorkspace() {
             }}
           >
             <label className="sr-only" htmlFor="purchase-order-search">
-              Search Purchase Orders
+              {t("Search Purchase Orders")}
             </label>
-            <input
+            <Input
               id="purchase-order-search"
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
               maxLength={100}
               placeholder="PO number or supplier"
-              className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-base sm:h-10 sm:w-64 sm:flex-none sm:text-sm"
             />
-            <button
+            <Button
               type="submit"
-              className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
+              className="h-11 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground sm:h-10"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Status
-            <select
+            {t("Status")}
+            <Select
               value={status}
               onChange={(event) => {
                 setPage(1);
                 setStatus(event.target.value as PurchaseOrderStatus | "");
               }}
-              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
             >
               <option value="">All statuses</option>
               {statuses.map((value) => (
@@ -432,37 +488,37 @@ export function PurchaseOrderWorkspace() {
                   {value}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Created from
-            <input
-              type="date"
+            {t("Created from")}
+            <DatePicker
+              id="purchase-orders-created-from"
               value={fromDate}
               max={toDate || undefined}
-              onChange={(event) => {
+              onValueChange={(value) => {
                 setPage(1);
-                setFromDate(event.target.value);
+                setFromDate(value);
               }}
-              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
             />
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Created to
-            <input
-              type="date"
+            {t("Created to")}
+            <DatePicker
+              id="purchase-orders-created-to"
               value={toDate}
               min={fromDate || undefined}
-              onChange={(event) => {
+              onValueChange={(value) => {
                 setPage(1);
-                setToDate(event.target.value);
+                setToDate(value);
               }}
-              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
             />
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Sort by
-            <select
+            {t("Sort by")}
+            <Select
               value={sortBy}
               onChange={(event) => {
                 setPage(1);
@@ -477,50 +533,50 @@ export function PurchaseOrderWorkspace() {
                   ).find((value) => value === event.target.value) ?? "createdAt",
                 );
               }}
-              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
             >
               <option value="createdAt">Created date</option>
               <option value="expectedDeliveryDate">Expected delivery</option>
               <option value="totalAmount">Total amount</option>
               <option value="poNumber">PO number</option>
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Order
-            <select
+            {t("Sort order")}
+            <Select
               value={sortOrder}
               onChange={(event) => {
                 setPage(1);
                 setSortOrder(event.target.value === "asc" ? "asc" : "desc");
               }}
-              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
             >
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
-            </select>
+            </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Rows per page
-            <select
+            {t("Rows per page")}
+            <Select
               aria-label="Purchase Order rows per page"
               value={pageSize}
               onChange={(event) => {
                 setPage(1);
                 setPageSize(Number(event.target.value));
               }}
-              className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
             >
               {[10, 20, 50].map((limit) => (
                 <option key={limit} value={limit}>
                   {limit}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {invalidDateRange ? (
           <p role="alert" className="mb-4 text-sm text-destructive">
-            The start date must not be later than the end date.
+            {t("The start date must not be later than the end date.")}
           </p>
         ) : null}
         {actionMessage ? (
@@ -530,21 +586,49 @@ export function PurchaseOrderWorkspace() {
         ) : null}
         {actionError ? (
           <p role="alert" className="mb-3 text-sm text-destructive">
-            {actionError}
+            {t(actionError)}
           </p>
         ) : null}
         {!orders.length ? (
           <EmptyState
-            title="No Purchase Orders"
-            description="The backend returned no Purchase Orders for this tenant and filter."
+            title={
+              search || status || fromDate || toDate
+                ? "No Purchase Orders match these filters"
+                : "No Purchase Orders yet"
+            }
+            description={
+              search || status || fromDate || toDate
+                ? "Try changing or clearing the search, status, or date range."
+                : canCreate
+                  ? "Create a Purchase Order to track supplier orders and receiving."
+                  : "Purchase Orders are visible here once created by an authorized user."
+            }
+            action={
+              search || status || fromDate || toDate ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setPage(1);
+                    setSearchDraft("");
+                    setSearch("");
+                    setStatus("");
+                    setFromDate("");
+                    setToDate("");
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : null
+            }
           />
         ) : (
           <>
-            <div className="mt-4 hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+            <Card as="div" className="mt-4 hidden overflow-hidden rounded-xl border border-border bg-card md:block">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-muted text-muted-foreground">
+                    <TableRow>
                       {[
                         "PO number",
                         "Supplier",
@@ -554,22 +638,22 @@ export function PurchaseOrderWorkspace() {
                         "Created",
                         "Actions",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
-                          {heading}
-                        </th>
+                          {t(heading)}
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {orders.map((order) => (
-                      <tr
+                      <TableRow
                         key={order.id}
                         className="border-t border-border transition-colors hover:bg-muted/50"
                       >
-                        <td className="px-4 py-4">
+                        <TableCell className="px-4 py-4">
                           <Link
                             href={`/app/purchase-orders/${order.id}`}
                             className="font-semibold text-foreground hover:text-primary"
@@ -579,33 +663,39 @@ export function PurchaseOrderWorkspace() {
                           <p className="mt-1 text-xs text-muted-foreground">
                             {order.id}
                           </p>
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {order.Supplier?.name ?? order.supplierId}
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
                           {order.Warehouse?.name ?? order.warehouseId ?? "-"}
-                        </td>
-                        <td className="px-4 py-4 font-medium text-foreground">
-                          {formatAmount(order.totalAmount, order.currencyCode)}
-                        </td>
-                        <td className="px-4 py-4">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 font-medium text-foreground">
+                          {formatAmount(
+                            order.totalAmount,
+                            order.currencyCode,
+                            getIntlLocale(locale),
+                          )}
+                        </TableCell>
+                        <TableCell className="px-4 py-4">
                           <StatusBadge tone={statusTone(order.status)}>
                             {order.status}
                           </StatusBadge>
-                        </td>
-                        <td className="px-4 py-4 text-muted-foreground">
-                          {new Date(order.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-4 py-4">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleDateString(
+                            getIntlLocale(locale),
+                          )}
+                        </TableCell>
+                        <TableCell className="px-4 py-4">
                           {renderOrderActions(order)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+            </Card>
             <section className="mt-4 space-y-3 md:hidden">
               {orders.map((order) => (
                 <article
@@ -640,7 +730,11 @@ export function PurchaseOrderWorkspace() {
                     <div className="min-w-0">
                       <dt className="text-[var(--muted-foreground)]">Total</dt>
                       <dd className="mt-1 break-words font-medium text-[var(--foreground)]">
-                        {formatAmount(order.totalAmount, order.currencyCode)}
+                        {formatAmount(
+                          order.totalAmount,
+                          order.currencyCode,
+                          getIntlLocale(locale),
+                        )}
                       </dd>
                     </div>
                     <div>
@@ -648,7 +742,9 @@ export function PurchaseOrderWorkspace() {
                         Created
                       </dt>
                       <dd className="mt-1 font-medium text-[var(--foreground)]">
-                        {new Date(order.createdAt).toLocaleDateString()}
+                        {new Date(order.createdAt).toLocaleDateString(
+                          getIntlLocale(locale),
+                        )}
                       </dd>
                     </div>
                   </dl>
@@ -663,31 +759,19 @@ export function PurchaseOrderWorkspace() {
         {pagination ? (
           <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
             <span>
-              {pagination.total} Purchase Order
-              {pagination.total === 1 ? "" : "s"} · Page {page} of{" "}
-              {Math.max(pagination.pages, 1)}
+              {t("Total purchase orders: {count}", {
+                count: pagination.total,
+              })}
             </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1 || ordersQuery.isFetching}
-                onClick={() => setPage((value) => value - 1)}
-                className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= pagination.pages || ordersQuery.isFetching}
-                onClick={() => setPage((value) => value + 1)}
-                className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination
+              page={page}
+              pageCount={Math.max(pagination.pages, 1)}
+              onPageChange={setPage}
+              disabled={ordersQuery.isFetching}
+            />
           </div>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

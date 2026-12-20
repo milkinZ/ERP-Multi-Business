@@ -1,4 +1,8 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 
 import React, { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -70,7 +74,7 @@ export function InventoryItemForm({
   });
 
   return (
-    <section
+    <Card
       id="inventory-item-create"
       className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
     >
@@ -118,7 +122,7 @@ export function InventoryItemForm({
       >
         <label className="text-sm font-medium text-[var(--foreground)]">
           Item name
-          <input
+          <Input
             name="name"
             required
             maxLength={160}
@@ -133,7 +137,7 @@ export function InventoryItemForm({
               (optional)
             </span>
           ) : null}
-          <input
+          <Input
             name="code"
             required={Boolean(item)}
             maxLength={100}
@@ -148,7 +152,7 @@ export function InventoryItemForm({
               PRODUCT · Managed in Products
             </span>
           ) : (
-            <select
+            <Select
               name="type"
               defaultValue={item?.type ?? "INGREDIENT"}
               className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3"
@@ -158,12 +162,12 @@ export function InventoryItemForm({
                   {type}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </label>
         <label className="text-sm font-medium text-[var(--foreground)]">
           Unit
-          <input
+          <Input
             name="unit"
             maxLength={32}
             required
@@ -174,7 +178,7 @@ export function InventoryItemForm({
         </label>
         <label className="text-sm font-medium text-[var(--foreground)]">
           Description
-          <input
+          <Input
             name="description"
             maxLength={1000}
             defaultValue={item?.description ?? ""}
@@ -193,7 +197,7 @@ export function InventoryItemForm({
               {successMessage}
             </p>
           ) : null}
-          <button
+          <Button
             type="submit"
             disabled={mutation.isPending}
             className="h-10 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
@@ -205,9 +209,9 @@ export function InventoryItemForm({
               : item
                 ? "Save changes"
                 : "Create item"}
-          </button>
+          </Button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

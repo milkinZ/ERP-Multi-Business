@@ -1,4 +1,15 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -233,7 +244,7 @@ export default function ObservabilityPage() {
       <label htmlFor="external-log-search" className="sr-only">
         Search redacted logs
       </label>
-      <input
+      <Input
         id="external-log-search"
         value={logsSearch}
         onChange={(event) => setLogsSearch(event.target.value.slice(0, 80))}
@@ -241,7 +252,7 @@ export default function ObservabilityPage() {
         className="mb-4 w-full rounded-xl border border-[var(--border)] bg-[var(--panel-alt)] px-3 py-2 text-sm text-[var(--foreground)]"
       />
 
-      <section
+      <Card
         aria-labelledby="system-health-heading"
         className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -274,9 +285,9 @@ export default function ObservabilityPage() {
             <HealthSignal label="BullMQ" ok={Boolean(readiness?.bullmq.ok)} />
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="scheduler-runs-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -302,9 +313,9 @@ export default function ObservabilityPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
                   {[
                     "Scheduler",
                     "Status",
@@ -312,25 +323,25 @@ export default function ObservabilityPage() {
                     "Duration",
                     "Error code",
                   ].map((heading) => (
-                    <th key={heading} className="px-3 py-3">
+                    <TableHead key={heading} className="px-3 py-3">
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {schedulerRunsQuery.data.data.map((run) => (
-                  <tr
+                  <TableRow
                     key={run.id}
                     className="border-b border-[var(--border)] last:border-0"
                   >
-                    <th
+                    <TableHead
                       scope="row"
                       className="px-3 py-3 font-medium text-[var(--foreground)]"
                     >
                       {run.schedulerName}
-                    </th>
-                    <td className="px-3 py-3">
+                    </TableHead>
+                    <TableCell className="px-3 py-3">
                       <StatusBadge
                         tone={
                           run.status === "SUCCEEDED"
@@ -342,25 +353,25 @@ export default function ObservabilityPage() {
                       >
                         {run.status}
                       </StatusBadge>
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {formatDate(run.startedAt)}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {run.durationMs === null ? "—" : `${run.durationMs} ms`}
-                    </td>
-                    <td className="px-3 py-3 font-mono text-xs text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 font-mono text-xs text-[var(--muted-foreground)]">
                       {run.errorCode ?? "—"}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="liveness-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -396,9 +407,9 @@ export default function ObservabilityPage() {
             </StatusBadge>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="queue-health-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -429,9 +440,9 @@ export default function ObservabilityPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
                   {[
                     "Queue",
                     "Waiting",
@@ -440,48 +451,48 @@ export default function ObservabilityPage() {
                     "Failed",
                     "Completed",
                   ].map((heading) => (
-                    <th key={heading} className="px-3 py-3">
+                    <TableHead key={heading} className="px-3 py-3">
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {queuesQuery.data?.data.map((queue) => (
-                  <tr
+                  <TableRow
                     key={queue.name}
                     className="border-b border-[var(--border)] last:border-0"
                   >
-                    <th
+                    <TableHead
                       scope="row"
                       className="px-3 py-3 font-medium text-[var(--foreground)]"
                     >
                       {queue.name}
-                    </th>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableHead>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.waiting}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.active}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.delayed}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.failed}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                       {queue.completed}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="machine-metrics-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -554,9 +565,9 @@ export default function ObservabilityPage() {
             )}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="failed-jobs-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -609,7 +620,7 @@ export default function ObservabilityPage() {
                     >
                       Operator retry reason
                     </label>
-                    <input
+                    <Input
                       id={`retry-reason-${job.ref}`}
                       value={retryReasons[job.ref] ?? ""}
                       onChange={(event) =>
@@ -622,7 +633,7 @@ export default function ObservabilityPage() {
                       placeholder="Required reason for this manual retry"
                       className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--foreground)]"
                     />
-                    <button
+                    <Button
                       type="button"
                       disabled={
                         (retryReasons[job.ref]?.trim().length ?? 0) < 5 ||
@@ -655,7 +666,7 @@ export default function ObservabilityPage() {
                       retryMutation.variables?.ref === job.ref
                         ? "Submitting..."
                         : "Confirm retry"}
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </article>
@@ -669,9 +680,9 @@ export default function ObservabilityPage() {
             ) : null}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="external-logs-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -727,9 +738,9 @@ export default function ObservabilityPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section
+      <Card
         aria-labelledby="historical-telemetry-heading"
         className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 "
       >
@@ -750,7 +761,7 @@ export default function ObservabilityPage() {
             { hours: 24, label: "24 hours" },
             { hours: 24 * 7, label: "7 days" },
           ].map(({ hours, label }) => (
-            <button
+            <Button
               key={hours}
               type="button"
               aria-pressed={telemetryWindowHours === hours}
@@ -762,7 +773,7 @@ export default function ObservabilityPage() {
               }`}
             >
               {label}
-            </button>
+            </Button>
           ))}
           {telemetryQuery.data && (
             <span className="ml-auto text-xs text-[var(--muted-foreground)]">
@@ -803,9 +814,9 @@ export default function ObservabilityPage() {
                 />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+                  <Table className="min-w-full text-left text-sm">
+                    <TableHeader>
+                      <TableRow className="border-b border-[var(--border)] text-xs uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
                         {[
                           "Route",
                           "Method",
@@ -814,47 +825,47 @@ export default function ObservabilityPage() {
                           "Errors",
                           "Average ms",
                         ].map((heading) => (
-                          <th key={heading} className="px-3 py-3">
+                          <TableHead key={heading} className="px-3 py-3">
                             {heading}
-                          </th>
+                          </TableHead>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {telemetryQuery.data.metrics.map((metric) => (
-                        <tr
+                        <TableRow
                           key={`${metric.method}-${metric.route}-${metric.statusClass}`}
                           className="border-b border-[var(--border)] last:border-0"
                         >
-                          <th
+                          <TableHead
                             scope="row"
                             className="px-3 py-3 font-mono text-xs font-medium text-[var(--foreground)]"
                           >
                             {metric.route}
-                          </th>
-                          <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                          </TableHead>
+                          <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                             {metric.method}
-                          </td>
-                          <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                             {metric.statusClass}
-                          </td>
-                          <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                             {metric.requestCount.toLocaleString()}
-                          </td>
-                          <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                             {metric.errorCount.toLocaleString()}
-                          </td>
-                          <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                             {metric.requestCount
                               ? Math.round(
                                   metric.durationTotalMs / metric.requestCount,
                                 ).toLocaleString()
                               : "0"}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </div>
@@ -904,7 +915,7 @@ export default function ObservabilityPage() {
             </div>
           </div>
         )}
-      </section>
+      </Card>
     </>
   );
 }

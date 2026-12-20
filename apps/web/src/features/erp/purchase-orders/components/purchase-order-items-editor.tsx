@@ -1,4 +1,7 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 import React from "react";
 import {
@@ -55,7 +58,7 @@ export function PurchaseOrderItemsEditor({
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_9rem_auto] sm:items-end">
               <label className="block text-sm font-medium text-foreground">
                 Inventory item
-                <select
+                <Select
                   {...register(`items.${index}.inventoryItemId`)}
                   className="mt-2 h-11 w-full rounded-xl border border-border bg-card px-3 outline-none focus:border-primary focus:ring-2 focus:ring-ring"
                 >
@@ -65,7 +68,7 @@ export function PurchaseOrderItemsEditor({
                       {item.name} ({item.code}, {item.unit ?? "unit not set"})
                     </option>
                   ))}
-                </select>
+                </Select>
                 {error?.inventoryItemId ? (
                   <span className="mt-1 block text-xs text-destructive">
                     {error.inventoryItemId.message}
@@ -74,7 +77,7 @@ export function PurchaseOrderItemsEditor({
               </label>
               <label className="block text-sm font-medium text-foreground">
                 Quantity
-                <input
+                <Input
                   {...register(`items.${index}.quantity`, {
                     valueAsNumber: true,
                   })}
@@ -91,7 +94,7 @@ export function PurchaseOrderItemsEditor({
               </label>
               <label className="block text-sm font-medium text-foreground">
                 Unit price (tenant base currency)
-                <input
+                <Input
                   {...register(`items.${index}.unitPrice`, {
                     valueAsNumber: true,
                   })}
@@ -106,19 +109,19 @@ export function PurchaseOrderItemsEditor({
                   </span>
                 ) : null}
               </label>
-              <button
+              <Button
                 type="button"
                 onClick={() => remove(index)}
                 aria-label={`Remove purchase order item ${index + 1}`}
                 className="h-11 rounded-xl border border-border px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:bg-muted"
               >
                 Remove
-              </button>
+              </Button>
             </div>
             {itemOffers.length ? (
               <label className="mt-3 block text-sm font-medium text-foreground">
                 Current supplier offer
-                <select
+                <Select
                   defaultValue=""
                   onChange={(event) => {
                     const offer = itemOffers.find(
@@ -145,13 +148,13 @@ export function PurchaseOrderItemsEditor({
                         : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : null}
           </div>
         );
       })}
-      <button
+      <Button
         type="button"
         onClick={() =>
           append({ inventoryItemId: "", quantity: 1, unitPrice: 0 })
@@ -159,7 +162,7 @@ export function PurchaseOrderItemsEditor({
         className="rounded-xl border border-dashed border-primary px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary hover:bg-primary/10"
       >
         Add item
-      </button>
+      </Button>
       {typeof errors.items?.message === "string" ? (
         <p role="alert" className="text-sm text-destructive">
           {errors.items.message}

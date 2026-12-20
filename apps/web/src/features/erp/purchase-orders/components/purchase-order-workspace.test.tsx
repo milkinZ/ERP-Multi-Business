@@ -11,6 +11,16 @@ import {
 } from "@/features/erp/purchase-orders/api/queries";
 import { PurchaseOrderWorkspace } from "./purchase-order-workspace";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({
+    t: (text: string, values?: Record<string, string | number>) =>
+      Object.entries(values ?? {}).reduce(
+        (result, [key, value]) => result.replaceAll(`{${key}}`, String(value)),
+        text,
+      ),
+  }),
+}));
+
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -144,6 +154,26 @@ describe("PurchaseOrderWorkspace lifecycle actions", () => {
     vi.mocked(cancelPurchaseOrder).mockResolvedValue(getOrder("DRAFT"));
   });
 
+  it("clears active filters when no Purchase Orders match", async () => {
+    vi.mocked(getPurchaseOrders).mockResolvedValue({
+      data: [],
+      pagination: { total: 0, skip: 0, take: 20, pages: 0 },
+    });
+    renderWorkspace();
+
+    await screen.findByText("No Purchase Orders yet");
+    fireEvent.change(screen.getByLabelText("Search Purchase Orders"), {
+      target: { value: "missing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    await screen.findByText("No Purchase Orders match these filters");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(screen.getByLabelText("Search Purchase Orders")).toHaveValue("");
+    expect(await screen.findByText("No Purchase Orders yet")).toBeTruthy();
+  });
+
   it("shows lifecycle actions supported by each Purchase Order status", async () => {
     renderWorkspace();
 
@@ -153,9 +183,7 @@ describe("PurchaseOrderWorkspace lifecycle actions", () => {
       .find((link) => link.closest("article"))
       ?.closest("section");
     expect(mobileCard?.className).toContain("md:hidden");
-    expect(
-      screen.getByRole("table").parentElement?.parentElement?.className,
-    ).toContain("hidden");
+    expect(screen.getByRole("table").closest(".hidden")).not.toBeNull();
     expect(within(draftRow).getByRole("button", { name: "Submit" })).toBeTruthy();
     expect(within(draftRow).getByRole("button", { name: "Cancel" })).toBeTruthy();
 

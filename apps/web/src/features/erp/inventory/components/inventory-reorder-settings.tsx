@@ -1,4 +1,7 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -174,7 +177,7 @@ export function InventoryReorderSettings({
         <form className="mt-4 space-y-4" onSubmit={submitRules}>
           <label className="block text-sm font-medium">
             Scope
-            <select
+            <Select
               className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] p-2"
               value={scope}
               onChange={(event) => {
@@ -185,7 +188,7 @@ export function InventoryReorderSettings({
             >
               <option value="TENANT_ITEM_TOTAL">Total across tenant</option>
               <option value="PER_WAREHOUSE">Per warehouse</option>
-            </select>
+            </Select>
           </label>
 
           {warehouseRulesUnavailable ? (
@@ -206,7 +209,7 @@ export function InventoryReorderSettings({
               {scope === "PER_WAREHOUSE" ? (
                 <label className="text-sm">
                   Warehouse
-                  <select
+                  <Select
                     required
                     disabled={!canReadWarehouses || warehousesQuery.isPending}
                     className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] p-2"
@@ -221,12 +224,12 @@ export function InventoryReorderSettings({
                         {warehouse.name} ({warehouse.code})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               ) : null}
               <label className="text-sm">
                 Reorder point
-                <input
+                <Input
                   required
                   type="number"
                   min="0"
@@ -240,7 +243,7 @@ export function InventoryReorderSettings({
               </label>
               <label className="text-sm">
                 Quantity strategy
-                <select
+                <Select
                   className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] p-2"
                   value={rule.quantityStrategy}
                   onChange={(event) =>
@@ -252,12 +255,12 @@ export function InventoryReorderSettings({
                 >
                   <option value="TARGET_STOCK">Restore to target stock</option>
                   <option value="FIXED_QUANTITY">Fixed quantity</option>
-                </select>
+                </Select>
               </label>
               {rule.quantityStrategy === "TARGET_STOCK" ? (
                 <label className="text-sm">
                   Target stock
-                  <input
+                  <Input
                     required
                     type="number"
                     min="0"
@@ -272,7 +275,7 @@ export function InventoryReorderSettings({
               ) : (
                 <label className="text-sm">
                   Fixed quantity
-                  <input
+                  <Input
                     required
                     type="number"
                     min="0.000001"
@@ -289,7 +292,7 @@ export function InventoryReorderSettings({
               )}
               <label className="text-sm">
                 Action
-                <select
+                <Select
                   className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] p-2"
                   value={rule.action}
                   onChange={(event) =>
@@ -300,9 +303,9 @@ export function InventoryReorderSettings({
                 >
                   <option value="ALERT_ONLY">Alert only</option>
                   <option value="ALERT_AND_SUGGEST">Alert and suggest</option>
-                </select>
+                </Select>
               </label>
-              <button
+              <Button
                 type="button"
                 className="justify-self-start text-sm font-medium text-destructive"
                 onClick={() =>
@@ -312,12 +315,12 @@ export function InventoryReorderSettings({
                 }
               >
                 Remove rule
-              </button>
+              </Button>
             </fieldset>
           ))}
 
           {scope === "TENANT_ITEM_TOTAL" && rules.length > 0 ? null : (
-            <button
+            <Button
               type="button"
               disabled={
                 warehouseRulesUnavailable ||
@@ -345,7 +348,7 @@ export function InventoryReorderSettings({
               }}
             >
               Add rule
-            </button>
+            </Button>
           )}
           {scope === "PER_WAREHOUSE" && warehousesQuery.isError ? (
             <p role="alert" className="text-sm text-destructive">
@@ -355,7 +358,7 @@ export function InventoryReorderSettings({
           ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <Button
               type="submit"
               disabled={
                 saveMutation.isPending ||
@@ -365,7 +368,7 @@ export function InventoryReorderSettings({
               className="rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-semibold text-[var(--panel)] disabled:opacity-50"
             >
               {saveMutation.isPending ? "Saving…" : "Save reorder policy"}
-            </button>
+            </Button>
             {savedMessage ? (
               <span role="status" className="text-sm text-success">
                 {savedMessage}

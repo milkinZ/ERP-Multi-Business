@@ -10,7 +10,7 @@ import {
   OrderAggregate,
   SalesOrderWithItems,
 } from './domain/order.aggregate';
-import { OrderMode, OrderStatus, Prisma } from '@prisma/client';
+import { OrderMode, OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
 import { PlanEntitlementsService } from '../subscription/plans/plan-entitlements.service';
 
 @Injectable()
@@ -134,23 +134,83 @@ export class OrdersRepository extends BaseRepository {
   async findAll(
     tenantId: string,
     outletId?: string | null,
-  ): Promise<SalesOrderWithItems[]> {
-    return this.prisma.salesOrder.findMany({
-      where: {
-        tenantId,
-        ...(outletId ? { outletId } : {}),
-      },
-      include: {
-        SalesOrderItem: {
-          include: {
-            Product: true,
+    filters?: {
+      status?: OrderStatus;
+      paymentStatus?: PaymentStatus;
+      search?: string;
+      fromDate?: Date;
+      toDate?: Date;
+      sortBy?: 'createdAt' | 'orderNumber' | 'totalAmount' | 'status';
+      sortOrder?: 'asc' | 'desc';
+      skip?: number;
+      take?: number;
+    },
+  ): Promise<{ data: SalesOrderWithItems[]; total: number }> {
+    const toDateExclusive = filters?.toDate
+      ? new Date(filters.toDate.getTime() + 24 * 60 * 60 * 1000)
+      : undefined;
+    const where: Prisma.SalesOrderWhereInput = {
+      tenantId,
+      ...(outletId !== null && outletId !== undefined
+        ? {
+            outletId,
+            Outlet: { is: { tenantId } },
+          }
+        : {}),
+      ...(filters?.status ? { status: filters.status } : {}),
+      ...(filters?.paymentStatus
+        ? { paymentStatus: filters.paymentStatus }
+        : {}),
+      ...(filters?.search
+        ? {
+            OR: [
+              {
+                orderNumber: {
+                  contains: filters.search.trim(),
+                  mode: 'insensitive',
+                },
+              },
+              {
+                id: {
+                  contains: filters.search.trim(),
+                  mode: 'insensitive',
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(filters?.fromDate || toDateExclusive
+        ? {
+            createdAt: {
+              ...(filters?.fromDate ? { gte: filters.fromDate } : {}),
+              ...(toDateExclusive ? { lt: toDateExclusive } : {}),
+            },
+          }
+        : {}),
+    };
+    const sortOrder = filters?.sortOrder ?? 'desc';
+    const orderBy: Prisma.SalesOrderOrderByWithRelationInput[] = [
+      { [filters?.sortBy ?? 'createdAt']: sortOrder },
+      { id: sortOrder },
+    ];
+    const [data, total] = await Promise.all([
+      this.prisma.salesOrder.findMany({
+        where,
+        include: {
+          SalesOrderItem: {
+            include: {
+              Product: true,
+            },
           },
         },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+        orderBy,
+        skip: filters?.skip ?? 0,
+        take: filters?.take ?? 20,
+      }),
+      this.prisma.salesOrder.count({ where }),
+    ]);
+
+    return { data, total };
   }
 
   async findOne(

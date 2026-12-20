@@ -18,6 +18,16 @@ import {
 import { KitchenTicketDetailWorkspace } from "./kitchen-ticket-detail-workspace";
 import { KitchenWorkspace } from "./kitchen-workspace";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({
+    t: (text: string, values?: Record<string, string | number>) =>
+      Object.entries(values ?? {}).reduce(
+        (result, [key, value]) => result.replaceAll(`{${key}}`, String(value)),
+        text,
+      ),
+  }),
+}));
+
 vi.mock("@/stores/auth.store", () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -155,7 +165,7 @@ describe("Kitchen workspace", () => {
       screen.getByText("Target 5 min · starts with cooking"),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText(/1 tickets released in this date range/),
+      await screen.findByText(/1 ticket released in this date range/),
     ).toBeInTheDocument();
 
     await user.selectOptions(

@@ -1,4 +1,5 @@
 "use client";
+import { Card } from "@/components/ui/card";
 
 import React from "react";
 import Link from "next/link";
@@ -127,7 +128,7 @@ export default function InventoryMovementDetailPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Ledger record" title="Operation information" />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -215,7 +216,7 @@ export default function InventoryMovementDetailPage() {
             </Link>
           </div>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

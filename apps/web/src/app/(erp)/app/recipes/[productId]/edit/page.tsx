@@ -1,4 +1,6 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -125,16 +127,16 @@ export default function EditRecipePage() {
         title={`Edit ${recipe.Product.name}`}
         description="Update the recipe items for this product. Saving creates a new draft revision."
         actions={
-          <button
+          <Button
             type="button"
             onClick={() => router.back()}
             className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
           >
             Cancel
-          </button>
+          </Button>
         }
       />
-      <section className="w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <RecipeForm
           key={recipe.id}
           products={productsQuery.data ?? []}
@@ -142,7 +144,7 @@ export default function EditRecipePage() {
           recipe={recipe}
           onCreated={(productId) => router.push(`/app/recipes/${productId}`)}
         />
-      </section>
+      </Card>
     </div>
   );
 }

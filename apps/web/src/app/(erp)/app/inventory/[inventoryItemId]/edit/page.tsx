@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -92,13 +93,13 @@ export default function EditInventoryItemPage() {
         title={`Edit ${item.name}`}
         description="Update the inventory catalog record without changing its stock or movement history."
         actions={
-          <button
+          <Button
             type="button"
             onClick={() => router.back()}
             className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
           >
             Cancel
-          </button>
+          </Button>
         }
       />
       <InventoryItemForm

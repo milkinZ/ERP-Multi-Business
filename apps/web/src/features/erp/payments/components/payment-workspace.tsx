@@ -1,4 +1,13 @@
 "use client"
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React from "react"
 import Link from "next/link"
@@ -74,71 +83,71 @@ export function PaymentWorkspace() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        <Card as="div" className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Payments returned</p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">{payments.length}</p>
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">Tenant-scoped API result</p>
-        </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        </Card>
+        <Card as="div" className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Paid</p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">{paidCount}</p>
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">Confirmed successful payments</p>
-        </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+        </Card>
+        <Card as="div" className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--muted-foreground)]">Pending</p>
           <p className="mt-3 text-2xl font-semibold text-[var(--foreground)]">{pendingCount}</p>
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">Current backend status</p>
-        </div>
+        </Card>
       </div>
 
       {!payments.length ? (
         <EmptyState title="No payments yet" description="This tenant has no payment records exposed by the current backend contract." />
       ) : (
-        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+        <Card className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                <tr>
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                <TableRow>
                   {['Payment', 'Order', 'Method', 'Amount', 'Status', 'Paid at'].map((heading) => (
-                    <th key={heading} className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]">
+                    <TableHead key={heading} className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]">
                       {heading}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {payments.map((payment) => (
-                  <tr key={payment.id} className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50">
-                    <td className="px-4 py-4">
+                  <TableRow key={payment.id} className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50">
+                    <TableCell className="px-4 py-4">
                       <Link href={`/app/payments/${payment.id}`} className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">
                         {payment.id}
                       </Link>
-                    </td>
-                    <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                       {payment.SalesOrder?.orderNumber ?? payment.orderId}
-                    </td>
-                    <td className="px-4 py-4 font-medium text-[var(--foreground)]">{payment.method}</td>
-                    <td className="px-4 py-4 font-medium text-[var(--foreground)]">{formatAmount(payment.amount, payment.SalesOrder?.currencyCode)}</td>
-                    <td className="px-4 py-4">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">{payment.method}</TableCell>
+                    <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">{formatAmount(payment.amount, payment.SalesOrder?.currencyCode)}</TableCell>
+                    <TableCell className="px-4 py-4">
                       <StatusBadge tone={paymentTone(payment.status)}>{payment.status}</StatusBadge>
-                    </td>
-                    <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                       {payment.paidAt ? new Date(payment.paidAt).toLocaleString() : "—"}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </section>
+        </Card>
       )}
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader eyebrow="Contract note" title="Supported payment capability" />
         <p className="text-sm text-[var(--muted-foreground)]">
           This module follows the backend contract: payment creation is order-driven via the payment endpoint, and payment reads are tenant-scoped. Refunds are not exposed by the current backend and remain intentionally unavailable in the UI.
         </p>
-      </section>
+      </Card>
     </div>
   )
 }

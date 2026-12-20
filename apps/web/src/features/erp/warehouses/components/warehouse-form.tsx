@@ -1,4 +1,6 @@
 "use client";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 import React, { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -125,7 +127,7 @@ export function WarehouseForm({
     >
       <label className="block text-sm font-medium text-[var(--foreground)]">
         Name
-        <input
+        <Input
           {...register("name")}
           aria-invalid={Boolean(errors.name)}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)] outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]"
@@ -143,7 +145,7 @@ export function WarehouseForm({
         </span>
         {canReadOutlets ? (
           <>
-            <select
+            <Select
               {...register("outletId")}
               disabled={outletsQuery.isPending || outletsQuery.isError}
               aria-invalid={Boolean(errors.outletId)}
@@ -163,7 +165,7 @@ export function WarehouseForm({
                   {outlet.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {outletsQuery.isError ? (
               <span
                 role="alert"

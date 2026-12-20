@@ -1,9 +1,22 @@
 "use client"
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { DateRangePicker } from "@/components/ui/date-picker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { ApiError } from "@/lib/api/client"
+import { usePreferences } from "@/providers/preferences-provider"
+import type { TranslationValues } from "@/lib/i18n"
 import {
   getKitchenAnalytics,
   kitchenKeys,
@@ -11,10 +24,15 @@ import {
   type KitchenStation,
 } from "@/features/erp/kitchen/api/queries"
 
-function formatDuration(seconds: number | null) {
+function formatDuration(
+  seconds: number | null,
+  t: (text: string, values?: TranslationValues) => string,
+) {
   if (seconds === null) return "—"
   const minutes = Math.round(seconds / 60)
-  return `${minutes} min`
+  return t(minutes === 1 ? "{count} minute" : "{count} minutes", {
+    count: minutes,
+  })
 }
 
 export function KitchenAnalyticsPanel({
@@ -30,6 +48,7 @@ export function KitchenAnalyticsPanel({
   stations: KitchenStation[]
   outletId: string | null
 }) {
+  const { t } = usePreferences()
   const today = new Date().toISOString().slice(0, 10)
   const previousMonth = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)
     .toISOString()
@@ -53,37 +72,28 @@ export function KitchenAnalyticsPanel({
   })
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
-      <h2 className="text-base font-semibold text-foreground">Kitchen analytics</h2>
+    <Card className="rounded-xl border border-border bg-card p-5">
+      <h2 className="text-base font-semibold text-foreground">{t("Kitchen analytics")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Ticket volume, queue wait, cook duration, and item-level preparation SLA.
+        {t("Ticket volume, queue wait, cook duration, and item-level preparation SLA.")}
       </p>
       <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="text-xs font-medium text-muted-foreground">
-          From
-          <input
-            type="date"
-            value={startDate}
-            max={endDate}
-            onChange={(event) => setStartDate(event.target.value)}
-            className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-          />
-        </label>
-        <label className="text-xs font-medium text-muted-foreground">
-          To
-          <input
-            type="date"
-            value={endDate}
-            min={startDate}
-            max={today}
-            onChange={(event) => setEndDate(event.target.value)}
-            className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-          />
-        </label>
+        <DateRangePicker
+          startId="kitchen-analytics-from"
+          endId="kitchen-analytics-to"
+          startLabel={t("From")}
+          endLabel={t("To")}
+          startValue={startDate}
+          endValue={endDate}
+          endMax={today}
+          onStartValueChange={setStartDate}
+          onEndValueChange={setEndDate}
+          className="sm:col-span-2 lg:col-span-2"
+        />
         {!scopedOutletId ? (
           <label className="text-xs font-medium text-muted-foreground">
-            Outlet
-            <select
+            {t("Outlet")}
+            <Select
               value={outletFilter}
               onChange={(event) => setOutletFilter(event.target.value)}
               className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
@@ -92,12 +102,12 @@ export function KitchenAnalyticsPanel({
               {outlets.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>{outlet.name}</option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
         <label className="text-xs font-medium text-muted-foreground">
-          Station
-          <select
+          {t("Station")}
+          <Select
             value={stationFilter}
             onChange={(event) => setStationFilter(event.target.value)}
             className="mt-1 block h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
@@ -106,58 +116,63 @@ export function KitchenAnalyticsPanel({
             {stations.map((station) => (
               <option key={station.id} value={station.id}>{station.name}</option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {query.isPending ? (
-        <p className="mt-4 text-sm text-muted-foreground">Loading Kitchen analytics…</p>
+        <p className="mt-4 text-sm text-muted-foreground">{t("Loading Kitchen analytics…")}</p>
       ) : query.isError ? (
         <p role="alert" className="mt-4 text-sm text-destructive">
           {query.error instanceof ApiError
             ? query.error.message
-            : "Kitchen analytics could not be loaded."}
+            : t("Kitchen analytics could not be loaded.")}
         </p>
       ) : query.data ? (
         <>
           <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm font-semibold text-foreground">
-            {query.data.totalTickets} tickets released in this date range
+            {t(
+              query.data.totalTickets === 1
+                ? "{count} ticket released in this date range"
+                : "{count} tickets released in this date range",
+              { count: query.data.totalTickets },
+            )}
           </p>
           <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2">Station</th>
-                  <th className="px-3 py-2">Tickets</th>
-                  <th className="px-3 py-2">Avg wait</th>
-                  <th className="px-3 py-2">Avg cook</th>
-                  <th className="px-3 py-2">SLA on target</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader className="text-xs uppercase tracking-wide text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-3 py-2">{t("Station")}</TableHead>
+                  <TableHead className="px-3 py-2">{t("Tickets")}</TableHead>
+                  <TableHead className="px-3 py-2">{t("Avg wait")}</TableHead>
+                  <TableHead className="px-3 py-2">{t("Avg cook")}</TableHead>
+                  <TableHead className="px-3 py-2">{t("SLA on target")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {query.data.stations.map((station) => (
-                  <tr
+                  <TableRow
                     key={station.stationId ?? "unassigned"}
                     className="border-t border-border"
                   >
-                    <td className="px-3 py-3 font-medium text-foreground">{station.stationName}</td>
-                    <td className="px-3 py-3">{station.ticketCount}</td>
-                    <td className="px-3 py-3">{formatDuration(station.averageWaitSeconds)}</td>
-                    <td className="px-3 py-3">{formatDuration(station.averageCookSeconds)}</td>
-                    <td className="px-3 py-3">
+                    <TableCell className="px-3 py-3 font-medium text-foreground">{station.stationName}</TableCell>
+                    <TableCell className="px-3 py-3">{station.ticketCount}</TableCell>
+                    <TableCell className="px-3 py-3">{formatDuration(station.averageWaitSeconds, t)}</TableCell>
+                    <TableCell className="px-3 py-3">{formatDuration(station.averageCookSeconds, t)}</TableCell>
+                    <TableCell className="px-3 py-3">
                       {station.slaPercent === null
-                        ? "No completed timed items"
+                        ? t("No completed timed items")
                         : `${station.slaPercent}% (${station.onTimeItems}/${station.timedItems})`}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {!query.data.stations.length ? (
-                  <tr><td className="px-3 py-4 text-muted-foreground" colSpan={5}>No tickets in this date range.</td></tr>
+                  <TableRow><TableCell className="px-3 py-4 text-muted-foreground" colSpan={5}>{t("No tickets in this date range.")}</TableCell></TableRow>
                 ) : null}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </>
       ) : null}
-    </section>
+    </Card>
   )
 }

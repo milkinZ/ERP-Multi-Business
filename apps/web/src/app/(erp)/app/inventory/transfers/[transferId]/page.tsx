@@ -1,4 +1,14 @@
 "use client";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 import React from "react";
 import Link from "next/link";
@@ -12,6 +22,7 @@ import {
   StatusBadge,
   UnavailableState,
 } from "@/components/data-display/states";
+import { ActivityTimeline } from "@/components/data-display/patterns";
 import { ApiError } from "@/lib/api/client";
 import { hasPermission } from "@/lib/permissions";
 import {
@@ -137,6 +148,53 @@ export default function WarehouseTransferDetailPage() {
   }
 
   const transfer = query.data;
+  const activityItems = [
+    {
+      id: `${transfer.id}-created`,
+      title: "Transfer created",
+      time: transfer.createdAt,
+      status: "complete" as const,
+      description: `${transfer.SourceWarehouse.name} → ${transfer.DestinationWarehouse.name}`,
+    },
+    ...(transfer.shippedAt
+      ? [
+          {
+            id: `${transfer.id}-shipped`,
+            title: "Transfer shipped",
+            time: transfer.shippedAt,
+            status: "complete" as const,
+          },
+        ]
+      : []),
+    ...[...(transfer.Receipts ?? [])]
+      .sort(
+        (left, right) =>
+          new Date(left.createdAt).getTime() -
+          new Date(right.createdAt).getTime(),
+      )
+      .map((receipt) => ({
+      id: receipt.id,
+      title: `Receipt recorded${receipt.CreatedBy?.email ? ` by ${receipt.CreatedBy.email}` : ""}`,
+      time: receipt.createdAt,
+      status: "complete" as const,
+      description: (
+        <div className="space-y-2">
+          <ul className="space-y-1">
+            {receipt.Items.map((item) => (
+              <li key={item.id}>
+                {item.InventoryItem?.name ?? item.inventoryItemId}:{" "}
+                {item.receivedQuantity} {item.InventoryItem?.unit ?? ""}
+              </li>
+            ))}
+          </ul>
+          {receipt.note ? <p>{receipt.note}</p> : null}
+        </div>
+      ),
+      })),
+  ].sort(
+    (left, right) =>
+      new Date(left.time).getTime() - new Date(right.time).getTime(),
+  );
   const requestedQuantity = transfer.Items.reduce(
     (total, item) => total + item.quantity,
     0,
@@ -168,22 +226,22 @@ export default function WarehouseTransferDetailPage() {
             </StatusBadge>
             {canAdjust && transfer.status === "PENDING" ? (
               <>
-                <button
+                <Button
                   type="button"
                   disabled={shipMutation.isPending || cancelMutation.isPending}
                   onClick={() => shipMutation.mutate()}
                   className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   {shipMutation.isPending ? "Shipping..." : "Ship transfer"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={shipMutation.isPending || cancelMutation.isPending}
                   onClick={() => cancelMutation.mutate()}
                   className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
                 >
                   {cancelMutation.isPending ? "Cancelling..." : "Cancel transfer"}
-                </button>
+                </Button>
               </>
             ) : null}
             {canAdjust &&
@@ -233,40 +291,40 @@ export default function WarehouseTransferDetailPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Transfer record" title="Transfer items" />
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-muted text-muted-foreground">
-              <tr>
+          <Table className="min-w-full text-left text-sm">
+            <TableHeader className="bg-muted text-muted-foreground">
+              <TableRow>
                 {["Item", "Unit", "Requested", "Received", "Remaining"].map(
                   (heading) => (
-                    <th
+                    <TableHead
                       key={heading}
                       className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
                     >
                       {heading}
-                    </th>
+                    </TableHead>
                   ),
                 )}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {transfer.Items.map((item) => (
-                <tr key={item.id} className="border-t border-border">
-                  <td className="px-3 py-3">
+                <TableRow key={item.id} className="border-t border-border">
+                  <TableCell className="px-3 py-3">
                     {item.InventoryItem?.name ?? item.inventoryItemId}
-                  </td>
-                  <td className="px-3 py-3">{item.InventoryItem?.unit ?? "—"}</td>
-                  <td className="px-3 py-3">{item.quantity}</td>
-                  <td className="px-3 py-3">{item.receivedQuantity}</td>
-                  <td className="px-3 py-3">
+                  </TableCell>
+                  <TableCell className="px-3 py-3">{item.InventoryItem?.unit ?? "—"}</TableCell>
+                  <TableCell className="px-3 py-3">{item.quantity}</TableCell>
+                  <TableCell className="px-3 py-3">{item.receivedQuantity}</TableCell>
+                  <TableCell className="px-3 py-3">
                     {Math.max(0, item.quantity - item.receivedQuantity)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         {transfer.note ? (
           <div className="mt-6 border-t border-[var(--border)] pt-5">
@@ -278,47 +336,16 @@ export default function WarehouseTransferDetailPage() {
             </p>
           </div>
         ) : null}
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-        <SectionHeader eyebrow="Append-only history" title="Receipts" />
-        {!transfer.Receipts?.length ? (
-          <p className="text-sm text-[var(--muted-foreground)]">
-            No receipt has been recorded for this transfer.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {transfer.Receipts.map((receipt) => (
-              <article
-                key={receipt.id}
-                className="rounded-xl border border-[var(--border)] bg-[var(--panel-alt)] p-4"
-              >
-                <div className="flex flex-wrap justify-between gap-2">
-                  <p className="text-sm font-semibold">
-                    Received {formatDate(receipt.createdAt)}
-                  </p>
-                  <p className="text-sm text-[var(--muted-foreground)]">
-                    {receipt.CreatedBy?.email ?? "Unknown user"}
-                  </p>
-                </div>
-                <ul className="mt-3 space-y-1 text-sm">
-                  {receipt.Items.map((item) => (
-                    <li key={item.id}>
-                      {item.InventoryItem?.name ?? item.inventoryItemId}:{" "}
-                      {item.receivedQuantity} {item.InventoryItem?.unit ?? ""}
-                    </li>
-                  ))}
-                </ul>
-                {receipt.note ? (
-                  <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-                    {receipt.note}
-                  </p>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <SectionHeader eyebrow="Append-only history" title="Transfer activity" />
+        <ActivityTimeline
+          label="Transfer activity"
+          items={activityItems}
+          className="mt-5"
+        />
+      </Card>
     </div>
   );
 }

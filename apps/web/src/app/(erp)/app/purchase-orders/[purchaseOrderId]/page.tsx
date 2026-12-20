@@ -1,4 +1,16 @@
 "use client";
+import { Pagination } from "@/components/ui/pagination";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -830,7 +842,7 @@ export default function PurchaseOrderDetailPage() {
               {!isEditing && hasLifecycleActions ? (
                 <>
                   {lifecycleStatuses.map((nextStatus) => (
-                    <button
+                    <Button
                       key={nextStatus}
                       type="button"
                       disabled={statusMutation.isPending}
@@ -845,10 +857,10 @@ export default function PurchaseOrderDetailPage() {
                       statusMutation.variables === nextStatus
                         ? "Updating..."
                         : purchaseOrderTransitionLabel(nextStatus)}
-                    </button>
+                    </Button>
                   ))}
                   {canCancel ? (
-                    <button
+                    <Button
                       type="button"
                       disabled={cancelMutation.isPending}
                       onClick={() => {
@@ -871,7 +883,7 @@ export default function PurchaseOrderDetailPage() {
                       {cancelMutation.isPending
                         ? "Cancelling..."
                         : "Cancel"}
-                    </button>
+                    </Button>
                   ) : null}
                 </>
               ) : null}
@@ -883,7 +895,7 @@ export default function PurchaseOrderDetailPage() {
             />
             <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end">
               {!isEditing && canEdit ? (
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     setIsEditing(true);
@@ -892,10 +904,10 @@ export default function PurchaseOrderDetailPage() {
                   className="w-full rounded-xl bg-[var(--primary)] px-4 py-2 text-center text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
                 >
                   Edit Purchase Order
-                </button>
+                </Button>
               ) : null}
               {!isEditing && canDelete && order.status === "DRAFT" ? (
-                <button
+                <Button
                   type="button"
                   disabled={deleteMutation.isPending}
                   onClick={() => {
@@ -911,7 +923,7 @@ export default function PurchaseOrderDetailPage() {
                   {deleteMutation.isPending
                     ? "Deleting…"
                     : "Delete Purchase Order"}
-                </button>
+                </Button>
               ) : null}
               <Link
                 href="/app/purchase-orders"
@@ -948,7 +960,7 @@ export default function PurchaseOrderDetailPage() {
         </p>
       ) : null}
       {isEditing && canEdit ? (
-        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+        <Card className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionHeader
             eyebrow="Transaction action"
             title="Edit Purchase Order"
@@ -969,7 +981,7 @@ export default function PurchaseOrderDetailPage() {
               }}
             />
           )}
-        </section>
+        </Card>
       ) : (
         <>
           <section
@@ -996,7 +1008,7 @@ export default function PurchaseOrderDetailPage() {
             ))}
           </section>
           {canReturnNow ? (
-            <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
+            <Card className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
               <SectionHeader
                 eyebrow="Supplier return"
                 title="Return received stock"
@@ -1008,42 +1020,42 @@ export default function PurchaseOrderDetailPage() {
               </p>
               <form onSubmit={submitReturn} className="space-y-4">
                 <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-muted text-muted-foreground">
-                      <tr>
+                  <Table className="min-w-full text-left text-sm">
+                    <TableHeader className="bg-muted text-muted-foreground">
+                      <TableRow>
                         {[
                           "Inventory item",
                           "Received",
                           "Previously returned",
                           "Return now",
                         ].map((heading) => (
-                          <th
+                          <TableHead
                             key={heading}
                             className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                           >
                             {heading}
-                          </th>
+                          </TableHead>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {returnableReceiptItemsQuery.data?.data.map((item) => {
                         return (
-                          <tr key={item.id} className="border-t border-border">
-                            <td className="px-4 py-3">
+                          <TableRow key={item.id} className="border-t border-border">
+                            <TableCell className="px-4 py-3">
                               {item.InventoryItem.name}
                               <p className="text-xs text-muted-foreground">
                                 GR {item.Receipt.id}
                               </p>
-                            </td>
-                            <td className="px-4 py-3">
+                            </TableCell>
+                            <TableCell className="px-4 py-3">
                               {item.receivedQuantity}
-                            </td>
-                            <td className="px-4 py-3">
+                            </TableCell>
+                            <TableCell className="px-4 py-3">
                               {item.returnedQuantity}
-                            </td>
-                            <td className="px-4 py-3">
-                              <input
+                            </TableCell>
+                            <TableCell className="px-4 py-3">
+                              <Input
                                 type="number"
                                 min="0.000001"
                                 max={item.returnableQuantity}
@@ -1065,12 +1077,12 @@ export default function PurchaseOrderDetailPage() {
                                 className="h-10 w-36 rounded-lg border border-border bg-background px-3"
                                 aria-label={`Quantity returned for ${item.InventoryItem.name}, receipt ${item.Receipt.id}`}
                               />
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
                 <div className="space-y-3 md:hidden">
                   {returnableReceiptItemsQuery.data?.data.map((item) => (
@@ -1106,7 +1118,7 @@ export default function PurchaseOrderDetailPage() {
                         <div className="col-span-2">
                           <label className="block text-xs text-muted-foreground">
                             Return now
-                            <input
+                            <Input
                               type="number"
                               min="0.000001"
                               max={item.returnableQuantity}
@@ -1138,43 +1150,14 @@ export default function PurchaseOrderDetailPage() {
                 returnableReceiptItemsQuery.data.pagination.pages > 1 ? (
                   <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-muted-foreground">
-                      Receipt items · Page {returnableItemsPage} of{" "}
-                      {returnableReceiptItemsQuery.data.pagination.pages}
+                      Receipt items
                     </span>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={
-                          returnableItemsPage <= 1 ||
-                          returnableReceiptItemsQuery.isFetching
-                        }
-                        onClick={() =>
-                          setReturnableItemsPage((value) => value - 1)
-                        }
-                        className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                      >
-                        Previous
-                      </button>
-                      <button
-                        type="button"
-                        disabled={
-                          returnableItemsPage >=
-                            returnableReceiptItemsQuery.data.pagination.pages ||
-                          returnableReceiptItemsQuery.isFetching
-                        }
-                        onClick={() =>
-                          setReturnableItemsPage((value) => value + 1)
-                        }
-                        className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
+                    <Pagination page={returnableItemsPage} pageCount={Math.max(returnableReceiptItemsQuery.data.pagination.pages, 1)} onPageChange={setReturnableItemsPage} disabled={returnableReceiptItemsQuery.isFetching} />
                   </div>
                 ) : null}
                 <label className="block text-sm font-medium">
                   Return note (optional)
-                  <input
+                  <Input
                     value={returnNote}
                     maxLength={1000}
                     disabled={Boolean(returnStorageError)}
@@ -1182,7 +1165,7 @@ export default function PurchaseOrderDetailPage() {
                     className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
                   />
                 </label>
-                <button
+                <Button
                   type="submit"
                   disabled={
                     returnMutation.isPending ||
@@ -1195,16 +1178,16 @@ export default function PurchaseOrderDetailPage() {
                   {returnMutation.isPending
                     ? "Recording return..."
                     : "Record supplier return"}
-                </button>
+                </Button>
               </form>
-            </section>
+            </Card>
           ) : null}
-          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <Card className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
             <SectionHeader eyebrow="Ordered items" title="Line items" />
             <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-muted text-muted-foreground">
-                  <tr>
+              <Table className="min-w-full text-left text-sm">
+                <TableHeader className="bg-muted text-muted-foreground">
+                  <TableRow>
                     {[
                       "Inventory item",
                       "Ordered",
@@ -1212,32 +1195,32 @@ export default function PurchaseOrderDetailPage() {
                       "Unit price",
                       "Subtotal",
                     ].map((heading) => (
-                      <th
+                      <TableHead
                         key={heading}
                         className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                       >
                         {heading}
-                      </th>
+                      </TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {order.PurchaseOrderItem.map((item) => (
-                    <tr key={item.id} className="border-t border-border">
-                      <td className="px-4 py-4 font-medium text-foreground">
+                    <TableRow key={item.id} className="border-t border-border">
+                      <TableCell className="px-4 py-4 font-medium text-foreground">
                         {item.InventoryItem?.name ?? item.inventoryItemId}
                         <p className="text-xs text-muted-foreground">
                           {item.InventoryItem?.code ?? ""}
                         </p>
-                      </td>
-                      <td className="px-4 py-4">{item.quantity}</td>
-                      <td className="px-4 py-4">{item.receivedQuantity}</td>
-                      <td className="px-4 py-4">{item.unitPrice}</td>
-                      <td className="px-4 py-4">{item.subtotal}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="px-4 py-4">{item.quantity}</TableCell>
+                      <TableCell className="px-4 py-4">{item.receivedQuantity}</TableCell>
+                      <TableCell className="px-4 py-4">{item.unitPrice}</TableCell>
+                      <TableCell className="px-4 py-4">{item.subtotal}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             <div className="space-y-3 md:hidden">
               {order.PurchaseOrderItem.map((item) => (
@@ -1285,9 +1268,9 @@ export default function PurchaseOrderDetailPage() {
             <p className="mt-4 text-xs text-muted-foreground">
               Received quantities and totals are backend-authoritative.
             </p>
-          </section>
+          </Card>
           {canReceiveNow ? (
-            <section
+            <Card
               id="receive-purchase-order"
               className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5"
             >
@@ -1302,37 +1285,37 @@ export default function PurchaseOrderDetailPage() {
               </p>
               <form onSubmit={submitReceipt} className="space-y-4">
                 <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-muted text-muted-foreground">
-                      <tr>
+                  <Table className="min-w-full text-left text-sm">
+                    <TableHeader className="bg-muted text-muted-foreground">
+                      <TableRow>
                         {["Inventory item", "Remaining", "Received now"].map(
                           (heading) => (
-                            <th
+                            <TableHead
                               key={heading}
                               className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                             >
                               {heading}
-                            </th>
+                            </TableHead>
                           ),
                         )}
-                      </tr>
-                    </thead>
-                    <tbody>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {order.PurchaseOrderItem.map((item) => {
                         const remaining = Math.max(
                           0,
                           item.quantity - item.receivedQuantity,
                         );
                         return (
-                          <tr key={item.id} className="border-t border-border">
-                            <td className="px-4 py-3 font-medium">
+                          <TableRow key={item.id} className="border-t border-border">
+                            <TableCell className="px-4 py-3 font-medium">
                               {item.InventoryItem?.name ?? item.inventoryItemId}
-                            </td>
-                            <td className="px-4 py-3">
+                            </TableCell>
+                            <TableCell className="px-4 py-3">
                               {remaining} {item.InventoryItem?.unit ?? ""}
-                            </td>
-                            <td className="px-4 py-3">
-                              <input
+                            </TableCell>
+                            <TableCell className="px-4 py-3">
+                              <Input
                                 type="number"
                                 min="0.1"
                                 max={remaining}
@@ -1352,12 +1335,12 @@ export default function PurchaseOrderDetailPage() {
                                 className="h-10 w-36 rounded-lg border border-border bg-background px-3"
                                 aria-label={`Quantity received for ${item.InventoryItem?.name ?? item.inventoryItemId}`}
                               />
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
                 <div className="space-y-3 md:hidden">
                   {order.PurchaseOrderItem.map((item) => {
@@ -1381,7 +1364,7 @@ export default function PurchaseOrderDetailPage() {
                         </p>
                         <label className="mt-4 block text-xs text-muted-foreground">
                           Received now
-                          <input
+                          <Input
                             type="number"
                             min="0.1"
                             max={remaining}
@@ -1408,7 +1391,7 @@ export default function PurchaseOrderDetailPage() {
                 </div>
                 <label className="block text-sm font-medium">
                   Receipt note (optional)
-                  <input
+                  <Input
                     value={receiptNote}
                     maxLength={500}
                     disabled={Boolean(receiptStorageError)}
@@ -1416,7 +1399,7 @@ export default function PurchaseOrderDetailPage() {
                     className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3"
                   />
                 </label>
-                <button
+                <Button
                   type="submit"
                   disabled={
                     receiptMutation.isPending || Boolean(receiptStorageError)
@@ -1426,11 +1409,11 @@ export default function PurchaseOrderDetailPage() {
                   {receiptMutation.isPending
                     ? "Recording receipt..."
                     : "Record receipt"}
-                </button>
+                </Button>
               </form>
-            </section>
+            </Card>
           ) : null}
-          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <Card className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
             <SectionHeader
               eyebrow="Receipt audit trail"
               title="Receipt history"
@@ -1484,36 +1467,19 @@ export default function PurchaseOrderDetailPage() {
                 <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground">
                     {receiptsQuery.data.pagination.total} receipt
-                    {receiptsQuery.data.pagination.total === 1 ? "" : "s"} ·
-                    Page {receiptPage} of{" "}
-                    {Math.max(receiptsQuery.data.pagination.pages, 1)}
+                    {receiptsQuery.data.pagination.total === 1 ? "" : "s"}
                   </span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={receiptPage <= 1 || receiptsQuery.isFetching}
-                      onClick={() => setReceiptPage((value) => value - 1)}
-                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={
-                        receiptPage >= receiptsQuery.data.pagination.pages ||
-                        receiptsQuery.isFetching
-                      }
-                      onClick={() => setReceiptPage((value) => value + 1)}
-                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                    >
-                      Next
-                    </button>
-                  </div>
+                  <Pagination
+                    page={receiptPage}
+                    pageCount={Math.max(receiptsQuery.data.pagination.pages, 1)}
+                    onPageChange={setReceiptPage}
+                    disabled={receiptsQuery.isFetching}
+                  />
                 </div>
               </div>
             )}
-          </section>
-          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
+          </Card>
+          <Card className="mt-6 rounded-2xl border border-border bg-card p-5">
             <SectionHeader
               eyebrow="Return audit trail"
               title="Supplier return history"
@@ -1565,38 +1531,23 @@ export default function PurchaseOrderDetailPage() {
                     </ul>
                   </article>
                 ))}
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-muted-foreground">
-                    {returnsQuery.data.pagination.total} return
-                    {returnsQuery.data.pagination.total === 1 ? "" : "s"} · Page{" "}
-                    {returnPage} of{" "}
-                    {Math.max(returnsQuery.data.pagination.pages, 1)}
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={returnPage <= 1 || returnsQuery.isFetching}
-                      onClick={() => setReturnPage((value) => value - 1)}
-                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={
-                        returnPage >= returnsQuery.data.pagination.pages ||
-                        returnsQuery.isFetching
-                      }
-                      onClick={() => setReturnPage((value) => value + 1)}
-                      className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
               </div>
             )}
-          </section>
+            {returnsQuery.data?.data.length ? (
+              <div className="mt-4 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-muted-foreground">
+                  {returnsQuery.data.pagination.total} return
+                  {returnsQuery.data.pagination.total === 1 ? "" : "s"}
+                </span>
+                <Pagination
+                  page={returnPage}
+                  pageCount={Math.max(returnsQuery.data.pagination.pages, 1)}
+                  onPageChange={setReturnPage}
+                  disabled={returnsQuery.isFetching}
+                />
+              </div>
+            ) : null}
+          </Card>
         </>
       )}
     </>

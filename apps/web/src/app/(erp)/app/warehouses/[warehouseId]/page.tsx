@@ -1,4 +1,17 @@
 "use client";
+import { Pagination } from "@/components/ui/pagination";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -258,17 +271,17 @@ export default function WarehouseDetailPage() {
               </Link>
             ) : null}
             {canUpdate ? (
-              <button
+              <Button
                 type="button"
                 disabled={statusMutation.isPending}
                 onClick={() => statusMutation.mutate(!warehouse.isActive)}
                 className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
               >
                 {warehouse.isActive ? "Deactivate" : "Reactivate"}
-              </button>
+              </Button>
             ) : null}
             {canDelete ? (
-              <button
+              <Button
                 type="button"
                 disabled={removeMutation.isPending}
                 onClick={() => {
@@ -285,7 +298,7 @@ export default function WarehouseDetailPage() {
                 className="rounded-xl hover:cursor-pointer border border-[var(--danger)] px-4 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--muted)] disabled:opacity-50"
               >
                 Remove warehouse
-              </button>
+              </Button>
             ) : null}
             {canReadInventory ? (
               <Link
@@ -367,7 +380,7 @@ export default function WarehouseDetailPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
         <SectionHeader eyebrow="Master data" title="Warehouse information" />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -413,10 +426,10 @@ export default function WarehouseDetailPage() {
             </dd>
           </div>
         </dl>
-      </section>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
           <SectionHeader eyebrow="Warehouse analytics" title="Stock by unit" />
           {!canReadAnalytics ? (
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -452,9 +465,9 @@ export default function WarehouseDetailPage() {
               description="No inventory stock quantities are recorded at this warehouse."
             />
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+        <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
           <SectionHeader eyebrow="Inventory valuation" title="Value by item" />
           {!canReadInventory ? (
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -470,28 +483,28 @@ export default function WarehouseDetailPage() {
             </p>
           ) : valuation?.items.length ? (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                  <tr>
+              <Table className="min-w-full text-left text-sm">
+                <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                  <TableRow>
                     {["Inventory item", "Quantity", "Method", "Value"].map(
                       (heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ),
                     )}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {valuation.items.map((item) => (
-                    <tr
+                    <TableRow
                       key={item.inventoryItemId}
                       className="border-t border-[var(--border)]"
                     >
-                      <td className="px-3 py-3">
+                      <TableCell className="px-3 py-3">
                         <Link
                           href={`/app/inventory/${item.inventoryItemId}`}
                           className="font-medium text-[var(--primary)] hover:underline"
@@ -501,23 +514,23 @@ export default function WarehouseDetailPage() {
                         <span className="mt-1 block text-xs text-[var(--muted-foreground)]">
                           {item.code}
                         </span>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap px-3 py-3">
                         {formatNumber(item.quantity)} {item.unit ?? ""}
-                      </td>
-                      <td className="px-3 py-3 text-[var(--muted-foreground)]">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-[var(--muted-foreground)]">
                         {item.valuationMethod?.replaceAll("_", " ") ??
                           "Not configured"}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 font-medium">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap px-3 py-3 font-medium">
                         {item.inventoryValue === null
                           ? "Not valued"
                           : `${valuation.currencyCode ? `${valuation.currencyCode} ` : ""}${formatNumber(item.inventoryValue)}`}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <EmptyState
@@ -525,10 +538,10 @@ export default function WarehouseDetailPage() {
               description="No inventory stock records are associated with this warehouse."
             />
           )}
-        </section>
+        </Card>
       </div>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
@@ -550,7 +563,7 @@ export default function WarehouseDetailPage() {
               <label className="sr-only" htmlFor="warehouse-movement-search">
                 Search movement history
               </label>
-              <input
+              <Input
                 id="warehouse-movement-search"
                 value={movementSearchDraft}
                 onChange={(event) => setMovementSearchDraft(event.target.value)}
@@ -558,12 +571,12 @@ export default function WarehouseDetailPage() {
                 placeholder="Item, code, or note"
                 className="h-10 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64"
               />
-              <button
+              <Button
                 type="submit"
                 className="h-10 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
               >
                 Search
-              </button>
+              </Button>
             </form>
           ) : null}
         </div>
@@ -584,7 +597,7 @@ export default function WarehouseDetailPage() {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-medium text-[var(--muted-foreground)]">
                 Movement type
-                <select
+                <Select
                   value={movementType}
                   onChange={(event) => {
                     setMovementPage(1);
@@ -602,7 +615,7 @@ export default function WarehouseDetailPage() {
                       {type}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             {analytics?.movementsByType.length ? (
@@ -625,9 +638,9 @@ export default function WarehouseDetailPage() {
               <>
                 <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--border)]">
                   <div className="overflow-x-auto">
-                    <table className="min-w-full text-left text-sm">
-                      <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                        <tr>
+                    <Table className="min-w-full text-left text-sm">
+                      <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                        <TableRow>
                           {[
                             "Date",
                             "Item",
@@ -636,88 +649,64 @@ export default function WarehouseDetailPage() {
                             "Balance",
                             "Note",
                           ].map((heading) => (
-                            <th
+                            <TableHead
                               key={heading}
                               className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                             >
                               {heading}
-                            </th>
+                            </TableHead>
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {movementData.data.map((movement) => (
-                          <tr
+                          <TableRow
                             key={movement.id}
                             className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                           >
-                            <td className="whitespace-nowrap px-4 py-4 text-[var(--muted-foreground)]">
+                            <TableCell className="whitespace-nowrap px-4 py-4 text-[var(--muted-foreground)]">
                               {formatDate(movement.createdAt)}
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               <span className="font-medium">
                                 {movement.InventoryItem?.name ?? "Unknown item"}
                               </span>
                               <span className="ml-2 text-[var(--muted-foreground)]">
                                 {movement.InventoryItem?.code ?? ""}
                               </span>
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               {movement.type.replaceAll("_", " ")}
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               {formatNumber(movement.quantity)}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap px-4 py-4">
                               {formatNumber(movement.beforeQuantity)} →{" "}
                               {formatNumber(movement.afterQuantity)}
-                            </td>
-                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                            </TableCell>
+                            <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                               {movement.note ?? "—"}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                   <div className="flex flex-col gap-3 border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
                     <span>
-                      {movementData.pagination.total} movements · Page{" "}
-                      {movementData.pagination.page} of{" "}
-                      {Math.max(movementData.pagination.totalPages, 1)}
+                      {movementData.pagination.total} movements
                     </span>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={
-                          movementPage <= 1 || movementsQuery.isFetching
-                        }
-                        onClick={() => setMovementPage((page) => page - 1)}
-                        className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                      >
-                        Previous
-                      </button>
-                      <button
-                        type="button"
-                        disabled={
-                          movementPage >= movementData.pagination.totalPages ||
-                          movementsQuery.isFetching
-                        }
-                        onClick={() => setMovementPage((page) => page + 1)}
-                        className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
+                    <Pagination page={movementPage} pageCount={Math.max(movementData.pagination.totalPages, 1)} onPageChange={setMovementPage} disabled={movementsQuery.isFetching} />
                   </div>
                 </div>
               </>
             )}
           </>
         )}
-      </section>
+      </Card>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
@@ -739,7 +728,7 @@ export default function WarehouseDetailPage() {
             <label className="sr-only" htmlFor="warehouse-stock-search">
               Search inventory items
             </label>
-            <input
+            <Input
               id="warehouse-stock-search"
               value={stockSearchDraft}
               onChange={(event) => setStockSearchDraft(event.target.value)}
@@ -747,12 +736,12 @@ export default function WarehouseDetailPage() {
               placeholder="Search item or code"
               className="h-10 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64"
             />
-            <button
+            <Button
               type="submit"
               className="h-10 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
               Search
-            </button>
+            </Button>
           </form>
         </div>
         {stocksQuery.isPending ? (
@@ -778,9 +767,9 @@ export default function WarehouseDetailPage() {
           <>
             <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--border)]">
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                    <tr>
+                <Table className="min-w-full text-left text-sm">
+                  <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                    <TableRow>
                       {[
                         "Item",
                         "Code",
@@ -789,81 +778,64 @@ export default function WarehouseDetailPage() {
                         "Unit",
                         "Updated",
                       ].map((heading) => (
-                        <th
+                        <TableHead
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
                           {heading}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {stockData.data.map((stock) => (
-                      <tr
+                      <TableRow
                         key={stock.inventoryItemId}
                         className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                       >
-                        <td className="px-4 py-4">
+                        <TableCell className="px-4 py-4">
                           <Link
                             href={`/app/inventory/${stock.inventoryItemId}`}
                             className="font-medium text-[var(--primary)] hover:underline"
                           >
                             {stock.name}
                           </Link>
-                        </td>
-                        <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                           {stock.code}
-                        </td>
-                        <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                           {stock.type}
-                        </td>
-                        <td className="px-4 py-4 font-semibold">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 font-semibold">
                           {formatNumber(stock.quantity)}
-                        </td>
-                        <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                           {stock.unit ?? "—"}
-                        </td>
-                        <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                           {formatDate(stock.updatedAt)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               <div className="flex flex-col gap-3 border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
                 <span>
-                  {stockData.pagination.total} items · Page{" "}
-                  {stockData.pagination.page} of{" "}
-                  {Math.max(stockData.pagination.totalPages, 1)}
+                  {stockData.pagination.total} items
                 </span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={stockPage <= 1 || stocksQuery.isFetching}
-                    onClick={() => setStockPage((page) => page - 1)}
-                    className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      stockPage >= stockData.pagination.totalPages ||
-                      stocksQuery.isFetching
-                    }
-                    onClick={() => setStockPage((page) => page + 1)}
-                    className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
+                <Pagination
+                  page={stockPage}
+                  pageCount={Math.max(stockData.pagination.totalPages, 1)}
+                  onPageChange={setStockPage}
+                  disabled={stocksQuery.isFetching}
+                />
               </div>
             </div>
           </>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

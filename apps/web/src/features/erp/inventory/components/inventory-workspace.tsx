@@ -1,4 +1,21 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import {
+  TableActionButton,
+  TableActionLink,
+} from "@/components/data-display/table-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -11,7 +28,9 @@ import {
   UnavailableState,
 } from "@/components/data-display/states";
 import { ApiError } from "@/lib/api/client";
+import { getIntlLocale } from "@/lib/i18n";
 import { hasPermission } from "@/lib/permissions";
+import { usePreferences } from "@/providers/preferences-provider";
 import { useAuthStore } from "@/stores/auth.store";
 import {
   getAllInventoryItems,
@@ -72,14 +91,16 @@ function WarehouseFilter({
   isPending: boolean;
   isError: boolean;
 }) {
+  const { t } = usePreferences();
+
   return (
     <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-      Warehouse
-      <select
+      {t("Warehouse")}
+      <Select
         value={value}
         disabled={isPending || isError}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+        className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
       >
         <option value="">All warehouses</option>
         {warehouses.map((warehouse) => (
@@ -87,10 +108,10 @@ function WarehouseFilter({
             {warehouse.name} ({warehouse.code})
           </option>
         ))}
-      </select>
+      </Select>
       {isError ? (
         <span className="mt-1 block text-xs text-destructive">
-          Warehouse filters are unavailable.
+          {t("Warehouse filters are unavailable.")}
         </span>
       ) : null}
     </label>
@@ -104,6 +125,7 @@ export function InventoryWorkspace({
 }: {
   view?: InventoryWorkspaceView;
 }) {
+  const { locale, t } = usePreferences();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
   const tenantId = session?.tenantId;
@@ -189,14 +211,14 @@ export function InventoryWorkspace({
       setPendingDeleteItemId(null);
       setActionError(null);
       setActionMessage(
-        "Inventory item deactivated; stock and historical records are retained.",
+        t("Inventory item deactivated; stock and historical records are retained."),
       );
     },
     onError: (cause) => {
       setActionError(
         cause instanceof Error
           ? cause.message
-          : "Unable to deactivate inventory item.",
+          : t("Unable to deactivate inventory item."),
       );
     },
   });
@@ -280,6 +302,19 @@ export function InventoryWorkspace({
       <UnavailableState
         title="Unable to load inventory"
         description={message}
+        onRetry={
+          error instanceof ApiError && error.status === 403
+            ? undefined
+            : () =>
+                void (view === "items"
+                  ? itemsQuery.refetch()
+                  : historyQuery.refetch())
+        }
+        isRetrying={
+          view === "items"
+            ? itemsQuery.isRefetching
+            : historyQuery.isRefetching
+        }
       />
     );
   }
@@ -288,57 +323,54 @@ export function InventoryWorkspace({
   const itemPagination = itemsQuery.data?.pagination;
   const historyPagination = historyQuery.data?.pagination;
   const warehouses = warehousesQuery.data ?? [];
-  const itemTypeLabel = itemType
-    ? itemType.toLowerCase().replaceAll("_", " ")
-    : "all";
   const renderItemActions = (item: InventoryItem) =>
     pendingDeleteItemId === item.id ? (
       <div className="space-y-2">
         <p className="text-xs text-[var(--muted-foreground)]">
-          Archive {item.name}? Historical stock and movement records will be
-          retained.
+          {t("Archive {name}? Historical stock and movement records will be retained.", {
+            name: item.name,
+          })}
         </p>
         <div className="flex gap-2">
-          <button
+          <TableActionButton
             type="button"
             disabled={deleteItemMutation.isPending}
             onClick={() => deleteItemMutation.mutate(item.id)}
-            className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15 disabled:opacity-50"
+            className="text-destructive"
           >
             {deleteItemMutation.isPending ? "Archiving..." : "Confirm"}
-          </button>
-          <button
+          </TableActionButton>
+          <TableActionButton
             type="button"
             disabled={deleteItemMutation.isPending}
             onClick={() => setPendingDeleteItemId(null)}
-            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold"
+            className="text-[var(--foreground)]"
           >
             Cancel
-          </button>
+          </TableActionButton>
         </div>
       </div>
     ) : (
       <div className="flex flex-wrap gap-3">
         {canAdjust && item.isActive ? (
-          <Link
+          <TableActionLink
             href={`/app/inventory/${item.id}/edit`}
-            className="text-xs font-semibold text-primary hover:underline"
           >
             Edit
-          </Link>
+          </TableActionLink>
         ) : null}
         {canAdjust && item.isActive ? (
-          <button
+          <TableActionButton
             type="button"
             onClick={() => {
               setPendingDeleteItemId(item.id);
               setActionError(null);
               setActionMessage(null);
             }}
-            className="text-xs hover:cursor-pointer font-semibold text-[var(--danger)] hover:underline"
+            className="text-[var(--danger)]"
           >
             Archive
-          </button>
+          </TableActionButton>
         ) : null}
       </div>
     );
@@ -347,18 +379,17 @@ export function InventoryWorkspace({
     <div className="space-y-6">
       {view === "activity" ? (
         <>
-          <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <Card as="div" className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--foreground)]">
-                Stock controls
+                {t("Stock controls")}
               </p>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-                Add stock, record an adjustment, or record waste. Corrections
-                are appended to the ledger.
+                {t("Add stock, record an adjustment, or record waste. Corrections are appended to the ledger.")}
               </p>
             </div>
             {canAdjust ? (
-              <button
+              <Button
                 type="button"
                 onClick={() => setIsOperationOpen((open) => !open)}
                 aria-expanded={isOperationOpen}
@@ -366,13 +397,13 @@ export function InventoryWorkspace({
                 className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
               >
                 {isOperationOpen ? "Close form" : "New stock operation"}
-              </button>
+              </Button>
             ) : (
               <StatusBadge tone="neutral">Read only</StatusBadge>
             )}
-          </div>
+          </Card>
           {isOperationOpen ? (
-            <section
+            <Card
               id="stock-operation-form"
               className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
             >
@@ -381,12 +412,11 @@ export function InventoryWorkspace({
                 title="Record stock operation"
               />
               <p className="mb-5 text-sm text-[var(--muted-foreground)]">
-                Sales and consumption movements remain backend-generated through
-                order fulfillment.
+                {t("Sales and consumption movements remain backend-generated through order fulfillment.")}
               </p>
               {allItemsQuery.isPending ? (
                 <p className="text-sm text-[var(--muted-foreground)]">
-                  Loading inventory items...
+                  {t("Loading inventory items...")}
                 </p>
               ) : allItemsQuery.isError ? (
                 <UnavailableState
@@ -398,11 +428,11 @@ export function InventoryWorkspace({
                   items={allItemsQuery.data}
                   onSaved={() => {
                     setIsOperationOpen(false);
-                    setActionMessage("Stock operation recorded.");
+                    setActionMessage(t("Stock operation recorded."));
                   }}
                 />
               )}
-            </section>
+            </Card>
           ) : null}
           {actionMessage ? (
             <p role="status" className="text-sm text-[var(--muted-foreground)]">
@@ -414,17 +444,17 @@ export function InventoryWorkspace({
 
       {view === "items" ? (
         <>
-          <section className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <Card className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--foreground)]">
-                Inventory workspace
+                {t("Inventory workspace")}
               </p>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-                Manage the tenant inventory catalog and stock readiness.
+                {t("Manage the tenant inventory catalog and stock readiness.")}
               </p>
             </div>
             {canAdjust ? (
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setIsCreateOpen((open) => !open);
@@ -436,11 +466,11 @@ export function InventoryWorkspace({
                 className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
               >
                 {isCreateOpen ? "Close form" : "New inventory item"}
-              </button>
+              </Button>
             ) : (
               <StatusBadge tone="neutral">Read only</StatusBadge>
             )}
-          </section>
+          </Card>
           {isCreateOpen && canAdjust && tenantId ? (
             <InventoryItemForm
               onSaved={() => {
@@ -449,17 +479,17 @@ export function InventoryWorkspace({
               }}
             />
           ) : null}
-          <section
+          <Card
             id="inventory-items"
             className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                  Inventory catalog
+                  {t("Inventory catalog")}
                 </p>
                 <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-                  Search, review, and manage inventory items in this tenant.
+                  {t("Search, review, and manage inventory items in this tenant.")}
                 </p>
               </div>
               <form
@@ -471,22 +501,22 @@ export function InventoryWorkspace({
                 }}
               >
                 <label className="sr-only" htmlFor="inventory-search">
-                  Search inventory
+                  {t("Search inventory")}
                 </label>
-                <input
+                <Input
                   id="inventory-search"
                   value={itemSearchDraft}
                   onChange={(event) => setItemSearchDraft(event.target.value)}
                   maxLength={100}
                   placeholder="Search item or code"
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-base sm:h-10 sm:w-64 sm:flex-none sm:text-sm"
                 />
-                <button
+                <Button
                   type="submit"
-                  className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
+                  className="h-11 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground sm:h-10"
                 >
                   Search
-                </button>
+                </Button>
               </form>
             </div>
             {actionMessage ? (
@@ -499,13 +529,13 @@ export function InventoryWorkspace({
             ) : null}
             {actionError ? (
               <p role="alert" className="mt-3 text-sm text-[var(--danger)]">
-                {actionError}
+                {t(actionError)}
               </p>
             ) : null}
-            <div className="mt-3 grid gap-3 grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
               <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-                Status
-                <select
+                {t("Status")}
+                <Select
                   aria-label="Inventory item status"
                   value={itemStatus}
                   onChange={(event) => {
@@ -516,16 +546,16 @@ export function InventoryWorkspace({
                       ) ?? "ACTIVE",
                     );
                   }}
-                  className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                  className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
                 >
                   <option value="ALL">All statuses</option>
                   <option value="ACTIVE">Active</option>
                   <option value="INACTIVE">Archived</option>
-                </select>
+                </Select>
               </label>
               <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-                Type
-                <select
+                {t("Type")}
+                <Select
                   aria-label="Inventory item type"
                   value={itemType}
                   onChange={(event) => {
@@ -536,7 +566,7 @@ export function InventoryWorkspace({
                       ) ?? "",
                     );
                   }}
-                  className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                  className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
                 >
                   <option value="">All types</option>
                   {inventoryItemTypes.map((type) => (
@@ -544,7 +574,7 @@ export function InventoryWorkspace({
                       {type}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {canReadWarehouses ? (
                 <WarehouseFilter
@@ -559,8 +589,8 @@ export function InventoryWorkspace({
                 />
               ) : null}
               <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-                Sort by
-                <select
+                {t("Sort by")}
+                <Select
                   aria-label="Sort inventory by"
                   value={itemSortBy}
                   onChange={(event) => {
@@ -571,16 +601,16 @@ export function InventoryWorkspace({
                       ) ?? "createdAt",
                     );
                   }}
-                  className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                  className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
                 >
                   <option value="createdAt">Created date</option>
                   <option value="name">Name</option>
                   <option value="code">Code</option>
-                </select>
+                </Select>
               </label>
               <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-                Order
-                <select
+                {t("Sort order")}
+                <Select
                   aria-label="Inventory sort order"
                   value={itemSortOrder}
                   onChange={(event) => {
@@ -589,29 +619,29 @@ export function InventoryWorkspace({
                       event.target.value === "asc" ? "asc" : "desc",
                     );
                   }}
-                  className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                  className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
                 >
                   <option value="desc">Descending</option>
                   <option value="asc">Ascending</option>
-                </select>
+                </Select>
               </label>
               <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-                Rows per page
-                <select
+                {t("Rows per page")}
+                <Select
                   aria-label="Inventory rows per page"
                   value={itemLimit}
                   onChange={(event) => {
                     setItemPage(1);
                     setItemLimit(Number(event.target.value));
                   }}
-                  className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                  className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
                 >
                   {[10, 20, 50].map((limit) => (
                     <option key={limit} value={limit}>
                       {limit}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
 
@@ -627,9 +657,32 @@ export function InventoryWorkspace({
                     itemSearch ||
                       itemType ||
                       itemWarehouseId ||
-                      itemStatus !== "ACTIVE"
-                      ? `No ${itemTypeLabel} inventory items match your search and filters.`
-                      : "No inventory items are available for this tenant."
+                    itemStatus !== "ALL"
+                    ? "No inventory items match the selected filters."
+                    : canAdjust
+                      ? "Add an inventory item to start tracking stock and movements."
+                      : "Inventory items added to this tenant will appear here."
+                  }
+                  action={
+                    itemSearch ||
+                    itemType ||
+                    itemWarehouseId ||
+                    itemStatus !== "ALL" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setItemPage(1);
+                        setItemSearchDraft("");
+                        setItemSearch("");
+                        setItemType("");
+                        setItemWarehouseId("");
+                        setItemStatus("ALL");
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                    ) : null
                   }
                 />
               </div>
@@ -637,9 +690,9 @@ export function InventoryWorkspace({
               <>
                 <section className="mt-4 hidden overflow-hidden rounded-2xl border border-[var(--border)] md:block">
                   <div className="overflow-x-auto">
-                    <table className="min-w-full text-left text-sm">
-                      <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                        <tr>
+                    <Table className="min-w-full text-left text-sm">
+                      <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                        <TableRow>
                           {[
                             "Inventory item",
                             "Code",
@@ -648,22 +701,22 @@ export function InventoryWorkspace({
                             "Status",
                             "Actions",
                           ].map((heading) => (
-                            <th
+                            <TableHead
                               key={heading}
                               className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                             >
-                              {heading}
-                            </th>
+                              {t(heading)}
+                            </TableHead>
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {items.map((item) => (
-                          <tr
+                          <TableRow
                             key={item.id}
                             className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                           >
-                            <td className="px-4 py-4">
+                            <TableCell className="px-4 py-4">
                               <Link
                                 href={`/app/inventory/${item.id}`}
                                 className="font-semibold text-foreground hover:underline"
@@ -675,28 +728,28 @@ export function InventoryWorkspace({
                                   {item.description}
                                 </p>
                               ) : null}
-                            </td>
-                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                            </TableCell>
+                            <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                               {item.code}
-                            </td>
-                            <td className="px-4 py-4 font-medium text-[var(--foreground)]">
-                              {item.type}
-                            </td>
-                            <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                            </TableCell>
+                            <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
+                              {t(item.type)}
+                            </TableCell>
+                            <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                               {item.unit ?? "—"}
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               <StatusBadge tone={statusTone(item)}>
                                 {item.isActive ? "Active" : "Archived"}
                               </StatusBadge>
-                            </td>
-                            <td className="px-4 py-4">
+                            </TableCell>
+                            <TableCell className="px-4 py-4">
                               {renderItemActions(item)}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 </section>
                 <section className="mt-4 space-y-3 md:hidden">
@@ -711,7 +764,7 @@ export function InventoryWorkspace({
                             {item.name}
                           </p>
                           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                            Code: {item.code}
+                            {t("Code: {code}", { code: item.code })}
                           </p>
                         </div>
                         <StatusBadge tone={statusTone(item)}>
@@ -724,17 +777,21 @@ export function InventoryWorkspace({
                         </p>
                       ) : null}
                       <div className="mt-3 flex flex-wrap gap-2 text-xs text-[var(--muted-foreground)]">
-                        <span>Type: {item.type}</span>
-                        <span>Unit: {item.unit ?? "—"}</span>
+                        <span>
+                          {t("Type: {type}", { type: t(item.type) })}
+                        </span>
+                        <span>
+                          {t("Unit: {unit}", { unit: item.unit ?? "—" })}
+                        </span>
                       </div>
                       <div className="mt-3 flex flex-wrap border-t border-border pt-3">
                         {renderItemActions(item)}
-                        <Link
+                        <TableActionLink
                           href={`/app/inventory/${item.id}`}
-                          className="ml-auto text-xs font-semibold hover:underline"
+                          className="ml-auto"
                         >
                           View details
-                        </Link>
+                        </TableActionLink>
                       </div>
                     </article>
                   ))}
@@ -743,44 +800,33 @@ export function InventoryWorkspace({
             )}
             <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
               <span>
-                {itemPagination?.total ?? 0} inventory items · Page {itemPage}{" "}
-                of {itemPageCount}
+                {t("Total inventory items: {count}", {
+                  count: itemPagination?.total ?? 0,
+                })}
               </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={itemPage <= 1 || itemsQuery.isFetching}
-                  onClick={() => setItemPage((page) => page - 1)}
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={itemPage >= itemPageCount || itemsQuery.isFetching}
-                  onClick={() => setItemPage((page) => page + 1)}
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
+              <Pagination
+                page={itemPage}
+                pageCount={itemPageCount}
+                onPageChange={setItemPage}
+                disabled={itemsQuery.isFetching}
+              />
             </div>
-          </section>
+          </Card>
         </>
       ) : null}
 
       {view === "activity" ? (
-        <section
+        <Card
           id="inventory-activity"
           className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                Movement History
+                {t("Movement History")}
               </p>
               <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-                Review inventory movements in the append-only ledger.
+                {t("Review inventory movements in the append-only ledger.")}
               </p>
             </div>
             <form
@@ -792,28 +838,28 @@ export function InventoryWorkspace({
               }}
             >
               <label className="sr-only" htmlFor="inventory-history-search">
-                Search movement history
+                {t("Search movement history")}
               </label>
-              <input
+              <Input
                 id="inventory-history-search"
                 value={historySearchDraft}
                 onChange={(event) => setHistorySearchDraft(event.target.value)}
                 maxLength={100}
                 placeholder="Search item, code, or note"
-                className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-base sm:h-10 sm:w-64 sm:flex-none sm:text-sm"
               />
-              <button
+              <Button
                 type="submit"
-                className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
+                className="h-11 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground sm:h-10"
               >
                 Search
-              </button>
+              </Button>
             </form>
           </div>
-          <div className="mt-3 grid gap-3 grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-              Movement type
-              <select
+              {t("Movement type")}
+              <Select
                 aria-label="Movement type"
                 value={historyType}
                 onChange={(event) => {
@@ -824,7 +870,7 @@ export function InventoryWorkspace({
                     ) ?? "",
                   );
                 }}
-                className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
               >
                 <option value="">All movement types</option>
                 {inventoryMovementTypes.map((type) => (
@@ -832,7 +878,7 @@ export function InventoryWorkspace({
                     {type}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {canReadWarehouses ? (
               <WarehouseFilter
@@ -847,8 +893,8 @@ export function InventoryWorkspace({
               />
             ) : null}
             <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-              Sort by
-              <select
+              {t("Sort by")}
+              <Select
                 aria-label="Sort movement history by"
                 value={historySortBy}
                 onChange={(event) => {
@@ -859,16 +905,16 @@ export function InventoryWorkspace({
                     ) ?? "createdAt",
                   );
                 }}
-                className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
               >
                 <option value="createdAt">Created date</option>
                 <option value="quantity">Quantity</option>
                 <option value="type">Movement type</option>
-              </select>
+              </Select>
             </label>
             <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-              Order
-              <select
+              {t("Sort order")}
+              <Select
                 aria-label="Inventory history sort order"
                 value={historySortOrder}
                 onChange={(event) => {
@@ -877,29 +923,29 @@ export function InventoryWorkspace({
                     event.target.value === "asc" ? "asc" : "desc",
                   );
                 }}
-                className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
               >
                 <option value="desc">Descending</option>
                 <option value="asc">Ascending</option>
-              </select>
+              </Select>
             </label>
             <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-              Rows per page
-              <select
+              {t("Rows per page")}
+              <Select
                 aria-label="Movement history rows per page"
                 value={historyLimit}
                 onChange={(event) => {
                   setHistoryPage(1);
                   setHistoryLimit(Number(event.target.value));
                 }}
-                className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                className="mt-1 block h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground sm:h-10 sm:text-sm"
               >
                 {[10, 20, 50].map((limit) => (
                   <option key={limit} value={limit}>
                     {limit}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {!movements.length ? (
@@ -913,7 +959,26 @@ export function InventoryWorkspace({
                 description={
                   historySearch || historyType || historyWarehouseId
                     ? "No movements match the selected search and filters."
-                    : "This tenant has no inventory movement records."
+                    : canAdjust
+                      ? "Record a stock operation to start building this history."
+                      : "Movements appear here after stock is received, adjusted, or consumed by sales orders."
+                }
+                action={
+                  historySearch || historyType || historyWarehouseId ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setHistoryPage(1);
+                        setHistorySearchDraft("");
+                        setHistorySearch("");
+                        setHistoryType("");
+                        setHistoryWarehouseId("");
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  ) : null
                 }
               />
             </div>
@@ -921,9 +986,9 @@ export function InventoryWorkspace({
             <>
               <section className="mt-4 hidden overflow-hidden rounded-2xl border border-[var(--border)] md:block">
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                      <tr>
+                  <Table className="min-w-full text-left text-sm">
+                    <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                      <TableRow>
                         {[
                           "Operation",
                           "Inventory item",
@@ -932,22 +997,22 @@ export function InventoryWorkspace({
                           "Recorded",
                           "Actions",
                         ].map((heading) => (
-                          <th
+                          <TableHead
                             key={heading}
                             className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                           >
-                            {heading}
-                          </th>
+                            {t(heading)}
+                          </TableHead>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {movements.map((movement) => (
-                        <tr
+                        <TableRow
                           key={movement.id}
                           className="border-t border-[var(--border)] transition-colors hover:bg-[var(--muted)]/50"
                         >
-                          <td className="px-4 py-4">
+                          <TableCell className="px-4 py-4">
                             <StatusBadge
                               tone={
                                 movement.referenceType === "MANUAL_REVERSAL"
@@ -957,15 +1022,15 @@ export function InventoryWorkspace({
                                     : "neutral"
                               }
                             >
-                              {movement.type.replaceAll("_", " ")}
+                              {t(movement.type)}
                             </StatusBadge>
                             {movement.referenceType === "MANUAL_REVERSAL" ? (
                               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                                Reversal entry
+                                {t("Reversal entry")}
                               </p>
                             ) : null}
-                          </td>
-                          <td className="px-4 py-4">
+                          </TableCell>
+                          <TableCell className="px-4 py-4">
                             <Link
                               href={`/app/inventory/movements/${movement.id}`}
                               className="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]"
@@ -974,29 +1039,31 @@ export function InventoryWorkspace({
                                 movement.inventoryItemId}
                             </Link>
                             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                              {movement.InventoryItem?.code ?? "No code"}
+                              {movement.InventoryItem?.code ?? t("No code")}
                             </p>
-                          </td>
-                          <td className="px-4 py-4 text-[var(--muted-foreground)]">
+                          </TableCell>
+                          <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
                             {movement.Warehouse?.name ??
                               movement.warehouseId ??
-                              "No warehouse"}
-                          </td>
-                          <td className="px-4 py-4 font-medium text-[var(--foreground)]">
+                              t("No warehouse")}
+                          </TableCell>
+                          <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
                             {movement.quantity} {movement.unit ?? ""}
-                          </td>
-                          <td className="px-4 py-4 text-[var(--muted-foreground)]">
-                            {new Date(movement.createdAt).toLocaleString()}
-                          </td>
-                          <td className="px-4 py-4">
+                          </TableCell>
+                          <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
+                            {new Date(movement.createdAt).toLocaleString(
+                              getIntlLocale(locale),
+                            )}
+                          </TableCell>
+                          <TableCell className="px-4 py-4">
                             <InventoryMovementReversalAction
                               movement={movement}
                             />
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </section>
               <section className="mt-4 space-y-3 md:hidden">
@@ -1015,10 +1082,12 @@ export function InventoryWorkspace({
                               : "neutral"
                         }
                       >
-                        {movement.type.replaceAll("_", " ")}
+                        {t(movement.type)}
                       </StatusBadge>
                       <span className="text-right text-xs text-[var(--muted-foreground)]">
-                        {new Date(movement.createdAt).toLocaleString()}
+                        {new Date(movement.createdAt).toLocaleString(
+                          getIntlLocale(locale),
+                        )}
                       </span>
                     </div>
                     <p className="mt-3 font-semibold text-[var(--foreground)]">
@@ -1026,22 +1095,26 @@ export function InventoryWorkspace({
                         movement.inventoryItemId}
                     </p>
                     <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                      {movement.InventoryItem?.code ?? "No code"}
+                      {movement.InventoryItem?.code ?? t("No code")}
                     </p>
                     {movement.referenceType === "MANUAL_REVERSAL" ? (
                       <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-                        Reversal entry
+                        {t("Reversal entry")}
                       </p>
                     ) : null}
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
                       <span>
-                        Warehouse:{" "}
-                        {movement.Warehouse?.name ??
-                          movement.warehouseId ??
-                          "No warehouse"}
+                        {t("Warehouse: {warehouse}", {
+                          warehouse:
+                            movement.Warehouse?.name ??
+                            movement.warehouseId ??
+                            t("No warehouse"),
+                        })}
                       </span>
                       <span className="font-medium text-[var(--foreground)]">
-                        Quantity: {movement.quantity} {movement.unit ?? ""}
+                        {t("Quantity: {quantity}", {
+                          quantity: `${movement.quantity} ${movement.unit ?? ""}`,
+                        })}
                       </span>
                     </div>
                     <div className="mt-3 border-t border-border pt-3">
@@ -1050,7 +1123,7 @@ export function InventoryWorkspace({
                         href={`/app/inventory/movements/${movement.id}`}
                         className="ml-auto text-xs font-semibold hover:underline"
                       >
-                        View details
+                        {t("View details")}
                       </Link>
                     </div>
                   </article>
@@ -1060,32 +1133,18 @@ export function InventoryWorkspace({
           )}
           <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
             <span>
-              {historyPagination?.total ?? 0} movements · Page {historyPage} of{" "}
-              {Math.max(historyPagination?.totalPages ?? 1, 1)}
+              {t("Total inventory movements: {count}", {
+                count: historyPagination?.total ?? 0,
+              })}
             </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={historyPage <= 1 || historyQuery.isFetching}
-                onClick={() => setHistoryPage((page) => page - 1)}
-                className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={
-                  historyPage >= (historyPagination?.totalPages ?? 0) ||
-                  historyQuery.isFetching
-                }
-                onClick={() => setHistoryPage((page) => page + 1)}
-                className="rounded-lg border border-[var(--border)] px-3 py-1.5 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination
+              page={historyPage}
+              pageCount={Math.max(historyPagination?.totalPages ?? 1, 1)}
+              onPageChange={setHistoryPage}
+              disabled={historyQuery.isFetching}
+            />
           </div>
-        </section>
+        </Card>
       ) : null}
     </div>
   );

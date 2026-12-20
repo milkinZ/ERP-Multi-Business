@@ -1,4 +1,6 @@
 "use client";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 import React from "react";
 import {
@@ -69,7 +71,7 @@ export function RecipeItemsEditor({
               </div>
               <label className="block text-sm font-medium text-foreground">
                 Quantity
-                <input
+                <Input
                   {...register(`items.${index}.quantity`, {
                     valueAsNumber: true,
                   })}
@@ -89,7 +91,7 @@ export function RecipeItemsEditor({
               </label>
               <label className="block text-sm font-medium text-foreground">
                 Recipe unit
-                <input
+                <Input
                   {...register(`items.${index}.unit`)}
                   maxLength={32}
                   placeholder="Stock unit"
@@ -102,25 +104,25 @@ export function RecipeItemsEditor({
                   </span>
                 ) : null}
               </label>
-              <button
+              <Button
                 type="button"
                 onClick={() => remove(index)}
                 className="h-11 rounded-xl border border-border px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition hover:bg-muted hover:text-foreground"
                 aria-label={`Remove recipe item row ${index + 1}`}
               >
                 Remove
-              </button>
+              </Button>
             </div>
           </div>
         );
       })}
-      <button
+      <Button
         type="button"
         onClick={() => append({ inventoryItemId: "", quantity: 1 })}
         className="rounded-xl border border-dashed border-primary px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary transition hover:bg-primary/10"
       >
         Add recipe item
-      </button>
+      </Button>
       {typeof errors.items?.message === "string" ? (
         <p role="alert" className="text-sm text-destructive">
           {errors.items.message}

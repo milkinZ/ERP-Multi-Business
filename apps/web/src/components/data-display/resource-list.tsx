@@ -8,7 +8,7 @@ import type { InventoryItem } from "@/features/erp/inventory/api/queries"
 import type { Product } from "@/features/erp/products/api/queries"
 import type { SalesOrder } from "@/features/erp/orders/api/queries"
 import { getAllInventoryItems } from "@/features/erp/inventory/api/queries"
-import { getOrders } from "@/features/erp/orders/api/queries"
+import { getOrders, orderKeys } from "@/features/erp/orders/api/queries"
 import { getProducts } from "@/features/erp/products/api/queries"
 
 type Resource = Product | SalesOrder | InventoryItem
@@ -29,14 +29,21 @@ function statusTone(status?: string) {
 
 export function ResourceList({ kind }: { kind: "products" | "orders" | "inventory" }) {
   const token = useAuthStore((state) => state.accessToken)
+  const session = useAuthStore((state) => state.session)
+  const tenantId = session?.tenantId
   const query = useQuery<Resource[]>({
-    queryKey: [kind],
+    queryKey: kind === "orders" && tenantId
+      ? orderKeys.list(tenantId, session?.outletId ?? null, { skip: 0, take: 20 })
+      : [kind, tenantId],
     queryFn: async () => {
       if (kind === "products") return getProducts(token as string)
-      if (kind === "orders") return getOrders(token as string)
+      if (kind === "orders") {
+        const result = await getOrders(token as string, { skip: 0, take: 20 })
+        return result.data
+      }
       return getAllInventoryItems(token as string)
     },
-    enabled: Boolean(token),
+    enabled: Boolean(token && (kind !== "orders" || tenantId)),
   })
 
   if (!token) return <EmptyState title="Authentication required" description="Sign in to load tenant-scoped records." />

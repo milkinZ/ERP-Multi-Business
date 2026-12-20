@@ -1,4 +1,7 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -197,7 +200,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
       >
         Back to users
       </Link>
-      <section className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center">
+      <Card className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Tenant user
@@ -214,17 +217,17 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
             {user.isActive ? "Active" : "Inactive"}
           </StatusBadge>
           {canManage && user.id !== session?.userId ? (
-            <button
+            <Button
               type="button"
               disabled={statusMutation.isPending}
               onClick={() => statusMutation.mutate(!user.isActive)}
               className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground disabled:opacity-50"
             >
               {user.isActive ? "Deactivate account" : "Reactivate account"}
-            </button>
+            </Button>
           ) : null}
         </div>
-      </section>
+      </Card>
 
       {error ? (
         <p
@@ -242,7 +245,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {canManage ? (
-            <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
                   Tenant roles
@@ -272,7 +275,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                         key={role.id}
                         className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm"
                       >
-                        <input
+                        <Input
                           type="checkbox"
                           checked={currentRoleIds.includes(role.id)}
                           onChange={(event) =>
@@ -301,7 +304,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                       </label>
                     ))}
                   </div>
-                  <button
+                  <Button
                     type="button"
                     disabled={
                       !roleOptionsReady ||
@@ -313,14 +316,14 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                     className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                   >
                     {rolesMutation.isPending ? "Saving…" : "Save roles"}
-                  </button>
+                  </Button>
                 </>
               )}
-            </section>
+            </Card>
           ) : null}
 
           {canManageOutlets ? (
-            <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <Card className="space-y-4 rounded-xl border border-border bg-card p-5">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
                   Outlet access
@@ -350,7 +353,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                         key={outlet.id}
                         className="flex items-center gap-3 rounded-xl border border-border p-3 text-sm"
                       >
-                        <input
+                        <Input
                           type="checkbox"
                           checked={currentOutletIds.includes(outlet.id)}
                           onChange={(event) =>
@@ -370,7 +373,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                     ))}
                   </div>
                   <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
-                    <input
+                    <Input
                       type="checkbox"
                       checked={currentTenantWideNotificationAccess}
                       onChange={(event) =>
@@ -391,7 +394,7 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                       </span>
                     </span>
                   </label>
-                  <button
+                  <Button
                     type="button"
                     disabled={
                       !outletOptionsReady ||
@@ -411,10 +414,10 @@ export function UserDetailWorkspace({ userId }: UserDetailWorkspaceProps) {
                     {outletsMutation.isPending
                       ? "Saving…"
                       : "Save outlet access"}
-                  </button>
+                  </Button>
                 </>
               )}
-            </section>
+            </Card>
           ) : null}
         </div>
       )}

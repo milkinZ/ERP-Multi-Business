@@ -1,4 +1,16 @@
 "use client"
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/ui/pagination";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import React, { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -126,7 +138,7 @@ export function AuditLogWorkspace() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
         <SectionHeader
           eyebrow="Tenant governance"
           title="Audit logs"
@@ -143,7 +155,7 @@ export function AuditLogWorkspace() {
         <form onSubmit={applyFilters} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium text-[var(--foreground)]">
             Search
-            <input
+            <Input
               value={filters.search}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -157,7 +169,7 @@ export function AuditLogWorkspace() {
           </label>
           <label className="text-sm font-medium text-[var(--foreground)]">
             Entity
-            <input
+            <Input
               value={filters.entity}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -171,7 +183,7 @@ export function AuditLogWorkspace() {
           </label>
           <label className="text-sm font-medium text-[var(--foreground)]">
             Action
-            <input
+            <Input
               value={filters.action}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -185,7 +197,7 @@ export function AuditLogWorkspace() {
           </label>
           <label className="text-sm font-medium text-[var(--foreground)]">
             User ID
-            <input
+            <Input
               value={filters.userId}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -198,22 +210,22 @@ export function AuditLogWorkspace() {
             />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <button
+            <Button
               type="submit"
               className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               Apply filters
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={resetFilters}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
             >
               Reset
-            </button>
+            </Button>
           </div>
         </form>
-      </section>
+      </Card>
 
       {result.data.length === 0 ? (
         <EmptyState
@@ -221,24 +233,24 @@ export function AuditLogWorkspace() {
           description="No tenant audit records match the current filters."
         />
       ) : (
-        <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+        <Card className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-[var(--muted)] text-[var(--muted-foreground)]">
-                <tr>
+            <Table className="min-w-full text-left text-sm">
+              <TableHeader className="bg-[var(--muted)] text-[var(--muted-foreground)]">
+                <TableRow>
                   {["Timestamp", "Action", "Entity", "Actor", "Outlet", "Details"].map(
                     (heading) => (
-                      <th
+                      <TableHead
                         key={heading}
                         className="whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em]"
                       >
                         {heading}
-                      </th>
+                      </TableHead>
                     ),
                   )}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {result.data.map((record) => (
                   <AuditLogRow
                     key={record.id}
@@ -251,36 +263,19 @@ export function AuditLogWorkspace() {
                     }
                   />
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <div className="flex flex-col gap-3 border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              {pagination.total} records · Page {pagination.page} of{" "}
-              {Math.max(pagination.totalPages, 1)}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1 || listQuery.isFetching}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={
-                  page >= pagination.totalPages || listQuery.isFetching
-                }
-                onClick={() => setPage((current) => current + 1)}
-                className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <span>{pagination.total} records</span>
+            <Pagination
+              page={page}
+              pageCount={Math.max(pagination.totalPages, 1)}
+              onPageChange={setPage}
+              disabled={listQuery.isFetching}
+            />
           </div>
-        </section>
+        </Card>
       )}
 
       {selectedLogId ? (
@@ -309,44 +304,44 @@ function AuditLogRow({
   onToggle: () => void
 }) {
   return (
-    <tr className="border-t border-[var(--border)] align-top hover:bg-[var(--muted)]/40">
-      <td className="whitespace-nowrap px-4 py-4 text-[var(--muted-foreground)]">
+    <TableRow className="border-t border-[var(--border)] align-top hover:bg-[var(--muted)]/40">
+      <TableCell className="whitespace-nowrap px-4 py-4 text-[var(--muted-foreground)]">
         {formatTimestamp(record.createdAt)}
-      </td>
-      <td className="px-4 py-4 font-semibold text-[var(--foreground)]">
+      </TableCell>
+      <TableCell className="px-4 py-4 font-semibold text-[var(--foreground)]">
         {record.action}
-      </td>
-      <td className="px-4 py-4">
+      </TableCell>
+      <TableCell className="px-4 py-4">
         <span className="font-medium text-[var(--foreground)]">
           {record.entity}
         </span>
         <span className="mt-1 block max-w-48 truncate text-xs text-[var(--muted-foreground)]">
           {record.entityId}
         </span>
-      </td>
-      <td className="px-4 py-4 text-[var(--muted-foreground)]">
+      </TableCell>
+      <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
         {record.userId ?? "System"}
-      </td>
-      <td className="px-4 py-4 text-[var(--muted-foreground)]">
+      </TableCell>
+      <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
         {record.outletId ?? "Tenant-wide"}
-      </td>
-      <td className="px-4 py-4">
-        <button
+      </TableCell>
+      <TableCell className="px-4 py-4">
+        <Button
           type="button"
           aria-expanded={selected}
           onClick={onToggle}
           className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
         >
           {selected ? "Hide details" : "View details"}
-        </button>
-      </td>
-    </tr>
+        </Button>
+      </TableCell>
+    </TableRow>
   )
 }
 
 function AuditLogDetails({ record }: { record: AuditLogRecord }) {
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+    <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <SectionHeader
         eyebrow="Audit record"
         title={`${record.action} · ${record.entity}`}
@@ -376,6 +371,6 @@ function AuditLogDetails({ record }: { record: AuditLogRecord }) {
           {JSON.stringify(record.metadata ?? {}, null, 2)}
         </pre>
       </div>
-    </section>
+    </Card>
   )
 }

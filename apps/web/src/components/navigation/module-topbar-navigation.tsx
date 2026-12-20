@@ -69,7 +69,7 @@ export function ModuleTopbarNavigation({
   );
 
   return (
-    <nav aria-label={`${t(label)} ${t("module navigation")}`} className="min-w-0 flex-1">
+    <nav aria-label={`${t(label)} ${t("module navigation")}`} className="block min-w-0 flex-1">
       <div className="hidden h-full min-w-0 lg:flex">
         <div className="flex min-w-0 flex-1 items-center overflow-x-auto px-2">
           <div className="mx-auto flex w-max items-center gap-2">

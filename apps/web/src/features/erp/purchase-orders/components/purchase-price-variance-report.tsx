@@ -1,4 +1,15 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Pagination } from "@/components/ui/pagination";
+import { DateRangePicker } from "@/components/ui/date-picker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import Link from "next/link";
 import React, { useState } from "react";
@@ -78,7 +89,7 @@ export function PurchasePriceVarianceReport() {
 
   const report = query.data;
   return (
-    <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
+    <Card className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <SectionHeader
@@ -95,34 +106,23 @@ export function PurchasePriceVarianceReport() {
         <StatusBadge tone="warning">Not posted to accounting</StatusBadge>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm font-medium text-foreground">
-          Receipt from
-          <input
-            type="date"
-            value={fromDate}
-            max={toDate || undefined}
-            onChange={(event) => {
-              setPage(1);
-              setFromDate(event.target.value);
-            }}
-            className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
-          />
-        </label>
-        <label className="text-sm font-medium text-foreground">
-          Receipt to
-          <input
-            type="date"
-            value={toDate}
-            min={fromDate || undefined}
-            onChange={(event) => {
-              setPage(1);
-              setToDate(event.target.value);
-            }}
-            className="mt-2 h-10 rounded-xl border border-border bg-card px-3"
-          />
-        </label>
-      </div>
+      <DateRangePicker
+        startId="variance-receipt-from"
+        endId="variance-receipt-to"
+        startLabel="Receipt from"
+        endLabel="Receipt to"
+        startValue={fromDate}
+        endValue={toDate}
+        onStartValueChange={(value) => {
+          setPage(1);
+          setFromDate(value);
+        }}
+        onEndValueChange={(value) => {
+          setPage(1);
+          setToDate(value);
+        }}
+        className="max-w-xl"
+      />
       {invalidDateRange ? (
         <p role="alert" className="text-sm text-destructive">
           The start date must not be later than the end date.
@@ -155,9 +155,9 @@ export function PurchasePriceVarianceReport() {
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-muted text-muted-foreground">
-              <tr>
+          <Table className="min-w-full text-left text-sm">
+            <TableHeader className="bg-muted text-muted-foreground">
+              <TableRow>
                 {[
                   "Receipt date",
                   "Purchase order",
@@ -170,58 +170,58 @@ export function PurchasePriceVarianceReport() {
                   "Variance",
                   "Posting",
                 ].map((heading) => (
-                  <th
+                  <TableHead
                     key={heading}
                     className="whitespace-nowrap px-3 py-3 text-xs font-semibold uppercase tracking-wide"
                   >
                     {heading}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {report.data.map((entry) => {
                 const variance = Number(entry.varianceAmount);
                 return (
-                  <tr key={entry.id} className="border-t border-border">
-                    <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
+                  <TableRow key={entry.id} className="border-t border-border">
+                    <TableCell className="whitespace-nowrap px-3 py-3 text-muted-foreground">
                       {new Date(entry.Receipt.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       <Link
                         href={`/app/purchase-orders/${entry.PurchaseOrder.id}`}
                         className="font-semibold text-primary hover:underline"
                       >
                         {entry.PurchaseOrder.poNumber}
                       </Link>
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       {entry.PurchaseOrder.Supplier.name}
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       <span className="font-medium">
                         {entry.InventoryItem.name}
                       </span>
                       <span className="block text-xs text-muted-foreground">
                         {entry.InventoryItem.code}
                       </span>
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       {entry.Warehouse?.name ?? "Unassigned"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-3 py-3">
                       {entry.quantity} {entry.InventoryItem.unit ?? ""}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-3 py-3">
                       {formatCurrency(
                         entry.standardUnitCost,
                         entry.currencyCode,
                       )}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-3 py-3">
                       {formatCurrency(entry.actualUnitCost, entry.currencyCode)}
-                    </td>
-                    <td
+                    </TableCell>
+                    <TableCell
                       className={`whitespace-nowrap px-3 py-3 font-semibold ${
                         variance > 0
                           ? "text-destructive"
@@ -231,44 +231,31 @@ export function PurchasePriceVarianceReport() {
                       }`}
                     >
                       {formatCurrency(entry.varianceAmount, entry.currencyCode)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-3 py-3">
                       <StatusBadge tone="warning">Not posted</StatusBadge>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {report.pagination.total > 0 ? (
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground">
-            {report.pagination.total} receipt lines · Page {page} of{" "}
-            {Math.max(report.pagination.pages, 1)}
+            {report.pagination.total} receipt lines
           </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || query.isFetching}
-              onClick={() => setPage((current) => current - 1)}
-              className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page >= report.pagination.pages || query.isFetching}
-              onClick={() => setPage((current) => current + 1)}
-              className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
+          <Pagination
+            page={page}
+            pageCount={Math.max(report.pagination.pages, 1)}
+            onPageChange={setPage}
+            disabled={query.isFetching}
+          />
         </div>
       ) : null}
-    </section>
+    </Card>
   );
 }
