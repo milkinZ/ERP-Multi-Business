@@ -387,11 +387,12 @@ export function ProductWorkspace() {
                             {formatPrice(product.price)}
                           </TableCell>
                           <TableCell className="px-4 py-4">
-                            <p>{policyLabel}</p>
+                            <div className="flex min-h-11 flex-col items-start justify-center gap-1">
+                              <p className="leading-5">{policyLabel}</p>
                             {product.stockMode === "RECIPE" &&
                               recipeNeedsPublishing ? (
                               <Link
-                                className="mt-1 text-xs font-medium text-success hover:underline"
+                                className="text-xs font-medium leading-5 text-success hover:underline"
                                 href="/app/recipes"
                               >
                                 Publish draft recipe
@@ -399,7 +400,7 @@ export function ProductWorkspace() {
                             ) : product.stockMode === "RECIPE" &&
                               !recipeReady ? (
                               <Link
-                                className="mt-1 text-xs font-medium text-primary hover:underline"
+                                className="text-xs font-medium leading-5 text-primary hover:underline"
                                 href="/app/recipes"
                               >
                                 Configure recipe
@@ -409,6 +410,7 @@ export function ProductWorkspace() {
                                 {ready ? "Ready" : "Stock link invalid"}
                               </StatusBadge>
                             )}
+                            </div>
                           </TableCell>
                           <TableCell className="px-4 py-4">
                             <StatusBadge
@@ -549,22 +551,21 @@ export function ProductWorkspace() {
                       <span>Price: {formatPrice(product.price)}</span>
                       <span>Outlet: {product.outletId ?? "All outlets"}</span>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="text-muted-foreground">
+                    <div className="mt-3 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <span className="leading-5 text-muted-foreground">
                         Stock policy: {policyLabel}
                       </span>
                       {product.stockMode === "RECIPE" &&
                         recipeNeedsPublishing ? (
                         <Link
                           href="/app/recipes"
-                          className="font-medium text-success hover:underline"
+                          className="leading-5 font-medium text-success hover:underline"
                         >
                           Publish draft recipe
                         </Link>
                       ) : product.stockMode === "RECIPE" && !recipeReady ? (
-
                         <Link
-                          className="mt-1 text-xs font-medium text-primary hover:underline"
+                          className="text-xs font-medium leading-5 text-primary hover:underline"
                           href="/app/recipes"
                         >
                           Configure recipe
