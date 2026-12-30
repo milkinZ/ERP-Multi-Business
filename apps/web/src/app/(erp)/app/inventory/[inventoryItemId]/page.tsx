@@ -39,8 +39,12 @@ import {
 import { InventoryStockBalances } from "@/features/erp/inventory/components/inventory-stock-balances";
 import { InventoryValuationSettings } from "@/features/erp/inventory/components/inventory-valuation-settings";
 import { useAuthStore } from "@/stores/auth.store";
+import { usePreferences } from "@/providers/preferences-provider";
+import { getIntlLocale } from "@/lib/i18n";
 
 export default function InventoryDetailPage() {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
   const params = useParams<{ inventoryItemId: string }>();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
@@ -107,8 +111,10 @@ export default function InventoryDetailPage() {
   if (!canRead) {
     return (
       <UnavailableState
-        title="Inventory access is restricted"
-        description="Your current tenant session does not include the inventory.read permission."
+        title={t("Inventory access is restricted")}
+        description={t(
+          "Your current tenant session does not include the inventory.read permission.",
+        )}
       />
     );
   }
@@ -123,12 +129,12 @@ export default function InventoryDetailPage() {
     const cause = itemQuery.isError ? itemQuery.error : historyQuery.error;
     const message =
       cause instanceof ApiError && cause.status === 403
-        ? "Your session is not authorized to view this inventory record."
-        : "The inventory detail API could not be reached.";
+        ? t("Your session is not authorized to view this inventory record.")
+        : t("The inventory detail API could not be reached.");
 
     return (
       <UnavailableState
-        title="Unable to load inventory item"
+        title={t("Unable to load inventory item")}
         description={message}
       />
     );
@@ -138,8 +144,8 @@ export default function InventoryDetailPage() {
   if (!item) {
     return (
       <UnavailableState
-        title="Inventory item not found"
-        description="The API returned no inventory item for this route."
+        title={t("Inventory item not found")}
+        description={t("The API returned no inventory item for this route.")}
       />
     );
   }
@@ -150,27 +156,29 @@ export default function InventoryDetailPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Tenant application / stock"
+        eyebrow={t("Tenant application / stock")}
         title={item.name}
-        description="Inventory identity, stock balances, valuation, and movement history."
+        description={t(
+          "Inventory identity, stock balances, valuation, and movement history.",
+        )}
         actions={
           <>
             <StatusBadge tone={item.isActive ? "success" : "neutral"}>
-              {item.isActive ? "Active" : "Archived"}
+              {item.isActive ? t("Active") : t("Archived")}
             </StatusBadge>
             {canAdjust && item.isActive ? (
               <Link
                 href={`/app/inventory/${item.id}/edit`}
-                className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
-                Edit item
+                {t("Edit item")}
               </Link>
             ) : null}
             <Link
               href="/app/inventory"
-              className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
             >
-              Back to inventory
+              {t("Back to inventory")}
             </Link>
           </>
         }
@@ -178,24 +186,24 @@ export default function InventoryDetailPage() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <MetricCard
-          title="Item type"
-          value={item.type}
-          detail="Inventory classification"
+          title={t("Item type")}
+          value={t(item.type)}
+          detail={t("Inventory classification")}
           tone="info"
         />
         <MetricCard
-          title="Stock unit"
-          value={item.unit ?? "Not set"}
-          detail="Unit used for stock tracking"
+          title={t("Stock unit")}
+          value={item.unit ?? t("Not set")}
+          detail={t("Unit used for stock tracking")}
           tone="neutral"
         />
         <MetricCard
-          title="Catalog status"
-          value={item.isActive ? "Active" : "Archived"}
+          title={t("Catalog status")}
+          value={item.isActive ? t("Active") : t("Archived")}
           detail={
             item.isActive
-              ? "Available for new inventory operations."
-              : "Historical stock and movement records are retained."
+              ? t("Available for new inventory operations.")
+              : t("Historical stock and movement records are retained.")
           }
           tone={item.isActive ? "success" : "neutral"}
         />
@@ -205,11 +213,14 @@ export default function InventoryDetailPage() {
       <InventoryValuationSettings inventoryItemId={item.id} />
 
       <Card className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-        <SectionHeader eyebrow="Item information" title="Catalog Record" />
+        <SectionHeader
+          eyebrow={t("Item information")}
+          title={t("Catalog Record")}
+        />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <dt className="text-xs font-medium text-[var(--muted-foreground)]">
-              Code
+              {t("Code")}
             </dt>
             <dd className="mt-1 break-words text-sm font-semibold text-[var(--foreground)]">
               {item.code}
@@ -217,7 +228,7 @@ export default function InventoryDetailPage() {
           </div>
           <div>
             <dt className="text-xs font-medium text-[var(--muted-foreground)]">
-              Item ID
+              {t("Item ID")}
             </dt>
             <dd className="mt-1 break-all text-sm font-medium text-[var(--foreground)]">
               {item.id}
@@ -225,10 +236,10 @@ export default function InventoryDetailPage() {
           </div>
           <div>
             <dt className="text-xs font-medium text-[var(--muted-foreground)]">
-              Created
+              {t("Created")}
             </dt>
             <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
-              {new Intl.DateTimeFormat("id-ID", {
+              {new Intl.DateTimeFormat(intlLocale, {
                 dateStyle: "medium",
                 timeStyle: "short",
               }).format(new Date(item.createdAt))}
@@ -236,7 +247,7 @@ export default function InventoryDetailPage() {
           </div>
           <div>
             <dt className="text-xs font-medium text-[var(--muted-foreground)]">
-              Tenant
+              {t("Tenant")}
             </dt>
             <dd className="mt-1 break-all text-sm font-medium text-[var(--foreground)]">
               {item.tenantId}
@@ -245,10 +256,10 @@ export default function InventoryDetailPage() {
         </dl>
         <div className="mt-6 border-t border-[var(--border)] pt-5">
           <h3 className="text-xs font-medium text-[var(--muted-foreground)]">
-            Description
+            {t("Description")}
           </h3>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--foreground)]">
-            {item.description?.trim() || "No description has been added."}
+            {item.description?.trim() || t("No description has been added.")}
           </p>
         </div>
       </Card>
@@ -257,10 +268,10 @@ export default function InventoryDetailPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-              Movement history
+              {t("Movement history")}
             </p>
             <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-              Review recorded movements for this inventory item.
+              {t("Review recorded movements for this inventory item.")}
             </p>
           </div>
           <form
@@ -272,29 +283,29 @@ export default function InventoryDetailPage() {
             }}
           >
             <label className="sr-only" htmlFor="item-history-search">
-              Search movement history
+              {t("Search movement history")}
             </label>
             <Input
               id="item-history-search"
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
               maxLength={100}
-              placeholder="Search movement note"
+              placeholder={t("Search movement note…")}
               className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
             />
             <Button
               type="submit"
               className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
-              Search
+              {t("Search")}
             </Button>
           </form>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Sort by
+            {t("Sort by")}
             <Select
-              aria-label="Sort movement history by"
+              aria-label={t("Sort movement history by")}
               value={sortBy}
               onChange={(event) => {
                 setPage(1);
@@ -306,15 +317,15 @@ export default function InventoryDetailPage() {
               }}
               className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
-              <option value="createdAt">Created date</option>
-              <option value="quantity">Quantity</option>
-              <option value="type">Movement type</option>
+              <option value="createdAt">{t("Created date")}</option>
+              <option value="quantity">{t("Quantity")}</option>
+              <option value="type">{t("Movement type")}</option>
             </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Order
+            {t("Order")}
             <Select
-              aria-label="Inventory history sort order"
+              aria-label={t("Inventory history sort order")}
               value={sortOrder}
               onChange={(event) => {
                 setPage(1);
@@ -322,14 +333,14 @@ export default function InventoryDetailPage() {
               }}
               className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
-              <option value="desc">Descending</option>
-              <option value="asc">Ascending</option>
+              <option value="desc">{t("Descending")}</option>
+              <option value="asc">{t("Ascending")}</option>
             </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Movement type
+            {t("Movement type")}
             <Select
-              aria-label="Movement type"
+              aria-label={t("Movement type")}
               value={type}
               onChange={(event) => {
                 setPage(1);
@@ -341,18 +352,18 @@ export default function InventoryDetailPage() {
               }}
               className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
-              <option value="">All movement types</option>
+              <option value="">{t("All movement types")}</option>
               {movementTypes.map((movementType) => (
                 <option key={movementType} value={movementType}>
-                  {movementType}
+                  {t(movementType)}
                 </option>
               ))}
             </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Rows per page
+            {t("Rows per page")}
             <Select
-              aria-label="Movement history rows per page"
+              aria-label={t("Movement history rows per page")}
               value={limit}
               onChange={(event) => {
                 setPage(1);
@@ -373,13 +384,15 @@ export default function InventoryDetailPage() {
             <EmptyState
               title={
                 pagination?.total
-                  ? "No movements on this page"
-                  : "No movement history found"
+                  ? t("No movements on this page")
+                  : t("No movement history found")
               }
               description={
                 search || type
-                  ? "No movements match the selected search and filters."
-                  : "No movement history has been recorded for this inventory item."
+                  ? t("No movements match the selected search and filters.")
+                  : t(
+                      "No movement history has been recorded for this inventory item.",
+                    )
               }
             />
           </div>
@@ -396,7 +409,7 @@ export default function InventoryDetailPage() {
                             key={heading}
                             className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                           >
-                            {heading}
+                            {t(heading)}
                           </TableHead>
                         ),
                       )}
@@ -418,22 +431,22 @@ export default function InventoryDetailPage() {
                                   : "neutral"
                             }
                           >
-                            {movement.type.replaceAll("_", " ")}
+                            {t(movement.type)}
                           </StatusBadge>
                           {movement.referenceType === "MANUAL_REVERSAL" ? (
                             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                              Reversal entry
+                              {t("Reversal entry")}
                             </p>
                           ) : null}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
-                          {movement.note ?? "No note provided"}
+                          {movement.note ?? t("No note provided")}
                         </TableCell>
                         <TableCell className="px-4 py-4 font-medium text-[var(--foreground)]">
                           {movement.quantity} {movement.unit ?? ""}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
-                          {new Date(movement.createdAt).toLocaleString()}
+                          {new Date(movement.createdAt).toLocaleString(intlLocale)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -457,22 +470,22 @@ export default function InventoryDetailPage() {
                             : "neutral"
                       }
                     >
-                      {movement.type.replaceAll("_", " ")}
+                      {t(movement.type)}
                     </StatusBadge>
                     <span className="text-right text-xs text-[var(--muted-foreground)]">
-                      {new Date(movement.createdAt).toLocaleString()}
+                      {new Date(movement.createdAt).toLocaleString(intlLocale)}
                     </span>
                   </div>
                   <p className="mt-3 text-sm text-[var(--muted-foreground)]">
-                    {movement.note ?? "No note provided"}
+                    {movement.note ?? t("No note provided")}
                   </p>
                   {movement.referenceType === "MANUAL_REVERSAL" ? (
                     <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-                      Reversal entry
+                      {t("Reversal entry")}
                     </p>
                   ) : null}
                   <p className="mt-3 text-xs font-medium text-[var(--foreground)]">
-                    Quantity: {movement.quantity} {movement.unit ?? ""}
+                    {t("Quantity")}: {movement.quantity} {movement.unit ?? ""}
                   </p>
                 </article>
               ))}
@@ -481,7 +494,9 @@ export default function InventoryDetailPage() {
         )}
         <div className="mt-4 flex flex-col gap-3 px-4 py-3 text-sm text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between">
           <span>
-            {pagination?.total ?? 0} movements
+            {t("{count} movements", {
+              count: pagination?.total ?? 0,
+            })}
           </span>
           <Pagination page={page} pageCount={Math.max(pagination?.totalPages ?? 1, 1)} onPageChange={setPage} disabled={historyQuery.isFetching} />
         </div>

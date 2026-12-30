@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/alert-dialog";
 
 import React from "react";
 import Link from "next/link";
@@ -32,18 +33,22 @@ import {
   shipWarehouseTransfer,
 } from "@/features/erp/inventory/api/queries";
 import { useAuthStore } from "@/stores/auth.store";
+import { usePreferences } from "@/providers/preferences-provider";
+import { getIntlLocale } from "@/lib/i18n";
 
-function formatDate(value?: string | null) {
-  if (!value) return "Not recorded";
+function formatDate(value: string | null | undefined, locale: string, fallback: string) {
+  if (!value) return fallback;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not recorded";
-  return new Intl.DateTimeFormat("id-ID", {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
 }
 
 export default function WarehouseTransferDetailPage() {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
   const params = useParams<{ transferId: string }>();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
@@ -113,8 +118,8 @@ export default function WarehouseTransferDetailPage() {
   if (!canRead) {
     return (
       <UnavailableState
-        title="Inventory access is restricted"
-        description="Your current tenant session does not include inventory.read."
+        title={t("Inventory access is restricted")}
+        description={t("Your current tenant session does not include inventory.read.")}
       />
     );
   }
@@ -129,11 +134,11 @@ export default function WarehouseTransferDetailPage() {
   if (query.isError) {
     return (
       <UnavailableState
-        title="Unable to load warehouse transfer"
+        title={t("Unable to load warehouse transfer")}
         description={
           query.error instanceof ApiError && query.error.status === 404
-            ? "This transfer was not found in the current tenant."
-            : "The tenant-scoped transfer API could not be reached."
+            ? t("This transfer was not found in the current tenant.")
+            : t("The tenant-scoped transfer API could not be reached.")
         }
       />
     );
@@ -141,8 +146,8 @@ export default function WarehouseTransferDetailPage() {
   if (!query.data) {
     return (
       <UnavailableState
-        title="Warehouse transfer not found"
-        description="The API returned no transfer for this route."
+        title={t("Warehouse transfer not found")}
+        description={t("The API returned no transfer for this route.")}
       />
     );
   }
@@ -151,7 +156,7 @@ export default function WarehouseTransferDetailPage() {
   const activityItems = [
     {
       id: `${transfer.id}-created`,
-      title: "Transfer created",
+      title: t("Transfer created"),
       time: transfer.createdAt,
       status: "complete" as const,
       description: `${transfer.SourceWarehouse.name} → ${transfer.DestinationWarehouse.name}`,
@@ -160,7 +165,7 @@ export default function WarehouseTransferDetailPage() {
       ? [
           {
             id: `${transfer.id}-shipped`,
-            title: "Transfer shipped",
+            title: t("Transfer shipped"),
             time: transfer.shippedAt,
             status: "complete" as const,
           },
@@ -174,7 +179,9 @@ export default function WarehouseTransferDetailPage() {
       )
       .map((receipt) => ({
       id: receipt.id,
-      title: `Receipt recorded${receipt.CreatedBy?.email ? ` by ${receipt.CreatedBy.email}` : ""}`,
+      title: receipt.CreatedBy?.email
+        ? t("Receipt recorded by {email}", { email: receipt.CreatedBy.email })
+        : t("Receipt recorded"),
       time: receipt.createdAt,
       status: "complete" as const,
       description: (
@@ -203,14 +210,12 @@ export default function WarehouseTransferDetailPage() {
     (total, item) => total + item.receivedQuantity,
     0,
   );
-  const mutationError = cancelMutation.error ?? shipMutation.error;
-
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Tenant application / stock / warehouse transfer"
+        eyebrow={t("Tenant application / stock / warehouse transfer")}
         title={`${transfer.SourceWarehouse.name} → ${transfer.DestinationWarehouse.name}`}
-        description="Transfer request, item quantities, and receipt history."
+        description={t("Transfer request, item quantities, and receipt history.")}
         actions={
           <>
             <StatusBadge
@@ -222,26 +227,56 @@ export default function WarehouseTransferDetailPage() {
                     : "info"
               }
             >
-              {transfer.status}
+              {t(transfer.status)}
             </StatusBadge>
             {canAdjust && transfer.status === "PENDING" ? (
               <>
-                <Button
-                  type="button"
-                  disabled={shipMutation.isPending || cancelMutation.isPending}
-                  onClick={() => shipMutation.mutate()}
-                  className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                >
-                  {shipMutation.isPending ? "Shipping..." : "Ship transfer"}
-                </Button>
-                <Button
-                  type="button"
-                  disabled={shipMutation.isPending || cancelMutation.isPending}
-                  onClick={() => cancelMutation.mutate()}
-                  className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
-                >
-                  {cancelMutation.isPending ? "Cancelling..." : "Cancel transfer"}
-                </Button>
+                <ConfirmDialog
+                  trigger={
+                    <Button
+                      type="button"
+                      disabled={shipMutation.isPending || cancelMutation.isPending}
+                      className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                    >
+                      {t("Ship transfer")}
+                    </Button>
+                  }
+                  title={t("Ship this transfer?")}
+                  description={t(
+                    "Shipping deducts the requested quantities from the source warehouse and moves the transfer into transit.",
+                  )}
+                  confirmLabel={t("Ship transfer")}
+                  cancelLabel={t("Keep transfer pending")}
+                  pendingLabel={t("Shipping…")}
+                  confirmVariant="default"
+                  disabled={cancelMutation.isPending}
+                  onConfirm={async () => {
+                    await shipMutation.mutateAsync();
+                  }}
+                />
+                <ConfirmDialog
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={shipMutation.isPending || cancelMutation.isPending}
+                      className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
+                    >
+                      {t("Cancel transfer")}
+                    </Button>
+                  }
+                  title={t("Cancel this transfer?")}
+                  description={t(
+                    "This marks the pending transfer as cancelled. Only pending transfers can be cancelled.",
+                  )}
+                  confirmLabel={t("Cancel transfer")}
+                  cancelLabel={t("Keep transfer")}
+                  pendingLabel={t("Cancelling…")}
+                  disabled={shipMutation.isPending}
+                  onConfirm={async () => {
+                    await cancelMutation.mutateAsync();
+                  }}
+                />
               </>
             ) : null}
             {canAdjust &&
@@ -249,50 +284,52 @@ export default function WarehouseTransferDetailPage() {
               transfer.status === "PARTIALLY_RECEIVED") ? (
               <Link
                 href={`/app/inventory/transfers#transfer-${transfer.id}`}
-                className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
-                Record receipt
+                {t("Record receipt")}
               </Link>
             ) : null}
             <Link
               href="/app/inventory/transfers"
-              className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
             >
-              Back to transfers
+              {t("Back to transfers")}
             </Link>
           </>
         }
       />
-      {mutationError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {mutationError instanceof Error
-            ? mutationError.message
-            : "Unable to update this transfer."}
-        </p>
-      ) : null}
       <section className="grid gap-4 md:grid-cols-3">
         <MetricCard
-          title="Status"
-          value={transfer.status.replaceAll("_", " ")}
-          detail={`Created ${formatDate(transfer.createdAt)}`}
+          title={t("Status")}
+          value={t(transfer.status)}
+          detail={t("Created {date}", {
+            date: formatDate(transfer.createdAt, intlLocale, t("Not recorded")),
+          })}
           tone="info"
         />
         <MetricCard
-          title="Requested quantity"
+          title={t("Requested quantity")}
           value={String(requestedQuantity)}
-          detail={`${transfer.Items.length} inventory item${transfer.Items.length === 1 ? "" : "s"}`}
+          detail={t("{count} inventory items", {
+            count: transfer.Items.length,
+          })}
           tone="neutral"
         />
         <MetricCard
-          title="Received quantity"
+          title={t("Received quantity")}
           value={String(receivedQuantity)}
-          detail={`Shipped ${formatDate(transfer.shippedAt)}`}
+          detail={t("Shipped {date}", {
+            date: formatDate(transfer.shippedAt, intlLocale, t("Not recorded")),
+          })}
           tone="neutral"
         />
       </section>
 
       <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-        <SectionHeader eyebrow="Transfer record" title="Transfer items" />
+        <SectionHeader
+          eyebrow={t("Transfer record")}
+          title={t("Transfer items")}
+        />
         <div className="overflow-x-auto">
           <Table className="min-w-full text-left text-sm">
             <TableHeader className="bg-muted text-muted-foreground">
@@ -303,7 +340,7 @@ export default function WarehouseTransferDetailPage() {
                       key={heading}
                       className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
                     >
-                      {heading}
+                      {t(heading)}
                     </TableHead>
                   ),
                 )}
@@ -329,7 +366,7 @@ export default function WarehouseTransferDetailPage() {
         {transfer.note ? (
           <div className="mt-6 border-t border-[var(--border)] pt-5">
             <h3 className="text-xs font-medium text-[var(--muted-foreground)]">
-              Note
+              {t("Note")}
             </h3>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--foreground)]">
               {transfer.note}
@@ -339,9 +376,13 @@ export default function WarehouseTransferDetailPage() {
       </Card>
 
       <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-        <SectionHeader eyebrow="Append-only history" title="Transfer activity" />
+        <SectionHeader
+          eyebrow={t("Append-only history")}
+          title={t("Transfer activity")}
+        />
         <ActivityTimeline
-          label="Transfer activity"
+          label={t("Transfer activity")}
+          locale={intlLocale}
           items={activityItems}
           className="mt-5"
         />

@@ -3,6 +3,16 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+type PaginationProps = {
+  page: number;
+  onPageChange: (page: number) => void;
+  label?: string;
+  disabled?: boolean;
+} & (
+  | { pageCount: number; hasNextPage?: boolean }
+  | { pageCount?: never; hasNextPage: boolean }
+);
+
 export function Pagination({
   page,
   pageCount,
@@ -10,15 +20,11 @@ export function Pagination({
   label = "Pagination",
   disabled = false,
   hasNextPage,
-}: {
-  page: number;
-  pageCount?: number;
-  onPageChange: (page: number) => void;
-  label?: string;
-  disabled?: boolean;
-  hasNextPage?: boolean;
-}) {
-  if (pageCount !== undefined && pageCount <= 1) return null;
+}: PaginationProps) {
+  const hasMultiplePages =
+    pageCount !== undefined ? pageCount > 1 : page > 1 || hasNextPage;
+
+  if (!hasMultiplePages) return null;
 
   return (
     <nav

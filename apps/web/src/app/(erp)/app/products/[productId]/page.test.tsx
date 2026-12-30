@@ -6,6 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getProduct } from "@/features/erp/products/api/queries";
 import ProductDetailPage from "./page";
 
+vi.mock("@/providers/preferences-provider", () => ({
+  usePreferences: () => ({
+    locale: "en",
+    t: (text: string) => text,
+  }),
+}));
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ productId: "product-1" }),
 }));
@@ -25,7 +32,9 @@ vi.mock("@/stores/auth.store", () => ({
 
 vi.mock("@/features/erp/products/api/queries", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/features/erp/products/api/queries")>();
+    await importOriginal<
+      typeof import("@/features/erp/products/api/queries")
+    >();
   return { ...actual, getProduct: vi.fn() };
 });
 
@@ -78,11 +87,12 @@ describe("Product detail page", () => {
       </QueryClientProvider>,
     );
 
-    expect(
-      await screen.findByRole("heading", { name: "Mocha" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Mocha" })).toBeTruthy();
+    expect(screen.getByText("IDR 42,000")).toBeTruthy();
     expect(screen.getByText("MOCHA-1")).toBeTruthy();
-    expect(screen.getByText("Espresso, chocolate, and steamed milk")).toBeTruthy();
+    expect(
+      screen.getByText("Espresso, chocolate, and steamed milk"),
+    ).toBeTruthy();
     expect(screen.getByText("Cocoa powder")).toBeTruthy();
     expect(screen.getByText("hot drinks")).toBeTruthy();
     expect(screen.getByText("6 minutes")).toBeTruthy();

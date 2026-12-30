@@ -4,13 +4,25 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  getAllInventoryItems,
+  cancelWarehouseTransfer,
+  getInventoryItems,
   getWarehouseTransfers,
+  shipWarehouseTransfer,
 } from "@/features/erp/inventory/api/queries";
 import { WarehouseTransferWorkspace } from "./warehouse-transfer-workspace";
 
 vi.mock("@/providers/preferences-provider", () => ({
-  usePreferences: () => ({ t: (text: string) => text }),
+  usePreferences: () => ({
+    t: (
+      text: string,
+      values?: Record<string, string | number>,
+    ) =>
+      values
+        ? text.replace(/\{(\w+)\}/g, (placeholder, key: string) =>
+            Object.hasOwn(values, key) ? String(values[key]) : placeholder,
+          )
+        : text,
+  }),
 }));
 
 vi.mock("@/stores/auth.store", () => ({
@@ -34,8 +46,10 @@ vi.mock("@/features/erp/inventory/api/queries", async (importOriginal) => {
     >();
   return {
     ...actual,
-    getAllInventoryItems: vi.fn(),
+    cancelWarehouseTransfer: vi.fn(),
+    getInventoryItems: vi.fn(),
     getWarehouseTransfers: vi.fn(),
+    shipWarehouseTransfer: vi.fn(),
   };
 });
 
@@ -68,7 +82,12 @@ describe("WarehouseTransferWorkspace", () => {
       data: [],
       pagination: { total: 0, skip: 0, take: 20, pages: 0 },
     });
-    vi.mocked(getAllInventoryItems).mockResolvedValue([]);
+    vi.mocked(cancelWarehouseTransfer).mockResolvedValue({} as never);
+    vi.mocked(getInventoryItems).mockResolvedValue({
+      data: [],
+      pagination: { page: 1, limit: 100, total: 0, totalPages: 0 },
+    });
+    vi.mocked(shipWarehouseTransfer).mockResolvedValue({} as never);
     const { getWarehouses } =
       await import("@/features/erp/warehouses/api/queries");
     vi.mocked(getWarehouses).mockResolvedValue([]);
@@ -97,6 +116,56 @@ describe("WarehouseTransferWorkspace", () => {
     await waitFor(() =>
       expect(screen.queryByLabelText("Source warehouse")).toBeNull(),
     );
+  });
+
+  it("searches transfer items through the paginated inventory API", async () => {
+    renderWorkspace();
+
+    fireEvent.click(await screen.findByRole("button", { name: "New transfer" }));
+    const itemPicker = await screen.findByRole("combobox", {
+      name: "Inventory item",
+    });
+    await waitFor(() =>
+      expect(getInventoryItems).toHaveBeenCalledWith(
+        "test-token",
+        expect.objectContaining({ page: 1, limit: 100 }),
+      ),
+    );
+
+    fireEvent.change(itemPicker, { target: { value: "flour" } });
+    await waitFor(
+      () =>
+        expect(getInventoryItems).toHaveBeenCalledWith(
+          "test-token",
+          expect.objectContaining({
+            page: 1,
+            limit: 100,
+            search: "flour",
+          }),
+        ),
+      { timeout: 1500 },
+    );
+  });
+
+  it("rejects search text until an inventory item is selected", async () => {
+    renderWorkspace();
+
+    fireEvent.click(await screen.findByRole("button", { name: "New transfer" }));
+    const itemPicker = await screen.findByRole("combobox", {
+      name: "Inventory item",
+    });
+    expect(itemPicker.getAttribute("aria-required")).toBe("true");
+    fireEvent.change(itemPicker, { target: { value: "flour" } });
+
+    const form = itemPicker.closest("form");
+    if (!form) throw new Error("Expected transfer creation form");
+    fireEvent.submit(form);
+
+    expect(
+      await screen.findByText(
+        "Select an inventory item and quantity for every transfer line.",
+      ),
+    ).toBeTruthy();
   });
 
   it("shows transfer routes and quantities in mobile cards", async () => {
@@ -158,5 +227,42 @@ describe("WarehouseTransferWorkspace", () => {
             link.getAttribute("href") === "/app/inventory/transfers/transfer-1",
         ),
     ).toBe(true);
+    expect(
+      screen.getByText(
+        "Search and status filters apply to this page only.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Search transfers"), {
+      target: { value: "not a matching transfer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(
+      await screen.findByText(
+        "No transfers on this page match your search and status filters.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Search transfers"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const shipButton = screen.getAllByRole("button", { name: "Ship" })[0];
+    if (!shipButton) throw new Error("Expected transfer ship action");
+    fireEvent.click(shipButton);
+    expect(
+      await screen.findByText(
+        "Shipping deducts the requested quantities from the source warehouse and moves the transfer into transit.",
+      ),
+    ).toBeTruthy();
+    expect(shipWarehouseTransfer).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ship transfer" }));
+    await waitFor(() =>
+      expect(shipWarehouseTransfer).toHaveBeenCalledWith(
+        "test-token",
+        "transfer-1",
+      ),
+    );
   });
 });

@@ -88,7 +88,6 @@ export default function EditProductPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Tenant application / product catalog / edit"
         title={`Edit ${product.name}`}
         description="Update catalog and Kitchen details. Stock policy remains unchanged to protect inventory and recipe links."
         actions={

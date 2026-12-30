@@ -87,10 +87,12 @@ type TimelineEntry = {
 
 function ActivityTimeline({
   label = "Activity timeline",
+  locale,
   items,
   className,
 }: {
   label?: string;
+  locale?: string;
   items: readonly TimelineEntry[];
   className?: string;
 }) {
@@ -105,7 +107,7 @@ function ActivityTimeline({
         const timestamp = new Date(item.time);
         const formattedTime = Number.isNaN(timestamp.getTime())
           ? item.time
-          : new Intl.DateTimeFormat(undefined, {
+          : new Intl.DateTimeFormat(locale, {
               dateStyle: "medium",
               timeStyle: "short",
             }).format(timestamp);

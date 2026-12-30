@@ -139,6 +139,7 @@ export default function TenantDetailPage() {
                 trigger={
                   <Button
                     type="button"
+                    variant="outline"
                     disabled={!canMutate || lifecycleMutation.isPending}
                     className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground)] hover:bg-[var(--panel-alt)] disabled:opacity-50"
                   >
@@ -158,6 +159,7 @@ export default function TenantDetailPage() {
                 trigger={
                   <Button
                     type="button"
+                    variant="outline"
                     disabled={!canMutate || lifecycleMutation.isPending}
                     className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground)] hover:bg-[var(--panel-alt)] disabled:opacity-50"
                   >
@@ -180,6 +182,7 @@ export default function TenantDetailPage() {
                 trigger={
                   <Button
                     type="button"
+                    variant="outline"
                     disabled={!canMutate || lifecycleMutation.isPending}
                     className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground)] hover:bg-[var(--panel-alt)] disabled:opacity-50"
                   >
@@ -199,6 +202,7 @@ export default function TenantDetailPage() {
                 trigger={
                   <Button
                     type="button"
+                    variant="outline"
                     disabled={!canMutate || lifecycleMutation.isPending}
                     className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground)] hover:bg-[var(--panel-alt)] disabled:opacity-50"
                   >

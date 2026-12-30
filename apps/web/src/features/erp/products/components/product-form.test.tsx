@@ -79,6 +79,26 @@ describe("ProductForm Kitchen category", () => {
     vi.clearAllMocks();
     authSession.outletId = "outlet-1";
     authSession.permissions = ["kitchen.read"];
+    vi.mocked(getKitchenStations).mockResolvedValue([]);
+  });
+
+  it("focuses a linked validation summary and its invalid field", async () => {
+    renderProductForm();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create product" }));
+
+    const summary = await screen.findByRole("alert", {
+      name: "Review the product details",
+    });
+    expect(document.activeElement).toBe(summary);
+    expect(summary).toHaveTextContent("Review the product details");
+    const nameErrorLink = screen.getByRole("link", {
+      name: "Name: Product name is required",
+    });
+    fireEvent.click(nameErrorLink);
+    const nameInput = document.getElementById("product-name");
+    expect(document.activeElement).toBe(nameInput);
+    expect(nameInput).toHaveAttribute("aria-describedby", "product-name-error");
   });
 
   it("offers unique categories from active stations in the current outlet", async () => {
@@ -108,19 +128,30 @@ describe("ProductForm Kitchen category", () => {
 
     renderProductForm();
 
-    const categorySelect = screen.getByLabelText(/Kitchen category/);
+    const categorySelect = screen.getByRole("combobox", {
+      name: "Kitchen category",
+    });
+    await waitFor(() => expect(categorySelect).not.toBeDisabled());
+    fireEvent.click(categorySelect);
+    const categoryOptions = within(
+      screen.getByRole("listbox", {
+        name: "Kitchen category options",
+      }),
+    );
     await waitFor(() =>
       expect(
-        within(categorySelect).getByRole("option", { name: "Hot Food" }),
+        categoryOptions.getByRole("option", { name: "Hot Food" }),
       ).toBeTruthy(),
     );
 
     expect(
-      within(categorySelect).queryByRole("option", { name: "hot food" }),
+      categoryOptions.queryByRole("option", { name: "hot food" }),
     ).toBeNull();
     expect(
-      within(categorySelect).queryByRole("option", { name: "Archived" }),
+      categoryOptions.queryByRole("option", { name: "Archived" }),
     ).toBeNull();
+    fireEvent.click(categoryOptions.getByRole("option", { name: "Hot Food" }));
+    expect(categorySelect).toHaveTextContent("Hot Food");
     expect(getKitchenStations).toHaveBeenCalledWith("test-token", "outlet-1");
   });
 
@@ -169,7 +200,12 @@ describe("ProductForm Kitchen category", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByRole("option", { name: "Hot Food" });
+    const categorySelect = screen.getByRole("combobox", {
+      name: "Kitchen category",
+    });
+    await waitFor(() => expect(categorySelect).not.toBeDisabled());
+    fireEvent.click(categorySelect);
+    fireEvent.click(await screen.findByRole("option", { name: "Hot Food" }));
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Updated dish" },
     });
@@ -217,10 +253,10 @@ describe("ProductForm Kitchen category", () => {
 
     renderProductForm();
 
-    await screen.findByRole("option", { name: "Downtown" });
-    fireEvent.change(await screen.findByLabelText(/Outlet scope/), {
-      target: { value: "outlet-2" },
-    });
+    const outletSelect = screen.getByRole("combobox", { name: "Outlet scope" });
+    await waitFor(() => expect(outletSelect).not.toBeDisabled());
+    fireEvent.click(outletSelect);
+    fireEvent.click(await screen.findByRole("option", { name: "Downtown" }));
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Coffee" },
     });
@@ -229,10 +265,10 @@ describe("ProductForm Kitchen category", () => {
     });
     expect(screen.getByLabelText("Name")).toHaveProperty("value", "Coffee");
     expect(screen.getByLabelText(/Price/)).toHaveProperty("value", "250");
-    expect(screen.getByLabelText(/Outlet scope/)).toHaveProperty(
-      "value",
-      "outlet-2",
-    );
+    expect(outletSelect).toHaveTextContent("Downtown");
+    expect(
+      document.querySelector<HTMLSelectElement>('select[name="outletId"]'),
+    ).toHaveValue("outlet-2");
     fireEvent.click(screen.getByRole("button", { name: "Create product" }));
 
     await waitFor(() =>
@@ -291,10 +327,12 @@ describe("ProductForm Kitchen category", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByRole("option", { name: "Downtown" });
-    fireEvent.change(await screen.findByLabelText(/Outlet scope/), {
-      target: { value: "" },
-    });
+    const outletSelect = screen.getByRole("combobox", { name: "Outlet scope" });
+    await waitFor(() => expect(outletSelect).not.toBeDisabled());
+    fireEvent.click(outletSelect);
+    fireEvent.click(
+      await screen.findByRole("option", { name: "All outlets (tenant-wide)" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>

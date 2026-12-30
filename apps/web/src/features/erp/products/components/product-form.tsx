@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +30,29 @@ import {
   type ProductFormValues,
 } from "@/features/erp/products/schemas/product.schema";
 
+const productFormFields = [
+  { name: "name", label: "Name", id: "product-name" },
+  { name: "sku", label: "SKU", id: "product-sku" },
+  { name: "outletId", label: "Outlet scope", id: "product-outlet" },
+  { name: "stockMode", label: "Stock policy", id: "product-stock-mode" },
+  {
+    name: "inventoryUnit",
+    label: "Inventory unit",
+    id: "product-inventory-unit",
+  },
+  { name: "price", label: "Price", id: "product-price" },
+  {
+    name: "kitchenCategory",
+    label: "Kitchen category",
+    id: "product-kitchen-category",
+  },
+  {
+    name: "kitchenPrepTimeMinutes",
+    label: "Preparation target",
+    id: "product-prep-time",
+  },
+] as const;
+
 export function ProductForm({
   onCreated,
   defaultStockMode,
@@ -49,6 +72,8 @@ export function ProductForm({
   const canReadOutlets = hasPermission(session, "outlet.read");
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showErrorSummary, setShowErrorSummary] = useState(false);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
   const kitchenCategoriesQuery = useQuery({
     queryKey: tenantId
       ? kitchenKeys.stations(tenantId, outletId ?? undefined)
@@ -90,6 +115,7 @@ export function ProductForm({
     formState: { errors },
   } = useForm<ProductFormInput, unknown, ProductFormValues>({
     resolver: zodResolver(productSchema),
+    shouldFocusError: false,
     defaultValues: {
       name: product?.name ?? "",
       description: product?.description ?? "",
@@ -104,6 +130,16 @@ export function ProductForm({
   });
   const stockMode = watch("stockMode");
   const supportsRecipes = businessType === "CAFE";
+  const invalidFields = productFormFields.flatMap(({ name, label, id }) => {
+    const message = errors[name]?.message;
+    return typeof message === "string" ? [{ name, label, id, message }] : [];
+  });
+
+  useEffect(() => {
+    if (showErrorSummary && invalidFields.length > 0) {
+      errorSummaryRef.current?.focus();
+    }
+  }, [showErrorSummary, invalidFields.length]);
 
   const mutation = useMutation({
     mutationFn: (values: ProductFormValues) => {
@@ -151,6 +187,7 @@ export function ProductForm({
       await queryClient.invalidateQueries({ queryKey: ["erp-dashboard"] });
       reset();
       setServerError(null);
+      setShowErrorSummary(false);
       onCreated();
     },
     onError: (cause) => {
@@ -174,19 +211,59 @@ export function ProductForm({
 
   return (
     <form
-      onSubmit={handleSubmit((values) => mutation.mutate(values))}
+      onSubmit={handleSubmit(
+        (values) => mutation.mutate(values),
+        () => setShowErrorSummary(true),
+      )}
       className="space-y-4"
       noValidate
     >
+      {showErrorSummary && invalidFields.length > 0 ? (
+        <div
+          ref={errorSummaryRef}
+          role="alert"
+          tabIndex={-1}
+          aria-labelledby="product-form-error-title"
+          className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4 text-sm text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        >
+          <h2
+            id="product-form-error-title"
+            className="font-semibold text-[var(--danger)]"
+          >
+            Review the product details
+          </h2>
+          <ul className="mt-2 list-inside list-disc space-y-1">
+            {invalidFields.map(({ name, label, id, message }) => (
+              <li key={name}>
+                <a
+                  href={`#${id}`}
+                  className="underline underline-offset-2"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById(id)?.focus();
+                  }}
+                >
+                  {label}: {message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <label className="block text-sm font-medium text-[var(--foreground)]">
         Name
         <Input
+          id="product-name"
           {...register("name")}
           aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? "product-name-error" : undefined}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
         />
         {errors.name && (
-          <span className="mt-1 block text-xs text-[var(--danger)]">
+          <span
+            id="product-name-error"
+            className="mt-1 block text-xs text-[var(--danger)]"
+          >
             {errors.name.message}
           </span>
         )}
@@ -197,12 +274,17 @@ export function ProductForm({
           (optional)
         </span>
         <Input
+          id="product-sku"
           {...register("sku")}
           aria-invalid={Boolean(errors.sku)}
+          aria-describedby={errors.sku ? "product-sku-error" : undefined}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
         />
         {errors.sku && (
-          <span className="mt-1 block text-xs text-[var(--danger)]">
+          <span
+            id="product-sku-error"
+            className="mt-1 block text-xs text-[var(--danger)]"
+          >
             {errors.sku.message}
           </span>
         )}
@@ -212,6 +294,8 @@ export function ProductForm({
         {canReadOutlets ? (
           <>
             <Select
+              id="product-outlet"
+              aria-label="Outlet scope"
               {...register("outletId")}
               disabled={
                 Boolean(outletId) ||
@@ -247,7 +331,7 @@ export function ProductForm({
             ) : null}
             {outletsQuery.isPending ? (
               <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
-                Loading active outlets...
+                Loading active outlets…
               </span>
             ) : null}
           </>
@@ -278,13 +362,16 @@ export function ProductForm({
             : stockMode === "INVENTORY_ITEM"
               ? "Finished goods"
               : "Untracked"}
-          . Stock policy cannot be changed after creation to preserve its inventory or recipe links.
+          . Stock policy cannot be changed after creation to preserve its
+          inventory or recipe links.
         </p>
       ) : (
         <>
           <label className="block text-sm font-medium text-[var(--foreground)]">
             Stock policy
             <Select
+              id="product-stock-mode"
+              aria-label="Stock policy"
               {...register("stockMode")}
               className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
             >
@@ -310,14 +397,23 @@ export function ProductForm({
             <label className="block text-sm font-medium text-[var(--foreground)]">
               Inventory unit
               <Input
+                id="product-inventory-unit"
                 {...register("inventoryUnit")}
                 maxLength={32}
                 placeholder="PCS"
                 aria-invalid={Boolean(errors.inventoryUnit)}
+                aria-describedby={
+                  errors.inventoryUnit
+                    ? "product-inventory-unit-error"
+                    : undefined
+                }
                 className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
               />
               {errors.inventoryUnit && (
-                <span className="mt-1 block text-xs text-[var(--danger)]">
+                <span
+                  id="product-inventory-unit-error"
+                  className="mt-1 block text-xs text-[var(--danger)]"
+                >
                   {errors.inventoryUnit.message}
                 </span>
               )}
@@ -328,18 +424,23 @@ export function ProductForm({
       <label className="block text-sm font-medium text-[var(--foreground)]">
         Price
         <Input
+          id="product-price"
           {...register("price", { valueAsNumber: true })}
           type="number"
           min="0"
           step="1"
           aria-invalid={Boolean(errors.price)}
+          aria-describedby={errors.price ? "product-price-error" : undefined}
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
         />
         <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
           Submitted as the backend integer price value.
         </span>
         {errors.price && (
-          <span className="mt-1 block text-xs text-[var(--danger)]">
+          <span
+            id="product-price-error"
+            className="mt-1 block text-xs text-[var(--danger)]"
+          >
             {errors.price.message}
           </span>
         )}
@@ -350,8 +451,15 @@ export function ProductForm({
           (optional)
         </span>
         <Select
+          id="product-kitchen-category"
+          aria-label="Kitchen category"
           {...register("kitchenCategory")}
           aria-invalid={Boolean(errors.kitchenCategory)}
+          aria-describedby={
+            errors.kitchenCategory
+              ? "product-kitchen-category-error"
+              : undefined
+          }
           disabled={
             !canReadKitchen ||
             kitchenCategoriesQuery.isPending ||
@@ -379,7 +487,7 @@ export function ProductForm({
         </Select>
         {kitchenCategoriesQuery.isPending && canReadKitchen ? (
           <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
-            Loading Kitchen categories...
+            Loading Kitchen categories…
           </span>
         ) : null}
         {!canReadKitchen ? (
@@ -412,7 +520,10 @@ export function ProductForm({
           </span>
         ) : null}
         {errors.kitchenCategory && (
-          <span className="mt-1 block text-xs text-[var(--danger)]">
+          <span
+            id="product-kitchen-category-error"
+            className="mt-1 block text-xs text-[var(--danger)]"
+          >
             {errors.kitchenCategory.message}
           </span>
         )}
@@ -423,6 +534,7 @@ export function ProductForm({
           (optional)
         </span>
         <Input
+          id="product-prep-time"
           {...register("kitchenPrepTimeMinutes", {
             setValueAs: (value) => (value === "" ? undefined : Number(value)),
           })}
@@ -430,13 +542,22 @@ export function ProductForm({
           min="1"
           max="1440"
           step="1"
+          aria-invalid={Boolean(errors.kitchenPrepTimeMinutes)}
+          aria-describedby={
+            errors.kitchenPrepTimeMinutes
+              ? "product-prep-time-error"
+              : undefined
+          }
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--ring)]"
         />
         <span className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">
           Used for the per-item timer and station SLA.
         </span>
         {errors.kitchenPrepTimeMinutes && (
-          <span className="mt-1 block text-xs text-[var(--danger)]">
+          <span
+            id="product-prep-time-error"
+            className="mt-1 block text-xs text-[var(--danger)]"
+          >
             {errors.kitchenPrepTimeMinutes.message}
           </span>
         )}
@@ -468,8 +589,8 @@ export function ProductForm({
       >
         {mutation.isPending
           ? product
-            ? "Saving product..."
-            : "Creating product..."
+            ? "Saving product…"
+            : "Creating product…"
           : product
             ? "Save changes"
             : "Create product"}

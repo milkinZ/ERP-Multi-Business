@@ -215,6 +215,7 @@ export default function SupplierDetailPage() {
             {canUpdate ? (
               <Button
                 type="button"
+                variant="outline"
                 disabled={statusMutation.isPending}
                 onClick={() => statusMutation.mutate(!supplier.isActive)}
                 className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
@@ -225,6 +226,7 @@ export default function SupplierDetailPage() {
             {canDelete ? (
               <Button
                 type="button"
+                variant="destructive"
                 onClick={confirmDelete}
                 disabled={deleteMutation.isPending}
                 className="rounded-xl hover:cursor-pointer border border-[var(--danger)] px-4 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--muted)] disabled:opacity-50"

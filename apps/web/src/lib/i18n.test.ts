@@ -43,4 +43,13 @@ describe("translateText", () => {
     expect(getIntlLocale("id")).toBe("id-ID");
     expect(getIntlLocale("en")).toBe("en-US");
   });
+
+  it("translates inventory copy and interpolates localized values", () => {
+    expect(
+      translateText("Search and status filters apply to this page only.", "id"),
+    ).toBe("Pencarian dan filter status hanya berlaku untuk halaman ini.");
+    expect(
+      translateText("Before: {quantity}", "id", { quantity: "1.234,5" }),
+    ).toBe("Sebelum: 1.234,5");
+  });
 });

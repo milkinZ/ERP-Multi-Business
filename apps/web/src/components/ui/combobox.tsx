@@ -4,6 +4,10 @@ import * as React from "react";
 import { ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  dropdownMenuClassName,
+  dropdownOptionClassName,
+} from "@/components/ui/dropdown-classes";
 import { Input } from "@/components/ui/input";
 
 export type ComboboxOption = {
@@ -14,10 +18,15 @@ export type ComboboxOption = {
 
 export function Combobox({
   label,
+  id,
+  name,
   placeholder,
   items,
   value,
   onChange,
+  onSearchChange,
+  selectedItem,
+  required = false,
   disabled = false,
   ariaInvalid = false,
   errorMessageId,
@@ -26,10 +35,15 @@ export function Combobox({
   emptyMessage,
 }: {
   label: string;
+  id?: string;
+  name?: string;
   placeholder: string;
   items: ComboboxOption[];
   value: string;
   onChange: (value: string) => void;
+  onSearchChange?: (search: string) => void;
+  selectedItem?: ComboboxOption;
+  required?: boolean;
   disabled?: boolean;
   ariaInvalid?: boolean;
   errorMessageId?: string;
@@ -37,16 +51,29 @@ export function Combobox({
   hideOptionsLabel?: string;
   emptyMessage?: React.ReactNode;
 }) {
-  const inputId = React.useId();
+  const generatedInputId = React.useId();
+  const inputId = id ?? generatedInputId;
   const listboxId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const [activeIndex, setActiveIndex] = React.useState(0);
-  const selectedItem = items.find((item) => item.id === value);
-  const selectedLabel = selectedItem
-    ? `${selectedItem.label}${selectedItem.description ? ` (${selectedItem.description})` : ""}`
+  const [lastSelectedItem, setLastSelectedItem] =
+    React.useState<ComboboxOption>();
+  const selectedOption =
+    items.find((item) => item.id === value) ??
+    (selectedItem?.id === value
+      ? selectedItem
+      : lastSelectedItem?.id === value
+        ? lastSelectedItem
+        : undefined);
+  const selectedLabel = selectedOption
+    ? `${selectedOption.label}${selectedOption.description ? ` (${selectedOption.description})` : ""}`
     : "";
+  const updateSearch = (nextSearch: string) => {
+    setSearch(nextSearch);
+    onSearchChange?.(nextSearch);
+  };
   const matchingItems = React.useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("en-US");
     return items.filter((item) =>
@@ -61,7 +88,7 @@ export function Combobox({
       : matchingItems;
 
   const openList = () => {
-    setSearch("");
+    updateSearch("");
     setActiveIndex(
       value
         ? Math.max(1, matchingItems.findIndex((item) => item.id === value) + 1)
@@ -71,8 +98,9 @@ export function Combobox({
   };
 
   const selectItem = (item: ComboboxOption) => {
+    setLastSelectedItem(item);
     onChange(item.id);
-    setSearch("");
+    updateSearch("");
     setIsOpen(false);
   };
 
@@ -105,7 +133,7 @@ export function Combobox({
       selectItem(filteredItems[activeIndex]);
     } else if (event.key === "Escape" && isOpen) {
       event.preventDefault();
-      setSearch("");
+      updateSearch("");
       setIsOpen(false);
     }
   };
@@ -115,7 +143,9 @@ export function Combobox({
       <Input
         ref={inputRef}
         id={inputId}
+        name={name}
         type="text"
+        aria-required={required}
         role="combobox"
         aria-label={label}
         aria-autocomplete="list"
@@ -135,18 +165,18 @@ export function Combobox({
           if (!isOpen) openList();
         }}
         onChange={(event) => {
-          setSearch(event.target.value);
+          updateSearch(event.target.value);
           setActiveIndex(0);
           setIsOpen(true);
         }}
         onKeyDown={handleKeyDown}
         onBlur={() => {
-          setSearch("");
+          updateSearch("");
           setIsOpen(false);
         }}
         placeholder={placeholder}
         disabled={disabled}
-        className="h-10 w-full rounded-xl border border-border bg-card py-2 pl-3 pr-10 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring disabled:opacity-70"
+        className="h-11 w-full rounded-xl border border-border bg-card py-2 pl-3 pr-12 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring disabled:opacity-70"
       />
       <Button
         type="button"
@@ -163,14 +193,14 @@ export function Combobox({
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
           if (isOpen) {
-            setSearch("");
+            updateSearch("");
             setIsOpen(false);
           } else {
             inputRef.current?.focus();
             openList();
           }
         }}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-xl text-muted-foreground hover:text-foreground disabled:opacity-70"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted-foreground hover:text-foreground disabled:opacity-70"
       >
         <ChevronDown
           aria-hidden="true"
@@ -185,7 +215,7 @@ export function Combobox({
           id={listboxId}
           role="listbox"
           aria-label={`${label} options`}
-          className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-[var(--shadow-menu)]"
+          className={dropdownMenuClassName}
         >
           {filteredItems.length ? (
             filteredItems.map((item, index) => (
@@ -196,7 +226,7 @@ export function Combobox({
                 aria-selected={item.id === value}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => selectItem(item)}
-                className={`min-h-11 cursor-pointer rounded-lg px-3 py-2 text-sm ${
+                className={`min-h-11 ${dropdownOptionClassName} ${
                   index === activeIndex
                     ? "bg-muted text-foreground"
                     : "text-foreground hover:bg-muted"

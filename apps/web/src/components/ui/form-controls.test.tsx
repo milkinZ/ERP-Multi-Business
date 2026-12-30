@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SearchInput } from "@/components/ui/search-input";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
 vi.mock("@/providers/preferences-provider", () => ({
@@ -64,6 +65,89 @@ describe("shared form controls", () => {
       screen.getByRole("radiogroup", { name: "Report format" }),
     ).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Summary" })).toBeTruthy();
+  });
+
+  it("keeps select options keyboard-accessible and selectable", () => {
+    const onChange = vi.fn(
+      (event: React.ChangeEvent<HTMLSelectElement>) => event.currentTarget.value,
+    );
+    render(
+      <Select
+        aria-label="Report status"
+        defaultValue="draft"
+        onChange={onChange}
+        className="mt-1 block h-11 w-full min-w-0 rounded-xl px-3"
+      >
+        <option value="draft">Draft</option>
+        <option value="published">Published</option>
+      </Select>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Report status" });
+    expect(select).toHaveTextContent("Draft");
+    expect(select).toHaveClass(
+      "flex",
+      "flex-row",
+      "justify-between",
+      "h-11",
+      "rounded-xl",
+    );
+    expect(select).not.toHaveClass("block");
+
+    fireEvent.click(select);
+    expect(screen.getByRole("listbox")).toHaveClass("rounded-xl");
+    fireEvent.click(screen.getByRole("option", { name: "Published" }));
+
+    expect(select).toHaveTextContent("Published");
+    expect(onChange).toHaveReturnedWith("published");
+  });
+
+  it("opens and changes a select with the keyboard", () => {
+    render(
+      <Select aria-label="Report status" defaultValue="draft">
+        <option value="draft">Draft</option>
+        <option value="published">Published</option>
+      </Select>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Report status" });
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    expect(select).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    fireEvent.keyDown(select, { key: "Enter" });
+
+    expect(select).toHaveTextContent("Published");
+    expect(select).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("supports the custom dropdown for multiple select values", () => {
+    const onChange = vi.fn(
+      (event: React.ChangeEvent<HTMLSelectElement>) =>
+        Array.from(event.currentTarget.selectedOptions, (option) => option.value),
+    );
+    render(
+      <Select
+        aria-label="Tax rules"
+        defaultValue={["vat"]}
+        multiple
+        onChange={onChange}
+      >
+        <option value="vat">VAT</option>
+        <option value="withholding">Withholding</option>
+      </Select>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Tax rules" });
+    fireEvent.click(select);
+    expect(screen.getByRole("listbox")).toHaveAttribute(
+      "aria-multiselectable",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("option", { name: "Withholding" }));
+
+    expect(select).toHaveTextContent("VAT, Withholding");
+    expect(onChange).toHaveReturnedWith(["vat", "withholding"]);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
 
   it("keeps date range bounds and reports date changes", () => {

@@ -273,6 +273,7 @@ export default function WarehouseDetailPage() {
             {canUpdate ? (
               <Button
                 type="button"
+                variant="outline"
                 disabled={statusMutation.isPending}
                 onClick={() => statusMutation.mutate(!warehouse.isActive)}
                 className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-50"
@@ -283,6 +284,7 @@ export default function WarehouseDetailPage() {
             {canDelete ? (
               <Button
                 type="button"
+                variant="destructive"
                 disabled={removeMutation.isPending}
                 onClick={() => {
                   if (

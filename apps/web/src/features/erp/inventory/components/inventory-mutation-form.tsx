@@ -3,7 +3,7 @@ import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +42,7 @@ export function InventoryMutationForm({
   const canAdjust = hasPermission(session, "inventory.adjust");
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
+  const formId = useId();
   const {
     register,
     handleSubmit,
@@ -116,6 +117,7 @@ export function InventoryMutationForm({
         Operation
         <Select
           {...register("operation")}
+          aria-label="Operation"
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="stock-in">Stock in</option>
@@ -127,6 +129,11 @@ export function InventoryMutationForm({
         Inventory item
         <Select
           {...register("inventoryItemId")}
+          aria-label="Inventory item"
+          aria-invalid={Boolean(errors.inventoryItemId)}
+          aria-describedby={
+            errors.inventoryItemId ? `${formId}-item-error` : undefined
+          }
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="">Select item</option>
@@ -137,7 +144,11 @@ export function InventoryMutationForm({
           ))}
         </Select>
         {errors.inventoryItemId ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id={`${formId}-item-error`}
+            aria-live="polite"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.inventoryItemId.message}
           </span>
         ) : null}
@@ -146,6 +157,11 @@ export function InventoryMutationForm({
         Warehouse
         <Select
           {...register("warehouseId")}
+          aria-label="Warehouse"
+          aria-invalid={Boolean(errors.warehouseId)}
+          aria-describedby={
+            errors.warehouseId ? `${formId}-warehouse-error` : undefined
+          }
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         >
           <option value="">Select warehouse</option>
@@ -156,7 +172,11 @@ export function InventoryMutationForm({
           ))}
         </Select>
         {errors.warehouseId ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id={`${formId}-warehouse-error`}
+            aria-live="polite"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.warehouseId.message}
           </span>
         ) : null}
@@ -167,10 +187,18 @@ export function InventoryMutationForm({
           {...register("quantity", { valueAsNumber: true })}
           type="number"
           step="1"
+          aria-invalid={Boolean(errors.quantity)}
+          aria-describedby={
+            errors.quantity ? `${formId}-quantity-error` : undefined
+          }
           className="mt-2 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
         />
         {errors.quantity ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id={`${formId}-quantity-error`}
+            aria-live="polite"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.quantity.message}
           </span>
         ) : null}
@@ -180,10 +208,16 @@ export function InventoryMutationForm({
         <Textarea
           {...register("note")}
           rows={2}
+          aria-invalid={Boolean(errors.note)}
+          aria-describedby={errors.note ? `${formId}-note-error` : undefined}
           className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-[var(--foreground)]"
         />
         {errors.note ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <span
+            id={`${formId}-note-error`}
+            aria-live="polite"
+            className="mt-1 block text-xs text-destructive"
+          >
             {errors.note.message}
           </span>
         ) : null}

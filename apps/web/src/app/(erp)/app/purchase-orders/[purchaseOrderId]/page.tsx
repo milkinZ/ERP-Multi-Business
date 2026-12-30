@@ -845,6 +845,7 @@ export default function PurchaseOrderDetailPage() {
                     <Button
                       key={nextStatus}
                       type="button"
+                      variant="outline"
                       disabled={statusMutation.isPending}
                       onClick={() => {
                         setMutationError(null);
@@ -862,6 +863,7 @@ export default function PurchaseOrderDetailPage() {
                   {canCancel ? (
                     <Button
                       type="button"
+                      variant="destructive"
                       disabled={cancelMutation.isPending}
                       onClick={() => {
                         const partial = order.PurchaseOrderItem.some(
@@ -909,6 +911,7 @@ export default function PurchaseOrderDetailPage() {
               {!isEditing && canDelete && order.status === "DRAFT" ? (
                 <Button
                   type="button"
+                  variant="destructive"
                   disabled={deleteMutation.isPending}
                   onClick={() => {
                     if (

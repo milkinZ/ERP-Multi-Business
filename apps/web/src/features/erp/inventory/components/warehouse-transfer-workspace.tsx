@@ -2,12 +2,14 @@
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import {
   TableActionButton,
   TableActionLink,
 } from "@/components/data-display/table-actions";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import {
   Table,
   TableBody,
@@ -17,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -31,7 +33,8 @@ import {
 import {
   cancelWarehouseTransfer,
   createWarehouseTransfer,
-  getAllInventoryItems,
+  getInventoryItem,
+  getInventoryItems,
   getWarehouseTransfers,
   inventoryKeys,
   receiveWarehouseTransfer,
@@ -48,6 +51,8 @@ import {
 } from "@/features/erp/warehouses/api/queries";
 import { hasPermission } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/auth.store";
+import { usePreferences } from "@/providers/preferences-provider";
+import { getIntlLocale } from "@/lib/i18n";
 
 type DraftLine = { rowId: string; inventoryItemId: string; quantity: string };
 type PendingCreate = {
@@ -60,6 +65,141 @@ type PendingReceipt = {
   payload: string;
   input: ReceiveWarehouseTransferInput;
 };
+
+const EMPTY_INVENTORY_ITEMS: InventoryItem[] = [];
+
+function InventoryItemPicker({
+  label,
+  placeholder,
+  emptyMessage,
+  loadingMessage,
+  errorMessage,
+  selectedIds,
+  value,
+  disabled,
+  onItemDetails,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  emptyMessage: string;
+  loadingMessage: string;
+  errorMessage: string;
+  selectedIds: string[];
+  value: string;
+  disabled: boolean;
+  onItemDetails: (item: InventoryItem) => void;
+  onChange: (value: string) => void;
+}) {
+  const inputId = React.useId();
+  const token = useAuthStore((state) => state.accessToken);
+  const tenantId = useAuthStore((state) => state.session?.tenantId);
+  const { t } = usePreferences();
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timeout = window.setTimeout(
+      () => setDebouncedSearch(search.trim()),
+      250,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
+  const queryParams = {
+    page: 1,
+    limit: 100,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+  };
+  const itemsQuery = useQuery({
+    queryKey: tenantId
+      ? inventoryKeys.list(tenantId, queryParams)
+      : ["inventory", "unauthenticated", "picker", debouncedSearch],
+    queryFn: () => getInventoryItems(token as string, queryParams),
+    enabled: Boolean(token && tenantId),
+    placeholderData: (previousData) => previousData,
+    staleTime: 30_000,
+  });
+  const results = itemsQuery.data?.data ?? EMPTY_INVENTORY_ITEMS;
+  const currentSelection = results.find((item) => item.id === value);
+  const selectedItemQuery = useQuery({
+    queryKey:
+      tenantId && value
+        ? inventoryKeys.item(tenantId, value)
+        : ["inventory-item", "unselected"],
+    queryFn: () => getInventoryItem(token as string, value),
+    enabled: Boolean(
+      token && tenantId && value && !currentSelection,
+    ),
+    staleTime: 30_000,
+  });
+
+  useEffect(() => {
+    for (const item of results) onItemDetails(item);
+  }, [onItemDetails, results]);
+
+  useEffect(() => {
+    if (selectedItemQuery.data) onItemDetails(selectedItemQuery.data);
+  }, [onItemDetails, selectedItemQuery.data]);
+
+  const availableItems = results.filter(
+    (item) => item.id === value || !selectedIds.includes(item.id),
+  );
+  const options: ComboboxOption[] = availableItems.map((item) => ({
+    id: item.id,
+    label: item.name,
+    description: `${item.code} · ${item.unit ?? t("Unit not set")}`,
+  }));
+  const selectedInventoryItem =
+    currentSelection ??
+    (selectedItemQuery.data?.id === value ? selectedItemQuery.data : undefined);
+  const selectedOption = selectedInventoryItem
+    ? {
+        id: selectedInventoryItem.id,
+        label: selectedInventoryItem.name,
+        description: `${selectedInventoryItem.code} · ${selectedInventoryItem.unit ?? t("Unit not set")}`,
+      }
+    : undefined;
+
+  return (
+    <div className="space-y-1">
+      <label
+        htmlFor={inputId}
+        className="text-sm font-medium text-[var(--foreground)]"
+      >
+        {label}
+      </label>
+      {itemsQuery.isPending ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {loadingMessage}
+        </p>
+      ) : null}
+      {itemsQuery.isError || selectedItemQuery.isError ? (
+        <p role="alert" className="text-xs text-destructive">
+          {errorMessage}
+        </p>
+      ) : null}
+      <Combobox
+        label={label}
+        id={inputId}
+        name={`${inputId}-search`}
+        placeholder={placeholder}
+        items={options}
+        value={value}
+        selectedItem={selectedOption}
+        required
+        onSearchChange={setSearch}
+        onChange={(nextValue) => {
+          onChange(nextValue);
+        }}
+        disabled={disabled || (!itemsQuery.data && itemsQuery.isPending)}
+        emptyMessage={emptyMessage}
+        showOptionsLabel={t("Show inventory item options")}
+        hideOptionsLabel={t("Hide inventory item options")}
+      />
+    </div>
+  );
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -170,6 +310,8 @@ function confirmedRejection(error: unknown) {
 }
 
 export function WarehouseTransferWorkspace() {
+  const { locale, t } = usePreferences();
+  const intlLocale = getIntlLocale(locale);
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
   const tenantId = session?.tenantId;
@@ -179,6 +321,7 @@ export function WarehouseTransferWorkspace() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [transferPage, setTransferPage] = useState(1);
   const [transferPageSize, setTransferPageSize] = useState(10);
+  const [transferSearchDraft, setTransferSearchDraft] = useState("");
   const [transferSearch, setTransferSearch] = useState("");
   const [transferStatus, setTransferStatus] = useState<
     WarehouseTransfer["status"] | ""
@@ -188,6 +331,9 @@ export function WarehouseTransferWorkspace() {
   const [lines, setLines] = useState<DraftLine[]>([
     { rowId: "line-1", inventoryItemId: "", quantity: "" },
   ]);
+  const [selectedItemUnits, setSelectedItemUnits] = useState<
+    Record<string, string | null | undefined>
+  >({});
   const [transferNote, setTransferNote] = useState("");
   const [receiptQuantities, setReceiptQuantities] = useState<
     Record<string, Record<string, string>>
@@ -202,6 +348,12 @@ export function WarehouseTransferWorkspace() {
   const [storageError, setStorageError] = useState<string | null>(null);
   const pendingCreateRef = useRef<PendingCreate | null>(null);
   const pendingReceiptRefs = useRef(new Map<string, PendingReceipt>());
+  const registerSelectedItem = useCallback((item: InventoryItem) => {
+    setSelectedItemUnits((current) => {
+      if (current[item.id] === item.unit) return current;
+      return { ...current, [item.id]: item.unit };
+    });
+  }, []);
 
   const transfersQuery = useQuery({
     queryKey: tenantId
@@ -216,14 +368,6 @@ export function WarehouseTransferWorkspace() {
     enabled: Boolean(token && tenantId && canRead),
     placeholderData: (previousData) => previousData,
     staleTime: 15_000,
-  });
-  const inventoryQuery = useQuery({
-    queryKey: tenantId
-      ? inventoryKeys.all(tenantId)
-      : ["inventory", "unauthenticated"],
-    queryFn: () => getAllInventoryItems(token as string),
-    enabled: Boolean(token && tenantId && canRead && canAdjust && isCreateOpen),
-    staleTime: 30_000,
   });
   const warehousesQuery = useQuery({
     queryKey: tenantId
@@ -420,12 +564,6 @@ export function WarehouseTransferWorkspace() {
       setUnknownResult(false);
       await invalidateTransfers(true);
     },
-    onError: (error) => {
-      setMutationError(
-        error instanceof Error ? error.message : "Unable to ship transfer.",
-      );
-      setUnknownResult(!(error instanceof ApiError) || error.status >= 500);
-    },
   });
 
   const receiptMutation = useMutation({
@@ -505,12 +643,6 @@ export function WarehouseTransferWorkspace() {
       setUnknownResult(false);
       await invalidateTransfers();
     },
-    onError: (error) => {
-      setMutationError(
-        error instanceof Error ? error.message : "Unable to cancel transfer.",
-      );
-      setUnknownResult(!(error instanceof ApiError) || error.status >= 500);
-    },
   });
 
   if (!canRead) {
@@ -535,7 +667,6 @@ export function WarehouseTransferWorkspace() {
 
   const warehouses: Warehouse[] = warehousesQuery.data ?? [];
   const activeWarehouses = warehouses.filter((warehouse) => warehouse.isActive);
-  const inventoryItems: InventoryItem[] = inventoryQuery.data ?? [];
   const transfers = transfersQuery.data?.data ?? [];
   const visibleTransfers = transfers.filter((transfer) => {
     const search = transferSearch.trim().toLowerCase();
@@ -570,12 +701,17 @@ export function WarehouseTransferWorkspace() {
   const submitCreate = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!tenantId || !createStorageKey || storageError) return;
-    const requestedItems = lines
-      .filter((line) => line.inventoryItemId && line.quantity.trim())
-      .map((line) => {
-        const unit = inventoryItems.find(
-          (item) => item.id === line.inventoryItemId,
-        )?.unit;
+    if (
+      lines.some((line) => !line.inventoryItemId || !line.quantity.trim())
+    ) {
+      setMutationError(
+        t("Select an inventory item and quantity for every transfer line."),
+      );
+      setUnknownResult(false);
+      return;
+    }
+    const requestedItems = lines.map((line) => {
+        const unit = selectedItemUnits[line.inventoryItemId];
         return {
           inventoryItemId: line.inventoryItemId,
           quantity: Number(line.quantity),
@@ -787,10 +923,10 @@ export function WarehouseTransferWorkspace() {
       <Card as="div" className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--foreground)]">
-            Warehouse transfer workspace
+            {t("Warehouse transfer workspace")}
           </p>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Manage stock transfers between warehouses.
+            {t("Manage stock transfers between warehouses.")}
           </p>
         </div>
         {canAdjust ? (
@@ -801,10 +937,10 @@ export function WarehouseTransferWorkspace() {
             aria-controls="warehouse-transfer-create"
             className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
           >
-            {isCreateOpen ? "Close form" : "New transfer"}
+            {isCreateOpen ? t("Close form") : t("New transfer")}
           </Button>
         ) : (
-          <StatusBadge tone="neutral">Read only</StatusBadge>
+          <StatusBadge tone="neutral">{t("Read only")}</StatusBadge>
         )}
       </Card>
       {isCreateOpen && canAdjust ? (
@@ -821,14 +957,14 @@ export function WarehouseTransferWorkspace() {
             atomically when shipped; destination stock increases as partial
             receipts are recorded.
           </p>
-          {warehousesQuery.isPending || inventoryQuery.isPending ? (
+          {warehousesQuery.isPending ? (
             <p className="text-sm text-[var(--muted-foreground)]">
               Loading warehouses and inventory items...
             </p>
-          ) : warehousesQuery.isError || inventoryQuery.isError ? (
+          ) : warehousesQuery.isError ? (
             <UnavailableState
               title="Transfer form unavailable"
-              description="Warehouses and inventory items could not be loaded. No transfer was submitted."
+              description={t("Warehouses could not be loaded. No transfer was submitted.")}
             />
           ) : (
             <form onSubmit={submitCreate} className="space-y-4">
@@ -886,45 +1022,32 @@ export function WarehouseTransferWorkspace() {
                     key={line.rowId}
                     className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]"
                   >
-                    <label className="text-sm font-medium">
-                      Inventory item
-                      <Select
-                        required
+                    <div className="space-y-1">
+                      <InventoryItemPicker
+                        label={t("Inventory item")}
+                        placeholder={t("Select item…")}
+                        emptyMessage={t("No matching inventory items")}
+                        loadingMessage={t("Loading inventory items...")}
+                        errorMessage={t("Unable to load inventory items.")}
+                        selectedIds={lines
+                          .filter((entry) => entry.rowId !== line.rowId)
+                          .map((entry) => entry.inventoryItemId)}
                         value={line.inventoryItemId}
                         disabled={
                           pendingCreate || isMutating || Boolean(storageError)
                         }
-                        onChange={(event) =>
+                        onItemDetails={registerSelectedItem}
+                        onChange={(inventoryItemId) =>
                           setLines((current) =>
                             current.map((entry) =>
                               entry.rowId === line.rowId
-                                ? {
-                                    ...entry,
-                                    inventoryItemId: event.target.value,
-                                  }
+                                ? { ...entry, inventoryItemId }
                                 : entry,
                             ),
                           )
                         }
-                        className="mt-1 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 text-[var(--foreground)]"
-                      >
-                        <option value="">Select item</option>
-                        {inventoryItems.map((item) => (
-                          <option
-                            key={item.id}
-                            value={item.id}
-                            disabled={lines.some(
-                              (entry) =>
-                                entry.rowId !== line.rowId &&
-                                entry.inventoryItemId === item.id,
-                            )}
-                          >
-                            {item.name} ({item.code},{" "}
-                            {item.unit ?? "unit not set"})
-                          </option>
-                        ))}
-                      </Select>
-                    </label>
+                      />
+                    </div>
                     <label className="text-sm font-medium">
                       Quantity
                       <Input
@@ -1026,7 +1149,7 @@ export function WarehouseTransferWorkspace() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Transfer catalog
+              {t("Transfer catalog")}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               Review transfer status, quantities, and warehouse routes.
@@ -1037,35 +1160,40 @@ export function WarehouseTransferWorkspace() {
             onSubmit={(event) => {
               event.preventDefault();
               setTransferPage(1);
+              setTransferSearch(transferSearchDraft.trim());
             }}
+            aria-describedby="warehouse-transfer-search-scope"
           >
             <label className="sr-only" htmlFor="warehouse-transfer-search">
-              Search transfers
+              {t("Search transfers")}
             </label>
             <Input
               id="warehouse-transfer-search"
-              value={transferSearch}
+              value={transferSearchDraft}
               maxLength={100}
-              onChange={(event) => {
-                setTransferPage(1);
-                setTransferSearch(event.target.value);
-              }}
-              placeholder="Search warehouse, item, or transfer"
+              onChange={(event) => setTransferSearchDraft(event.target.value)}
+              placeholder={t("Search warehouse, item, or transfer…")}
               className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3 text-sm sm:w-64 sm:flex-none"
             />
             <Button
               type="submit"
               className="h-10 shrink-0 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-primary-foreground"
             >
-              Search
+              {t("Search")}
             </Button>
           </form>
+          <p
+            id="warehouse-transfer-search-scope"
+            className="mt-1 text-xs text-muted-foreground sm:text-right"
+          >
+            {t("Search and status filters apply to this page only.")}
+          </p>
         </div>
         <div className="mt-3 grid gap-3 grid-cols-2">
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Status
+            {t("Status")}
             <Select
-              aria-label="Transfer status"
+              aria-label={t("Transfer status")}
               value={transferStatus}
               onChange={(event) => {
                 setTransferPage(1);
@@ -1083,18 +1211,18 @@ export function WarehouseTransferWorkspace() {
               }}
               className="mt-1 block h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
             >
-              <option value="">All statuses</option>
-              <option value="PENDING">Pending</option>
-              <option value="IN_TRANSIT">In transit</option>
-              <option value="PARTIALLY_RECEIVED">Partially received</option>
-              <option value="RECEIVED">Received</option>
-              <option value="CANCELLED">Cancelled</option>
+              <option value="">{t("All statuses")}</option>
+              <option value="PENDING">{t("PENDING")}</option>
+              <option value="IN_TRANSIT">{t("IN_TRANSIT")}</option>
+              <option value="PARTIALLY_RECEIVED">{t("PARTIALLY_RECEIVED")}</option>
+              <option value="RECEIVED">{t("RECEIVED")}</option>
+              <option value="CANCELLED">{t("CANCELLED")}</option>
             </Select>
           </label>
           <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            Rows per page
+            {t("Rows per page")}
             <Select
-              aria-label="Transfer rows per page"
+              aria-label={t("Transfer rows per page")}
               value={transferPageSize}
               onChange={(event) => {
                 setTransferPage(1);
@@ -1115,13 +1243,13 @@ export function WarehouseTransferWorkspace() {
             <EmptyState
               title={
                 transferSearch || transferStatus
-                  ? "No matching transfers"
-                  : "No warehouse transfers"
+                  ? t("No matching transfers")
+                  : t("No warehouse transfers")
               }
               description={
                 transferSearch || transferStatus
-                  ? "No transfers on this page match your search and status filters."
-                  : "Transfer requests and receipts will appear here after they are created."
+                  ? t("No transfers on this page match your search and status filters.")
+                  : t("Transfer requests and receipts will appear here after they are created.")
               }
             />
           </div>
@@ -1144,7 +1272,7 @@ export function WarehouseTransferWorkspace() {
                           key={heading}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
                         >
-                          {heading}
+                          {t(heading)}
                         </TableHead>
                       ))}
                     </TableRow>
@@ -1184,8 +1312,9 @@ export function WarehouseTransferWorkspace() {
                               </p>
                             </TableCell>
                             <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
-                              {transfer.Items.length} item
-                              {transfer.Items.length === 1 ? "" : "s"}
+                              {t("{count} items", {
+                                count: transfer.Items.length,
+                              })}
                               <p className="mt-1 max-w-xs truncate text-xs">
                                 {transfer.Items.map(
                                   (item) =>
@@ -1199,49 +1328,71 @@ export function WarehouseTransferWorkspace() {
                             </TableCell>
                             <TableCell className="px-4 py-4">
                               <StatusBadge tone={statusTone(transfer.status)}>
-                                {transfer.status.replaceAll("_", " ")}
+                                {t(transfer.status)}
                               </StatusBadge>
                             </TableCell>
                             <TableCell className="px-4 py-4 text-[var(--muted-foreground)]">
-                              {new Date(transfer.createdAt).toLocaleString()}
+                              {new Date(transfer.createdAt).toLocaleString(intlLocale)}
                             </TableCell>
                             <TableCell className="px-4 py-4">
                               <div className="flex flex-wrap gap-3">
                                 <TableActionLink
                                   href={`/app/inventory/transfers/${transfer.id}`}
                                 >
-                                  Details
+                                  {t("Details")}
                                 </TableActionLink>
                                 {canShip ? (
-                                  <TableActionButton
-                                    type="button"
-                                    disabled={
-                                      isMutating || Boolean(storageError)
+                                  <ConfirmDialog
+                                    trigger={
+                                      <TableActionButton
+                                        type="button"
+                                        disabled={
+                                          isMutating || Boolean(storageError)
+                                        }
+                                        className="text-[var(--primary)]"
+                                      >
+                                        {t("Ship")}
+                                      </TableActionButton>
                                     }
-                                    onClick={() =>
-                                      shipMutation.mutate(transfer.id)
-                                    }
-                                    className="text-[var(--primary)]"
-                                  >
-                                    {shipMutation.isPending &&
-                                    shipMutation.variables === transfer.id
-                                      ? "Shipping..."
-                                      : "Ship"}
-                                  </TableActionButton>
+                                    title={t("Ship this transfer?")}
+                                    description={t("Shipping deducts the requested quantities from the source warehouse and moves the transfer into transit.")}
+                                    confirmLabel={t("Ship transfer")}
+                                    cancelLabel={t("Keep transfer pending")}
+                                    pendingLabel={t("Shipping…")}
+                                    confirmVariant="default"
+                                    disabled={isMutating}
+                                    onConfirm={async () => {
+                                      await shipMutation.mutateAsync(
+                                        transfer.id,
+                                      );
+                                    }}
+                                  />
                                 ) : null}
                                 {canAdjust && transfer.status === "PENDING" ? (
-                                  <TableActionButton
-                                    type="button"
-                                    disabled={
-                                      isMutating || Boolean(storageError)
+                                  <ConfirmDialog
+                                    trigger={
+                                      <TableActionButton
+                                        type="button"
+                                        disabled={
+                                          isMutating || Boolean(storageError)
+                                        }
+                                        className="text-[var(--danger)]"
+                                      >
+                                        {t("Cancel")}
+                                      </TableActionButton>
                                     }
-                                    onClick={() =>
-                                      cancelMutation.mutate(transfer.id)
-                                    }
-                                    className="text-[var(--danger)]"
-                                  >
-                                    Cancel
-                                  </TableActionButton>
+                                    title={t("Cancel this transfer?")}
+                                    description={t("This marks the pending transfer as cancelled. Only pending transfers can be cancelled.")}
+                                    confirmLabel={t("Cancel transfer")}
+                                    cancelLabel={t("Keep transfer")}
+                                    pendingLabel={t("Cancelling…")}
+                                    disabled={isMutating}
+                                    onConfirm={async () => {
+                                      await cancelMutation.mutateAsync(
+                                        transfer.id,
+                                      );
+                                    }}
+                                  />
                                 ) : null}
                                 {canReceive ? (
                                   <TableActionLink
@@ -1259,7 +1410,7 @@ export function WarehouseTransferWorkspace() {
                                     }}
                                     className="text-[var(--primary)]"
                                   >
-                                    Receive
+                                    {t("Receive")}
                                   </TableActionLink>
                                 ) : null}
                               </div>
@@ -1318,16 +1469,20 @@ export function WarehouseTransferWorkspace() {
                           </p>
                         </div>
                         <StatusBadge tone={statusTone(transfer.status)}>
-                          {transfer.status.replaceAll("_", " ")}
+                          {t(transfer.status)}
                         </StatusBadge>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
                         <span>
-                          {transfer.Items.length} item
-                          {transfer.Items.length === 1 ? "" : "s"}
+                          {t("{count} items", {
+                            count: transfer.Items.length,
+                          })}
                         </span>
                         <span className="font-medium text-[var(--foreground)]">
-                          Requested / received: {requested} / {received}
+                          {t("Requested / received: {requested} / {received}", {
+                            requested,
+                            received,
+                          })}
                         </span>
                       </div>
                       <p className="mt-2 line-clamp-2 text-xs text-[var(--muted-foreground)]">
@@ -1337,37 +1492,61 @@ export function WarehouseTransferWorkspace() {
                         ).join(", ")}
                       </p>
                       <p className="mt-3 text-xs text-[var(--muted-foreground)]">
-                        Created {new Date(transfer.createdAt).toLocaleString()}
+                        {t("Created {date}", {
+                          date: new Date(transfer.createdAt).toLocaleString(intlLocale),
+                        })}
                       </p>
                     </Link>
                     <div className="mt-3 border-t border-border pt-3 flex flex-wrap gap-3">
                       <TableActionLink
                         href={`/app/inventory/transfers/${transfer.id}`}
                       >
-                        Details
+                        {t("Details")}
                       </TableActionLink>
                       {canShip ? (
-                        <TableActionButton
-                          type="button"
-                          disabled={isMutating || Boolean(storageError)}
-                          onClick={() => shipMutation.mutate(transfer.id)}
-                          className="text-[var(--primary)]"
-                        >
-                          {shipMutation.isPending &&
-                          shipMutation.variables === transfer.id
-                            ? "Shipping..."
-                            : "Ship"}
-                        </TableActionButton>
+                        <ConfirmDialog
+                          trigger={
+                            <TableActionButton
+                              type="button"
+                              disabled={isMutating || Boolean(storageError)}
+                              className="text-[var(--primary)]"
+                            >
+                              {t("Ship")}
+                            </TableActionButton>
+                          }
+                          title={t("Ship this transfer?")}
+                          description={t("Shipping deducts the requested quantities from the source warehouse and moves the transfer into transit.")}
+                          confirmLabel={t("Ship transfer")}
+                          cancelLabel={t("Keep transfer pending")}
+                          pendingLabel={t("Shipping…")}
+                          confirmVariant="default"
+                          disabled={isMutating}
+                          onConfirm={async () => {
+                            await shipMutation.mutateAsync(transfer.id);
+                          }}
+                        />
                       ) : null}
                       {canAdjust && transfer.status === "PENDING" ? (
-                        <TableActionButton
-                          type="button"
-                          disabled={isMutating || Boolean(storageError)}
-                          onClick={() => cancelMutation.mutate(transfer.id)}
-                          className="text-[var(--danger)]"
-                        >
-                          Cancel
-                        </TableActionButton>
+                        <ConfirmDialog
+                          trigger={
+                            <TableActionButton
+                              type="button"
+                              disabled={isMutating || Boolean(storageError)}
+                              className="text-[var(--danger)]"
+                            >
+                              {t("Cancel")}
+                            </TableActionButton>
+                          }
+                          title={t("Cancel this transfer?")}
+                          description={t("This marks the pending transfer as cancelled. Only pending transfers can be cancelled.")}
+                          confirmLabel={t("Cancel transfer")}
+                          cancelLabel={t("Keep transfer")}
+                          pendingLabel={t("Cancelling…")}
+                          disabled={isMutating}
+                          onConfirm={async () => {
+                            await cancelMutation.mutateAsync(transfer.id);
+                          }}
+                        />
                       ) : null}
                       {canReceive ? (
                         <TableActionButton
@@ -1382,7 +1561,7 @@ export function WarehouseTransferWorkspace() {
                           }
                           className="text-[var(--primary)]"
                         >
-                          Receive
+                          {t("Receive")}
                         </TableActionButton>
                       ) : null}
                     </div>

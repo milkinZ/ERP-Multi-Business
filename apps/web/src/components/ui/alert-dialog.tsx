@@ -78,6 +78,7 @@ type ConfirmDialogProps = {
   confirmLabel?: string;
   cancelLabel?: string;
   pendingLabel?: string;
+  confirmVariant?: React.ComponentProps<typeof Button>["variant"];
   onConfirm: () => void | Promise<void>;
   disabled?: boolean;
 };
@@ -89,6 +90,7 @@ function ConfirmDialog({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   pendingLabel = "Working...",
+  confirmVariant = "destructive",
   onConfirm,
   disabled = false,
 }: ConfirmDialogProps) {
@@ -141,7 +143,7 @@ function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant={confirmVariant}
             disabled={disabled || pending}
             onClick={() => void handleConfirm()}
           >

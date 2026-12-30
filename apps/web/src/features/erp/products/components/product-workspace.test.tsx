@@ -11,7 +11,10 @@ import {
 import { ProductWorkspace } from "./product-workspace";
 
 vi.mock("@/providers/preferences-provider", () => ({
-  usePreferences: () => ({ t: (text: string) => text }),
+  usePreferences: () => ({
+    locale: "en",
+    t: (text: string) => text,
+  }),
 }));
 
 vi.mock("@/stores/auth.store", () => ({
@@ -75,6 +78,7 @@ function renderWorkspace() {
 describe("ProductWorkspace catalog controls", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/app/products");
     vi.mocked(getProductStockConfiguration).mockResolvedValue({
       businessType: "CAFE",
       defaultStockMode: "RECIPE",
@@ -100,8 +104,11 @@ describe("ProductWorkspace catalog controls", () => {
     renderWorkspace();
 
     await screen.findAllByText("Flat white");
-    expect(screen.getByText("Product workspace")).toBeTruthy();
-    expect(screen.getByText("Product catalog")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Search and manage the products available to this tenant.",
+      ),
+    ).toBeTruthy();
     expect(
       screen.getByText("SKU: FW-1").closest("section")?.className,
     ).toContain("md:hidden");
@@ -152,6 +159,48 @@ describe("ProductWorkspace catalog controls", () => {
         status: "ALL",
       }),
     );
+    expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
+    expect(new URLSearchParams(window.location.search).get("search")).toBe(
+      "milk",
+    );
+
+    window.history.replaceState(null, "", "/app/products?page=1&search=beans");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() =>
+      expect(getProducts).toHaveBeenCalledWith("test-token", {
+        page: 1,
+        limit: 10,
+        search: "beans",
+        status: "ALL",
+      }),
+    );
+    expect(screen.getByLabelText("Search products")).toHaveValue("beans");
+  });
+
+  it("restores catalog filters from the URL", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/app/products?page=2&limit=50&status=INACTIVE&search=mocha",
+    );
+    renderWorkspace();
+
+    await waitFor(() =>
+      expect(getProducts).toHaveBeenCalledWith("test-token", {
+        page: 2,
+        limit: 50,
+        search: "mocha",
+        status: "INACTIVE",
+      }),
+    );
+    await screen.findAllByText("Flat white");
+    expect(screen.getByLabelText("Search products")).toHaveValue("mocha");
+    expect(
+      screen.getByRole("combobox", { name: "Product status" }),
+    ).toHaveTextContent("Archived");
+    expect(
+      screen.getByRole("combobox", { name: "Rows per page" }),
+    ).toHaveTextContent("50");
   });
 
   it("requires confirmation and deactivates a product", async () => {

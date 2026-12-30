@@ -26,31 +26,40 @@ import { ApiError } from "@/lib/api/client";
 import { hasPermission } from "@/lib/permissions";
 import { getProduct, productKeys } from "@/features/erp/products/api/queries";
 import { useAuthStore } from "@/stores/auth.store";
+import { usePreferences } from "@/providers/preferences-provider";
 
-function formatPrice(price: number, currencyCode?: string | null) {
-  const amount = new Intl.NumberFormat("id-ID", {
+function formatPrice(
+  price: number,
+  currencyCode: string | null | undefined,
+  locale: "id" | "en",
+) {
+  const amount = new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", {
     maximumFractionDigits: 0,
   }).format(price);
-  return currencyCode ? `${currencyCode.trim()} ${amount}` : amount;
+  const normalizedCurrencyCode = currencyCode?.trim();
+  return normalizedCurrencyCode
+    ? `${normalizedCurrencyCode} ${amount}`
+    : amount;
 }
 
-function formatDate(value?: string) {
+function formatDate(value: string | undefined, locale: "id" | "en") {
   if (!value) return "Not recorded";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Not recorded";
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
 }
 
-function formatQuantity(quantity: number) {
-  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 4 }).format(
-    quantity,
-  );
+function formatQuantity(quantity: number, locale: "id" | "en") {
+  return new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", {
+    maximumFractionDigits: 4,
+  }).format(quantity);
 }
 
 export default function ProductDetailPage() {
+  const { locale } = usePreferences();
   const params = useParams<{ productId: string }>();
   const token = useAuthStore((state) => state.accessToken);
   const session = useAuthStore((state) => state.session);
@@ -142,7 +151,6 @@ export default function ProductDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Tenant application / product catalog"
         title={product.name}
         description="Product identity, pricing, inventory or recipe setup, and Kitchen routing."
         actions={
@@ -173,7 +181,11 @@ export default function ProductDetailPage() {
       <section className="grid gap-4 md:grid-cols-3">
         <MetricCard
           title="Unit price"
-          value={formatPrice(product.price, product.Tenant?.currencyCode)}
+          value={formatPrice(
+            product.price,
+            product.Tenant?.currencyCode,
+            locale,
+          )}
           detail={
             product.Tenant?.currencyCode
               ? "Tenant base currency"
@@ -196,7 +208,7 @@ export default function ProductDetailPage() {
       </section>
 
       <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-        <SectionHeader eyebrow="Catalog record" title="Product information" />
+        <SectionHeader title="Product information" />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <dt className="text-xs font-medium text-[var(--muted-foreground)]">
@@ -219,7 +231,7 @@ export default function ProductDetailPage() {
               Created
             </dt>
             <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
-              {formatDate(product.createdAt)}
+              {formatDate(product.createdAt, locale)}
             </dd>
           </div>
           <div>
@@ -243,7 +255,7 @@ export default function ProductDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-          <SectionHeader eyebrow="Stock link" title="Inventory" />
+          <SectionHeader title="Inventory" />
           {product.stockMode !== "INVENTORY_ITEM" ? (
             <p className="text-sm leading-6 text-[var(--muted-foreground)]">
               This product uses {stockPolicy.toLowerCase()} tracking and does
@@ -305,7 +317,7 @@ export default function ProductDetailPage() {
         </Card>
 
         <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-          <SectionHeader eyebrow="Recipe setup" title="Ingredients" />
+          <SectionHeader title="Ingredients" />
           {product.stockMode !== "RECIPE" ? (
             <p className="text-sm leading-6 text-[var(--muted-foreground)]">
               A recipe is not required for this stock policy.
@@ -331,9 +343,15 @@ export default function ProductDetailPage() {
                   <Table className="min-w-full text-left text-sm">
                     <TableHeader className="text-xs text-[var(--muted-foreground)]">
                       <TableRow>
-                        <TableHead className="pb-2 pr-4 font-medium">Ingredient</TableHead>
-                        <TableHead className="pb-2 pr-4 font-medium">Quantity</TableHead>
-                        <TableHead className="pb-2 font-medium">Status</TableHead>
+                        <TableHead className="pb-2 pr-4 font-medium">
+                          Ingredient
+                        </TableHead>
+                        <TableHead className="pb-2 pr-4 font-medium">
+                          Quantity
+                        </TableHead>
+                        <TableHead className="pb-2 font-medium">
+                          Status
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -351,7 +369,7 @@ export default function ProductDetailPage() {
                             </span>
                           </TableCell>
                           <TableCell className="py-3 pr-4 text-[var(--foreground)]">
-                            {formatQuantity(item.quantity)}{" "}
+                            {formatQuantity(item.quantity, locale)}{" "}
                             {item.unit || item.InventoryItem.unit || ""}
                           </TableCell>
                           <TableCell className="py-3">
@@ -392,7 +410,7 @@ export default function ProductDetailPage() {
       </div>
 
       <Card className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
-        <SectionHeader eyebrow="Preparation flow" title="Kitchen routing" />
+        <SectionHeader title="Kitchen routing" />
         <dl className="mb-5 grid gap-4 sm:grid-cols-2">
           <div>
             <dt className="text-xs text-[var(--muted-foreground)]">

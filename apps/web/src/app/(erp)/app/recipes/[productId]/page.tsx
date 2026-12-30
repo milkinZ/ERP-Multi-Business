@@ -265,6 +265,7 @@ export default function RecipeDetailPage() {
               <>
                 <Button
                   type="button"
+                  variant="outline"
                   disabled={publicationMutation.isPending}
                   onClick={() =>
                     publicationMutation.mutate({
@@ -285,6 +286,7 @@ export default function RecipeDetailPage() {
                 {canCreate && canReadProducts ? (
                   <Button
                     type="button"
+                    variant="outline"
                     onClick={() => setIsDuplicateOpen((open) => !open)}
                     className="rounded-xl hover:cursor-pointer border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
                   >
@@ -299,6 +301,7 @@ export default function RecipeDetailPage() {
                 </Link>
                 <Button
                   type="button"
+                  variant="destructive"
                   disabled={statusMutation.isPending}
                   onClick={() => {
                     if (
@@ -320,6 +323,7 @@ export default function RecipeDetailPage() {
             ) : canUpdate ? (
               <Button
                 type="button"
+                variant="outline"
                 disabled={statusMutation.isPending}
                 onClick={() =>
                   statusMutation.mutate({

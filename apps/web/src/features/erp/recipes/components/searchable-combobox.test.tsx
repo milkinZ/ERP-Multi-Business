@@ -60,4 +60,38 @@ describe("SearchableCombobox", () => {
 
     expect(onChange).toHaveBeenCalledWith("tea");
   });
+
+  it("forwards remote search and retains the selected label when results change", () => {
+    const onChange = vi.fn();
+    const onSearchChange = vi.fn();
+    const { rerender } = render(
+      <SearchableCombobox
+        label="Inventory item"
+        placeholder="Select item"
+        items={[{ id: "flour", label: "Flour", description: "FLR · kg" }]}
+        value=""
+        onChange={onChange}
+        onSearchChange={onSearchChange}
+      />,
+    );
+
+    const combobox = screen.getByRole("combobox", { name: "Inventory item" });
+    fireEvent.focus(combobox);
+    fireEvent.change(combobox, { target: { value: "flour" } });
+    expect(onSearchChange).toHaveBeenCalledWith("flour");
+    fireEvent.click(screen.getByRole("option", { name: /Flour/ }));
+
+    rerender(
+      <SearchableCombobox
+        label="Inventory item"
+        placeholder="Select item"
+        items={[]}
+        value="flour"
+        onChange={onChange}
+        onSearchChange={onSearchChange}
+      />,
+    );
+
+    expect(combobox).toHaveValue("Flour (FLR · kg)");
+  });
 });
